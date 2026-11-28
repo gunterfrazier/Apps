@@ -170,3 +170,36 @@ export async function material(load: Load, { sources = [], picks = [], level = "
   for (let i = 0; out.length < n && lists.some((l) => l.length); i++) { const l = lists[i % lists.length]; if (l.length) add(l.shift()!); }
   return { cards: out, credits: [...used].map((t) => CREDITS[t]).filter(Boolean) };
 }
+
+// ----- Who and what a passage names, for the builders' Study pane -----
+let verseIndex: Promise<Map<number, string[]>> | null = null;
+/** People by verse: person-verses-all lists each person's verses as book*1e6 + chapter*1e3 + verse, each after the
+ *  first as a step from the one before. Built once per warm function. */
+function peopleByVerse(load: Load) {
+  verseIndex ||= (async () => {
+    const all = await load("data/person-verses-all.json") as Record<string, number[]>, map = new Map<number, string[]>();
+    for (const [id, steps] of Object.entries(all)) { let v = 0; for (const s of steps) { v += s; const l = map.get(v); if (l) l.push(id); else map.set(v, [id]); } }
+    return map;
+  })().catch((e) => { verseIndex = null; throw e; });
+  return verseIndex;
+}
+/** The people and places a passage names, best known first. */
+export async function inPassage(load: Load, ref: string) {
+  const r = await parseRef(load, ref); if (!r) return { people: [], places: [] };
+  const b = r.book + 1, from = r.from, to = r.to || 999;
+  const inside = (bb: number, c: number, v: number) => bb === b && c === r.chapter && v >= from && v <= to;
+  const [byVerse, figs, verses, pl] = await Promise.all([peopleByVerse(load), load("data/figures.json"), load("data/person-verses-all.json"), load("data/study/places.json")]);
+  const ids = new Set<string>();
+  for (let v = from; v <= Math.min(to, 200); v++) for (const id of byVerse.get(b * 1e6 + r.chapter * 1e3 + v) || []) ids.add(id);
+  const byId = new Map((figs as any[]).map((p) => [p.id, p]));
+  const people = [...ids].map((id) => byId.get(id)).filter(Boolean).sort((x: any, y: any) => (verses[y.id]?.length || 0) - (verses[x.id]?.length || 0))
+    .slice(0, 24).map((p: any) => ({ id: p.id, name: p.name, note: clip(p.title, 90) }));
+  const places = (pl as any[]).filter((p) => (p.mentions || []).some(([bb, c, v]: number[]) => inside(bb, c, v))).sort((x, y) => (y.mentions?.length || 0) - (x.mentions?.length || 0))
+    .slice(0, 16).map((p) => ({ id: p.slug || p.id, name: p.name, note: (p.types || []).join(", ") }));
+  return { people, places };
+}
+/** One item's card, with its credit line. */
+export async function card(load: Load, type: string, id: string) {
+  const out = await material(load, { picks: [{ type, id }], count: 1 });
+  return { card: out.cards[0] || null, credits: out.credits };
+}

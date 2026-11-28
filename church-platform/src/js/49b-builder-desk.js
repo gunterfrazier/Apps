@@ -177,14 +177,15 @@ function deskEditor(d) {
 
 function deskStudy(d) {
   const ref = deskRef(d), tabs = [["passage", "Passage"], ["related", "Related"], ["past", d.kind === "sermon" ? "Past sermons" : "Past teaching"]];
-  if (Veritas.enabled()) tabs.push(["veritas", "Veritas"]);
+  if (Veritas.enabled()) tabs.push(["veritas", "Veritas"], ["vsite", "Veritas site"]);
   if (d.kind === "lesson") tabs.push(["lesson", "Lesson"]);
   if (!tabs.some(([k]) => k === desk.tab)) desk.tab = "passage";
   const t = desk.t || bibleT();
   let body;
   if (desk.tab === "lesson") body = html`${S.on("kidsintro") && d.storyId ? kidsBookendsPanel(d) : ""}${S.on("storylessons") ? storyBgPanel(d) : ""}${familyPanel(d)}`;
   else if (!ref) body = empty("Add a Scripture block, or set the main passage in Details, and this pane follows it.");
-  else if (desk.tab === "veritas") body = html`<p class="faint vt-note">Veritas Logos, live from veritaslogos.com. ${desk.pin ? "Pinned to" : "Following"} ${ref}. <a href="${Veritas.read(ref)}" target="_blank" rel="noopener">Open in a new tab</a></p>
+  else if (desk.tab === "veritas") body = vtnPanel(ref);
+  else if (desk.tab === "vsite") body = html`<p class="faint vt-note">Veritas Logos, live from veritaslogos.com. ${desk.pin ? "Pinned to" : "Following"} ${ref}. <a href="${Veritas.read(ref)}" target="_blank" rel="noopener">Open in a new tab</a></p>
     <div class="vt-slot" data-src="${Veritas.read(ref)}" aria-hidden="true"></div>`;
   else if (desk.tab === "related") body = html`<p class="faint">Passages related to ${ref}. Click one to read it here.</p><div class="study-xrefs" data-ref="${ref}" aria-live="polite"><p class="faint">Finding related passages...</p></div>`;
   else if (desk.tab === "past") body = pastPanel(ref, { doc: d.id, label: `From our church on ${ref}`, max: 12 }) || empty(`Nothing from your church on ${ref} yet.`);

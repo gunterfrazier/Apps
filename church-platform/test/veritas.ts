@@ -1,6 +1,6 @@
 // Checks the Veritas Logos source material for game night (supabase/functions/veritas). Run: deno run --allow-read --allow-env test/veritas.ts
 // Tests the Veritas source material against a local copy of the Veritas Logos data (read only).
-import { material, search, passage, unpack } from "../supabase/functions/veritas/material.ts";
+import { card, inPassage, material, search, passage, unpack } from "../supabase/functions/veritas/material.ts";
 // Reads a local copy of the Veritas Logos site (VERITAS_PUBLIC, or ../veritas-logos/public beside this app). Read only.
 const ROOT = (Deno.env.get("VERITAS_PUBLIC") || new URL("../../veritas-logos/public/", import.meta.url).pathname).replace(/\/?$/, "/");
 try { await Deno.stat(ROOT + "data/figures.json"); } catch { console.log("skipped: no Veritas Logos data at " + ROOT); Deno.exit(0); }
@@ -36,4 +36,11 @@ ok(kids.cards.every((c) => lib.has(c.id)), "kids people are ones the Family Libr
 ok(hard.cards.every((c) => pv[c.id].length <= 14), "hard people are lesser known (14 or fewer verses)");
 const all = await material(load, { sources: ["people", "places", "stories", "timeline", "history", "topics"], count: 30 });
 ok(JSON.stringify(all.cards).length < 24000, `30 cards fit in a drafting request (${JSON.stringify(all.cards).length} characters)`);
+// The builders' Study pane: who and what a passage names, and one item's card.
+const ex3 = await inPassage(load, "Exodus 3:1-10");
+ok(ex3.people.some((p) => p.id === "moses-1") && ex3.people.some((p) => p.name === "Jethro"), `Exodus 3:1-10 names Moses and Jethro: ${ex3.people.map((p) => p.name).join(", ")}`);
+ok(ex3.places.some((p) => /Horeb|Egypt/.test(p.name)), `and places: ${ex3.places.map((p) => p.name).join(", ")}`);
+const lk = await inPassage(load, "Luke 2:1-7"); ok(lk.places.some((p) => p.name === "Bethlehem") && lk.people.some((p) => p.name === "Joseph"), `Luke 2:1-7: ${lk.people.map((p) => p.name).join(", ")}; ${lk.places.map((p) => p.name).join(", ")}`);
+const c = await card(load, "people", "moses-1"); ok(c.card?.title === "Moses" && c.credits.length === 1, "one card with its credit");
+ok((await inPassage(load, "Not a reference")).people.length === 0, "a bad reference names nobody");
 console.log(`\n${n} checks passed`);
