@@ -108,6 +108,8 @@ function ghConnect() {
   ghTick = setInterval(ghTimer, 250);
 }
 const ghGame = () => GH.games[GH.gi];
+/** Kids and Easy games get more time to answer. */
+const ghTime = () => LEVEL_TIME[ghGame()?.level] || 1;
 const ghKey = () => `${GH.gi}:${GH.ri}`;
 const ghPlayers = () => Object.entries(GH.players).map(([id, p]) => ({ id, ...p }));
 const ghLeft = () => Math.max(0, GH.limit - (Date.now() - GH.startedAt));
@@ -135,9 +137,15 @@ const ghRanked = () => ghPlayers().sort((a, b) => b.score - a.score || a.name.lo
 /** A fresh question for the current game, not used yet tonight. */
 function ghPick(kind) {
   // The night's questions for this game (gqBank, 98p-games-questions.js), each with a key so none repeats.
-  const bank = GH.bank?.[kind] || [], used = (GH.used[kind] ||= []);
+  const bank = ghGame().bank || GH.bank?.[kind] || [], used = (GH.used[kind] ||= []);
   let left = bank.filter(([key]) => !used.includes(key));
   if (!left.length) { GH.used[kind] = []; left = bank; }
+  // Mixed: easier questions early in the game and harder ones late.
+  if (ghGame().level === "mixed" && left.length > 1) {
+    const want = Math.min(3, Math.floor((GH.ri * 4) / Math.max(1, ghGame().rounds))), rank = (t) => "kemh".indexOf(t || "m");
+    const best = Math.min(...left.map(([, , t]) => Math.abs(rank(t) - want)));
+    left = left.filter(([, , t]) => Math.abs(rank(t) - want) === best);
+  }
   const [key, tuple] = left[Math.floor(Math.random() * left.length)]; GH.used[kind].push(key);
   if (kind === "quiz") {
     const [q, opts, ref] = tuple, shuffled = gameShuffle(opts.map((t, k) => ({ t, right: !k })));
@@ -163,11 +171,12 @@ function ghAsk() {
   const g = ghGame();
   if (g.kind === "board") { boardAsk(); return; }
   GH.item = ghPick(g.kind); GH.answers = {}; GH.last = {};
-  GH.phase = "ask"; GH.limit = GAME_KINDS[g.kind].secs * 1000; GH.startedAt = Date.now();
+  GH.phase = "ask"; GH.limit = GAME_KINDS[g.kind].secs * 1000 * ghTime(); GH.startedAt = Date.now();
   ghUpdate();
 }
 /** Who Am I?: how many clues are showing. One more every fifth of the time. */
-const ghClues = () => GH.phase === "reveal" ? WHO_CLUES : Math.min(WHO_CLUES, 1 + Math.floor((Date.now() - GH.startedAt) / (GH.limit / WHO_CLUES)));
+const ghFirstClues = () => ["kids", "easy"].includes(ghGame().level) ? 2 : 1;
+const ghClues = () => GH.phase === "reveal" ? WHO_CLUES : Math.min(WHO_CLUES, ghFirstClues() + Math.floor((Date.now() - GH.startedAt) / (GH.limit / WHO_CLUES)));
 /** Fake Out: the fakes are in (or time is up). Show them with the truth, each the same once, and vote. */
 function ghVote() {
   const it = GH.item; if (GH.phase !== "ask" || it.step !== "write") return;
@@ -179,7 +188,7 @@ function ghVote() {
   }
   if (!byText.size) { it.step = "vote"; it.choices = [{ id: "c0", t: it.answer, truth: true, by: [] }]; ghReveal(); return; }
   it.choices = gameShuffle([...byText.values(), { t: it.answer, truth: true, by: [] }]).map((c, i) => ({ ...c, id: `c${i}` }));
-  it.step = "vote"; GH.limit = GAME_KINDS.fake.vote * 1000; GH.startedAt = Date.now();
+  it.step = "vote"; GH.limit = GAME_KINDS.fake.vote * 1000 * ghTime(); GH.startedAt = Date.now();
   ghUpdate();
 }
 /** Fake Out scores: 1,000 for finding the truth, 500 for each other player who picked your fake. */
@@ -263,7 +272,7 @@ function ghState() {
   const you = {}; for (const p of ranked) you[p.id] = ghYou(p.id, ranked);
   return {
     v: 1, phase: GH.phase, code: GH.code, title: GH.title, church: GH.church, gi: GH.gi, ri: GH.ri, games: GH.games.map((x) => ({ kind: x.kind, name: GAME_KINDS[x.kind].name, rounds: x.rounds })),
-    kind: g.kind, name: GAME_KINDS[g.kind].name, blurb: GAME_KINDS[g.kind].blurb, rounds: g.rounds, limit: GH.limit || 0, left: GH.phase === "ask" ? ghLeft() : 0,
+    kind: g.kind, name: GAME_KINDS[g.kind].name, blurb: GAME_KINDS[g.kind].blurb, rounds: g.rounds, level: g.level || "mixed", limit: GH.limit || 0, left: GH.phase === "ask" ? ghLeft() : 0,
     q, reveal, count: ranked.length, done: Object.values(you).filter((y) => y.done).length, teams: ghTeamScores(),
     top: ranked.slice(0, 5).map((p) => ({ name: p.name, score: p.score, team: p.team || 0 })), you,
   };
@@ -297,7 +306,7 @@ function ghHeard(event, p) {
     const a = (GH.answers[p.pid] ||= { tries: 0, solved: false, points: 0 });
     if (a.solved || a.tries >= 3) return;
     const clues = ghClues();
-    if (it.accept.includes(gameNorm(p.value))) Object.assign(a, { solved: true, correct: true, clues, points: Math.round((1000 - (clues - 1) * 175) * [1, 0.75, 0.5][a.tries]) });
+    if (it.accept.includes(gameNorm(p.value))) Object.assign(a, { solved: true, correct: true, clues, points: Math.round((1000 - (clues - ghFirstClues()) * 175) * [1, 0.75, 0.5][a.tries]) });
     else a.tries++;
   } else if (g.kind === "fake") {
     const a = (GH.answers[p.pid] ||= {});
@@ -381,6 +390,7 @@ Screens.games = () => {
             ${kinds.map(([k, g]) => html`<div class="gm-pick"><label class="check" style="margin:0"><input type="checkbox" name="g_${k}" checked><span><b>${g.name}</b><br><small class="faint">${g.blurb}</small></span></label>
               <label class="gm-rounds"><span class="sr">${g.name} rounds</span><select name="r_${k}">${(k === "board" ? [3, 4, 5] : [3, 5, 8, 10]).map((n) => html`<option value="${n}" ${attr(n === 5, "selected")}>${n} ${k === "board" ? "categories" : "rounds"}</option>`)}</select></label></div>`)}
           </fieldset>
+          <label class="field"><span>Difficulty</span><select name="level">${Object.entries(GAME_LEVEL_NAMES).map(([k, l]) => html`<option value="${k}" ${attr(k === "mixed", "selected")}>${l}: ${GAME_LEVEL_HELP[k]}</option>`)}</select></label>
           ${gqAll().length ? html`<label class="field"><span>Questions</span><select name="source">
             <option value="both">Built-in and yours</option><option value="ours">Only yours</option><option value="builtin">Only built-in</option>
             ${gqSets().map((s) => html`<option value="set:${s}">Only the set "${s}"</option>`)}</select></label>` : ""}
@@ -389,6 +399,7 @@ Screens.games = () => {
             <small>Teams are split evenly when you start. A team's score is the average of its players, so a smaller team isn't behind.</small></fieldset>
           <button class="btn">${icon("play")}Open the room</button>
         </form></section>` : ""}
+      ${host ? gpListSection() : ""}
       ${host ? html`<a class="row panel" href="#gameqs" style="margin-top:14px"><span class="lead-ic">${icon("edit")}</span><span class="body"><span class="t">Your questions</span><span class="s">${gqAll().length ? plural(gqAll().length, "question") : "Write your own, or make them from a sermon"}</span></span>${icon("chev")}</a>` : ""}
       ${!host ? html`<p class="faint" style="margin-top:14px">Leaders who can host game nights start them here.</p>` : ""}`,
   };
@@ -400,18 +411,24 @@ Forms["game-code"] = (d, f) => {
 };
 Forms["games-open"] = async (d, f) => {
   if (!S.can("host.games")) return;
-  const games = Object.keys(GAME_KINDS).filter((k) => d[`g_${k}`]).map((k) => ({ kind: k, rounds: +d[`r_${k}`] || 5 }));
+  const level = GAME_LEVEL_NAMES[d.level] ? d.level : "mixed", source = String(d.source || "both");
+  const games = Object.keys(GAME_KINDS).filter((k) => d[`g_${k}`]).map((k) => ({ kind: k, rounds: +d[`r_${k}`] || 5, level, source }));
   if (!games.length) return formError(f, "Pick at least one game.");
-  const source = String(d.source || "both"), bank = gqBank(source);
-  const empty = games.filter((g) => !bank[g.kind].length).map((g) => GAME_KINDS[g.kind].name);
-  if (empty.length) return formError(f, `There are no questions of yours for ${listJoin(empty)} ${source.startsWith("set:") ? "in that set" : "yet"}. Add some, or use the built-in ones.`);
-  const title = String(d.title || "").trim() || "Game night";
-  let r;
-  try { r = await GameNet.open(title); } catch (e) { return formError(f, e.message); }
-  GH = { room: r.room, code: r.code, title, church: S.church().name, games, teams: +d.teams || 0, players: {}, phase: "lobby", gi: 0, ri: 0,
-    item: null, answers: {}, last: {}, used: {}, bank, limit: 0, startedAt: 0, until: Date.now() + 6 * 3600e3 };
-  ghSave(); ghConnect(); go("gameroom");
+  const err = await ghStart(String(d.title || "").trim() || "Game night", games, +d.teams || 0);
+  if (err) formError(f, err);
 };
+/** Opens a room for a night of games ({ kind, rounds, level, source } each, in order). Returns a message if it can't. */
+async function ghStart(title, list, teams) {
+  const games = list.map(gameEntry);
+  const empty = games.filter((g) => !g.bank.length).map((g) => GAME_KINDS[g.kind].name);
+  if (empty.length) return `There are no questions of yours for ${listJoin([...new Set(empty)])} ${list.some((g) => g.source.startsWith("set:")) ? "in that set" : "yet"}. Add some, or use the built-in ones.`;
+  let r;
+  try { r = await GameNet.open(title); } catch (e) { return e.message; }
+  GH = { room: r.room, code: r.code, title, church: S.church().name, games, teams, players: {}, phase: "lobby", gi: 0, ri: 0,
+    item: null, answers: {}, last: {}, used: {}, limit: 0, startedAt: 0, until: Date.now() + 6 * 3600e3 };
+  ghSave(); ghConnect(); go("gameroom");
+  return "";
+}
 Actions["game-end"] = async () => { await ghEnd(); toast("Game night ended"); go("games"); };
 Actions["game-next"] = () => ghNext();
 Actions["game-shuffle"] = () => { ghBalance(); ghUpdate(); };
@@ -448,7 +465,7 @@ function gmStage(st) {
         <p class="gm-dim">Tonight: ${GH.games.map((g) => `${GAME_KINDS[g.kind].name} (${g.rounds})`).join(", ")}</p></div></div>`;
   }
   if (st.phase === "intro") {
-    return html`<div class="gm-center"><p class="gm-kicker">Game ${st.gi + 1} of ${st.games.length}</p><h1 class="gm-title">${st.name}</h1><p class="gm-blurb">${st.blurb}</p><p class="gm-dim">${plural(st.rounds, "round")}</p></div>`;
+    return html`<div class="gm-center"><p class="gm-kicker">Game ${st.gi + 1} of ${st.games.length}</p><h1 class="gm-title">${st.name}</h1><p class="gm-blurb">${st.blurb}</p><p class="gm-dim">${st.kind === "board" ? plural(st.rounds, "category", "categories") : plural(st.rounds, "round")} · ${GAME_LEVEL_NAMES[st.level] || "Mixed"}</p></div>`;
   }
   if (st.phase === "standings" || st.phase === "final") {
     const final = st.phase === "final", ranked = ghRanked();

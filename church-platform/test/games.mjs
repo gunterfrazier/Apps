@@ -129,7 +129,7 @@ await db2.exec(`
   ${["read records", "add records", "change records", "remove records"].map(policy).join("\n")}
   grant select, insert, update, delete on records to authenticated;
 `);
-await db2.exec(readFileSync(join(here, "..", "supabase", "upgrade-33.sql"), "utf8"));
+await db2.exec(readFileSync(join(here, "..", "supabase", "upgrade-34.sql"), "utf8"));
 await db2.exec(`
   insert into auth.users values ${Object.values(U).map((u) => `('${u}')`).join(",")};
   insert into churches (id, handle, name, owner_id) values ('grace', 'grace', 'Grace Church', '${U.owner}');
@@ -155,5 +155,14 @@ await check("a church's own questions: hosts add and read them; members and gues
   assert.equal((await db2.query(`select data->>'q' as q from records where id = 'q2'`)).rows[0].q, "x");
   await as2(U.member, `delete from records where id = 'q1'`);
   assert.equal(await seen(U.leader), 2);
+});
+await check("saved game nights: hosts keep them; members and guests can't see them", async () => {
+  const night = (who, id, owner) => as2(who, `insert into records (kind, id, church_id, owner, data) values ('gameNights', '${id}', 'grace', '${owner}', '{"title": "Friday"}')`);
+  await night(U.leader, "n1", U.leader);
+  assert.equal(await fails(night(U.member, "n2", U.member)), true);
+  const seen = async (who) => (await as2(who, `select count(*)::int as n from records where kind = 'gameNights'`)).rows[0].n;
+  assert.equal(await seen(U.owner), 1);
+  assert.equal(await seen(U.member), 0);
+  assert.equal(await seen(U.guest), 0);
 });
 console.log(`\n${n} checks passed`);

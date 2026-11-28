@@ -17,18 +17,18 @@ const boardMaxWager = (id) => Math.max(GH.players[id]?.score || 0, 1000);
 
 /** A new board for this game: categories from the night's bank, each clue's answers shuffled. */
 function boardBuild() {
-  const bank = gameShuffle(GH.bank?.board || []), n = ghGame().rounds;
+  const bank = gameShuffle(ghGame().bank || GH.bank?.board || []), n = ghGame().rounds;
   GH.board = { gi: GH.gi, cats: bank.slice(0, n).map(([, [name, clues]]) => ({ name, clues: clues.slice(0, 5).map(([q, opts, ref], k) => {
     const shuffled = gameShuffle(opts.map((t, j) => ({ t, right: !j })));
     return { v: BOARD_VALUES[k], q, options: shuffled.map((o) => o.t), answer: shuffled.findIndex((o) => o.right), ref, used: false };
   }) })), picker: "", final: null };
-  const finals = GH.bank?.boardFinal || [];
+  const finals = GAME_FINAL;
   const f = finals[Math.floor(Math.random() * finals.length)];
   if (f) { const shuffled = gameShuffle(f[2].map((t, j) => ({ t, right: !j }))); GH.board.final = { cat: f[0], q: f[1], options: shuffled.map((o) => o.t), answer: shuffled.findIndex((o) => o.right), ref: f[3] }; }
   // The first pick goes to someone at random.
   const ids = Object.keys(GH.players); GH.board.picker = ids[Math.floor(Math.random() * ids.length)] || "";
 }
-function boardStep(step, secs) { GH.item.step = step; GH.limit = secs * 1000; GH.startedAt = Date.now(); }
+function boardStep(step, secs) { GH.item.step = step; GH.limit = secs * 1000 * ghTime(); GH.startedAt = Date.now(); }
 /** A new round of the board: someone picks a clue (or, once the board is clear, the final round). */
 function boardAsk() {
   if (!GH.board || GH.board.gi !== GH.gi) boardBuild();

@@ -15,23 +15,46 @@ function gqTuple(q) {
   if (q.game === "fake") return [q.q, q.answer, q.ref || ""];
   return [q.title, (q.events || []).map((e) => [e.t, e.ref || ""])];
 }
-/** The questions a night draws on for each game: { quiz: [[key, tuple]], ... }. */
+// ----- Difficulty -----
+const GAME_LEVEL_NAMES = { kids: "Kids", easy: "Easy", medium: "Medium", hard: "Hard", mixed: "Mixed" };
+const GAME_LEVEL_HELP = { kids: "Simple wording, the best-known stories and people", easy: "What most churchgoers know", medium: "Details, and better-known minor figures",
+  hard: "Lesser-known people, places and numbers", mixed: "Starts easy and gets harder as the rounds go on" };
+// Which tags (k kids, e easy, m medium, h hard) a level draws on, and the wider set if that runs short.
+const LEVEL_TAGS = { kids: "k", easy: "ke", medium: "em", hard: "mh", mixed: "kemh" };
+const LEVEL_WIDER = { kids: "ke", easy: "kem", medium: "kemh", hard: "emh", mixed: "kemh" };
+const LEVEL_TIME = { kids: 1.5, easy: 1.25 };
+const gqTag = (q) => "kemh".includes(q.lvl) && q.lvl ? q.lvl : "m";
+
+/** The questions a night draws on for each game: { quiz: [[key, tuple, tag]], ... }. */
 function gqBank(source) {
   const out = {};
-  for (const kind of Object.keys(GAME_KINDS)) {
-    const built = kind === "quiz" ? GAME_QUIZ : kind === "scramble" ? GAME_NAMES : kind === "order" ? GAME_ORDER : kind === "who" ? GAME_WHO : kind === "fake" ? GAME_FAKE : [];
-    const ours = gqAll(kind).filter((q) => !source.startsWith("set:") || q.set === source.slice(4));
-    if (kind === "board") {
-      // A church category goes on the board once it has a clue at each of the five values.
-      const cats = {}; for (const q of ours) (cats[q.cat] ||= [])[q.level - 1] ||= q;
-      const full = Object.entries(cats).filter(([, l]) => [0, 1, 2, 3, 4].every((i) => l[i])).map(([name, l]) => [`c${name}`, [name, l.map((q) => [q.q, [q.right, ...(q.wrong || [])], q.ref || ""])]]);
-      out.board = [...(source === "both" || source === "builtin" ? GAME_BOARD.map((t, i) => [`b${i}`, t]) : []), ...(source !== "builtin" ? full : [])];
-      out.boardFinal = GAME_FINAL;
-      continue;
-    }
-    out[kind] = [...(source === "both" || source === "builtin" ? built.map((t, i) => [`b${i}`, t]) : []), ...(source !== "builtin" ? ours.map((q) => [`c${q.id}`, gqTuple(q)]) : [])];
-  }
+  for (const kind of Object.keys(GAME_KINDS)) out[kind] = gqPool(kind, source);
+  out.boardFinal = GAME_FINAL;
   return out;
+}
+/** One game's questions from a source (both, builtin, ours or set:Name): [[key, tuple, tag]]. */
+function gqPool(kind, source) {
+  const tags = GAME_LEVELS[kind] || "", builtIn = source === "both" || source === "builtin", ours = source !== "builtin";
+  const mine = gqAll(kind).filter((q) => !source.startsWith("set:") || q.set === source.slice(4));
+  if (kind === "board") {
+    // A church category goes on the board once it has a clue at each of the five values.
+    const cats = {}; for (const q of mine) (cats[q.cat] ||= [])[q.level - 1] ||= q;
+    const full = Object.entries(cats).filter(([, l]) => [0, 1, 2, 3, 4].every((i) => l[i])).map(([name, l]) => [`c${name}`, [name, l.map((q) => [q.q, [q.right, ...(q.wrong || [])], q.ref || ""])], gqTag(l[2])]);
+    return [...(builtIn ? GAME_BOARD.map((t, i) => [`b${i}`, t, tags[i] || "m"]) : []), ...(ours ? full : [])];
+  }
+  const built = { quiz: GAME_QUIZ, scramble: GAME_NAMES, order: GAME_ORDER, who: GAME_WHO, fake: GAME_FAKE }[kind] || [];
+  return [...(builtIn ? built.map((t, i) => [`b${i}`, t, tags[i] || "m"]) : []), ...(ours ? mine.map((q) => [`c${q.id}`, gqTuple(q), gqTag(q)]) : [])];
+}
+/** The questions for one game of the night, at its level. A level that runs short widens to its neighbors. */
+function gqForLevel(pool, level, need) {
+  const at = (tags) => pool.filter(([, , t]) => tags.includes(t));
+  let out = at(LEVEL_TAGS[level] || LEVEL_TAGS.mixed);
+  if (out.length < need) out = at(LEVEL_WIDER[level] || LEVEL_WIDER.mixed);
+  return out.length ? out : pool;
+}
+/** A game for the night: what it is, how long, how hard, and its questions. */
+function gameEntry({ kind, rounds, level = "mixed", source = "both" }) {
+  return { kind, rounds, level, source, bank: gqForLevel(gqPool(kind, source), level, kind === "board" ? rounds : rounds) };
 }
 const gqSummary = (q) => q.game === "board" ? `${q.cat} · ${BOARD_VALUES[q.level - 1]}: ${q.q}` : q.game === "quiz" ? q.q : q.game === "scramble" ? `${q.word}: ${q.hint}` : q.game === "who" ? `${q.name}: ${(q.clues || [])[0] || ""}` : q.game === "fake" ? `${q.q} (${q.answer})` : `${q.title}: ${(q.events || []).map((e) => e.t).join(" → ")}`;
 
@@ -87,7 +110,8 @@ Actions["gq-edit"] = (el) => {
     ${[0, 1, 2, 3].map((i) => html`<div class="gq-ev"><label class="field"><span>${["First", "Second", "Third", "Last"][i]}</span><input type="text" name="e${i}" value="${q?.events?.[i]?.t || ""}" maxlength="70" required></label>
       <label class="field"><span>Reference</span><input type="text" name="r${i}" value="${q?.events?.[i]?.ref || ""}" maxlength="40"></label></div>`)}`;
   openSheet(q ? "Edit question" : `Add to ${GQ_GAMES[game]}`, html`<form data-form="gq-save"><input type="hidden" name="id" value="${q?.id || ""}"><input type="hidden" name="game" value="${game}">
-    ${fields}${setField}<button class="btn">${q ? "Save" : "Add"}</button></form>`);
+    ${fields}${game === "board" ? "" : html`<label class="field"><span>Level</span><select name="lvl">${[["k", "Kids"], ["e", "Easy"], ["m", "Medium"], ["h", "Hard"]].map(([k, l]) => html`<option value="${k}" ${attr((q ? gqTag(q) : "m") === k, "selected")}>${l}</option>`)}</select></label>`}
+    ${setField}<button class="btn">${q ? "Save" : "Add"}</button></form>`);
 };
 /** A question from a form or a draft, checked: { ...fields } or a message saying what's missing. */
 function gqClean(game, d) {
@@ -135,6 +159,7 @@ Forms["gq-save"] = (d, f) => {
   const clean = gqClean(d.game, d);
   if (typeof clean === "string") return formError(f, clean);
   const rec = { game: d.game, ...clean, set: String(d.set || "").trim().slice(0, 60), by: S.me().id, at: new Date().toISOString() };
+  if (d.game !== "board") rec.lvl = "kemh".includes(d.lvl) && d.lvl ? d.lvl : "m";
   if (d.id) S.update("gameQuestions", d.id, rec); else S.add("gameQuestions", rec);
   closeSheet(true); toast(d.id ? "Saved" : "Added"); render();
 };

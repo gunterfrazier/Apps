@@ -482,6 +482,13 @@ names to unscramble and events to put in order, or **Make questions from a sermo
 checked before anything is added. Questions can be grouped in sets, and a night can use the built-in questions,
 yours, both, or one set. Only people who can host see them, so players can't look up the answers.
 
+**Planned nights and difficulty (version 34).** Run `supabase/upgrade-34.sql` after version 33. Under **Game night,
+Plan a game night**, hosts list the night's games in the order they'll play them (any game, as many times as they
+like), each with its rounds, difficulty and question source, plus a date, start time and teams. The plan shows each
+game's start time and the night's length, and **Open the room** runs it. Difficulty is Kids, Easy, Medium, Hard or
+Mixed (easier questions early in a game, harder ones late); every built-in question has a level, Kids and Easy get
+more time to answer, and Who Am I? starts with two clues. Only people who can host see plans.
+
 ## Workstations: shared computers with name and PIN (version 30)
 
 For an existing project, run `supabase/upgrade-30.sql` after version 29. The `workstation` function deploys with the
