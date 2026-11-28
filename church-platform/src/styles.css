@@ -3111,3 +3111,23 @@ th.num .dt-sort { justify-content: flex-end; }
 .guide-summary { font-size: 1.1rem; margin: 10px 0 0; }
 .guide-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
 .guide-open { margin-top: 16px; }
+/* Veritas Logos in the builders' Study pane */
+.vtn { display: grid; gap: 8px; }
+.vtn-h { font-size: 1rem; margin: 8px 0 0; }
+.vtn-sub { margin: 4px 0 0; font-size: .85rem; color: var(--muted, #666); font-weight: 700; }
+.vtn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vtn-chip { font: inherit; font-size: .9rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line, #e5e7eb); background: var(--panel, #fff); color: inherit; cursor: pointer; }
+.vtn-chip:hover, .vtn-chip:focus-visible, .vtn-chip.on { border-color: var(--accent, #2b6cb0); }
+.vtn-find { display: flex; gap: 6px; }
+.vtn-find input { flex: 1; min-width: 0; }
+.vtn-results { display: grid; gap: 4px; }
+.vtn-card h3 { margin: 4px 0 0; }
+.vtn-text { margin: 0; line-height: 1.5; }
+.vtn-refs { display: grid; gap: 4px; }
+.vtn-ref { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vtn-credit { font-size: .8rem; }
+.study .study-tabs { flex-wrap: wrap; height: auto; }
+.vtn > [data-act=vtn-back] { justify-self: start; }
+.vtn-find select { flex: 0 1 auto; width: auto; max-width: 45%; }
+.vtn-find input { flex: 1 1 140px; }
+.study .study-tabs { border-radius: 16px; }

@@ -523,6 +523,13 @@ question.
 - **Test:** `deno run --allow-read --allow-env test/veritas.ts` checks the material against a local copy of the
   Veritas Logos data (it reads `../veritas-logos/public`, or `VERITAS_PUBLIC`).
 
+**In the builders too.** The sermon, lesson and study builders' Study pane has a **Veritas** tab that uses the same
+function: the people and places the passage names, and a search of people, places, topics, church history and Bible
+stories. Each opens as a card with its passages to **Insert** as Scripture blocks, and the card can go in as a private
+note or as text on screen (with its credit). The **Veritas site** tab still shows the whole Veritas Logos app beside the
+writing. People who build sermons, lessons or studies, or lead groups and classes, can use the function as well as game
+night hosts.
+
 ## Workstations: shared computers with name and PIN (version 30)
 
 For an existing project, run `supabase/upgrade-30.sql` after version 29. The `workstation` function deploys with the

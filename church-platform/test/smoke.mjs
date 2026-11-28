@@ -2155,7 +2155,7 @@ await step("desktop builder with panes and a Study pane", async () => {
     if ((await d.getAttribute(".study", "data-ref")) !== "John 15:1-8") throw new Error("a pinned Study pane should stay on its passage");
     await d.click("[data-act=desk-pin]"); await d.waitForFunction(() => document.querySelector(".study")?.dataset.ref === "Psalm 1:1-3");
     // The Veritas tab: the live app beside the writing. The frame loads once and follows the outline without reloading.
-    await d.click("[data-act=desk-tab][data-tab=veritas]"); await d.waitForSelector(".vt-host:not([hidden]) iframe");
+    await d.click("[data-act=desk-tab][data-tab=vsite]"); await d.waitForSelector(".vt-host:not([hidden]) iframe");
     if ((await d.getAttribute(".vt-host iframe", "src")) !== "https://veritaslogos.com/app/#read-psalms-1-1-3") throw new Error(`the Veritas tab should open on the passage: ${await d.getAttribute(".vt-host iframe", "src")}`);
     const slot = await d.locator(".vt-slot").boundingBox(), host = await d.locator(".vt-host").boundingBox();
     if (Math.abs(slot.x - host.x) > 1 || Math.abs(slot.width - host.width) > 1 || Math.abs(slot.height - host.height) > 1) throw new Error("the Veritas frame should sit over its place in the Study pane");
@@ -2193,7 +2193,7 @@ await step("desktop builder with panes and a Study pane", async () => {
     await d.goto(base + "#build-riverside-doc-study"); await d.waitForSelector(".desk .pane[data-pane=editor]");
     if (await d.$("[data-act=desk-tab][data-tab=lesson]")) throw new Error("only lessons have the Lesson tab");
     await openWhenThere(d, base + "#build-desk-test", ".desk .panes");
-    await d.click("[data-act=desk-tab][data-tab=veritas]"); await d.waitForSelector(".vt-host:not([hidden])");
+    await d.click("[data-act=desk-tab][data-tab=vsite]"); await d.waitForSelector(".vt-host:not([hidden])");
     await d.goto(base + "#home"); await d.waitForSelector(".vt-host[hidden]", { state: "attached" });
     await d.goto(base + "#build-desk-test"); await d.waitForSelector(".desk .panes");
     // A narrow window gets today's phone builder.
@@ -3112,6 +3112,52 @@ await step("how-to guides: from Help, by search, and from the pages they describ
     // The shortcut sheet points to the computer guide.
     await d.keyboard.press("?"); await d.waitForSelector("#scrim a[href='#guide-computer']");
   } finally { await d.close(); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
+});
+await step("builders' Study pane: Veritas people and places in the passage, cards, Insert, notes and search", async () => {
+  if (!(await page.evaluate(() => __app.S.can("build.sermons")))) { await page.evaluate(() => { __app.S.membership().roleId = "admin"; __app.S.save(); }); }
+  await page.evaluate(() => {
+    const S = __app.S, B = (type, x) => ({ id: Math.random().toString(36).slice(2), type, show: type !== "note", notes: "", ...x });
+    S.state.docs = S.state.docs.filter((x) => x.id !== "vt-test");
+    S.state.docs.push({ id: "vt-test", churchId: S.state.current, kind: "sermon", title: "The burning bush", passage: "Exodus 3:1-10", authorId: S.me().id, published: false, updated: new Date().toISOString(),
+      blocks: [B("keynote", { text: "Holy ground" }), B("scripture", { ref: "Exodus 3:1-10", translation: "BSB", text: "Now Moses was tending the flock of his father-in-law Jethro" })] });
+    S.save(); S.flush?.();
+  });
+  const d = await tab(1440, 900);
+  try {
+    await d.goto(base + "?debug#home"); await d.waitForSelector("#app");
+    await d.evaluate(() => { window.__vtCalls = [];
+      window.__veritasStub = async (b) => { window.__vtCalls.push(b);
+        if (b.action === "passage") return { people: [{ id: "moses-1", name: "Moses", note: "Led Israel out of Egypt" }, { id: "jethro-1", name: "Jethro", note: "Priest of Midian" }], places: [{ id: "horeb", name: "Horeb", note: "mountain" }] };
+        if (b.action === "search") return { results: /hor/i.test(b.q) ? [{ id: "horeb", name: "Horeb", note: "mountain, 17 verses" }] : [] };
+        if (b.action === "card") return b.id === "moses-1" ? { card: { type: "people", id: "moses-1", title: "Moses", text: "Moses led Israel out of Egypt and received the law at Sinai.", refs: ["Exodus 3:10", "Exodus 20:1-17"] }, credits: ["People: TIPNR by STEPBible.org (CC BY 4.0)"] }
+          : { card: { type: "places", id: "horeb", title: "Horeb", text: "Horeb, the mountain of God.", refs: ["Exodus 3:1"] }, credits: ["Places: OpenBible.info (CC BY 4.0)"] };
+      }; });
+    await d.evaluate(() => { location.hash = "#build-vt-test"; }); await d.waitForSelector(".desk .panes");
+    if (await d.waitForSelector("#scrim [data-act=close-sheet]", { timeout: 1500 }).catch(() => null)) await d.click("#scrim [data-act=close-sheet]");
+    await d.click(".ol-item:nth-child(2) .ol-pick");
+    // Two tabs: Veritas, inside the app, and the whole Veritas site.
+    await d.waitForSelector("[data-act=desk-tab][data-tab=vsite]");
+    await d.click("[data-act=desk-tab][data-tab=veritas]");
+    await d.waitForSelector(".vtn-chip:has-text('Moses')"); await d.waitForSelector(".vtn-chip:has-text('Horeb')");
+    if (!(await d.evaluate(() => window.__vtCalls.some((c) => c.action === "passage" && c.ref === "Exodus 3:1-10")))) throw new Error("the tab asks what the passage names");
+    await d.screenshot({ path: join(shots, "49z-study-veritas-passage.png") });
+    // A person's card: Insert a passage, then add the card as a private note and as text.
+    await d.click(".vtn-chip:has-text('Moses')"); await d.waitForSelector(".vtn-card h3:has-text('Moses')");
+    await d.screenshot({ path: join(shots, "49z-study-veritas-card.png") });
+    const count = () => d.evaluate(() => __app.S.get("docs", "vt-test").blocks.map((b) => b.type).join());
+    const before = await count();
+    await d.click(".vtn-ref:has-text('Exodus 3:10') [data-act=desk-insert]"); await d.waitForFunction((n) => __app.S.get("docs", "vt-test").blocks.length === n + 1, before.split(",").length);
+    await d.click("[data-act=vtn-add][data-as=note]"); await d.click("[data-act=vtn-add][data-as=text]");
+    await d.waitForFunction(() => __app.S.get("docs", "vt-test").blocks.length === 5);
+    const blocks = await d.evaluate(() => __app.S.get("docs", "vt-test").blocks.map((b) => ({ type: b.type, ref: b.ref, show: b.show, text: b.text, title: b.title })));
+    if (blocks[2].type !== "scripture" || blocks[2].ref !== "Exodus 3:10") throw new Error(`Insert adds the passage below the selected block: ${JSON.stringify(blocks[2])}`);
+    const note = blocks.find((b) => b.type === "note"), text = blocks.find((b) => b.type === "text");
+    if (!note || note.show || !note.text.includes("Moses led Israel") || !note.text.includes("TIPNR")) throw new Error("the private note holds the card and its credit");
+    if (!text || !text.show || text.title !== "Moses") throw new Error("text on screen has the card's title");
+    // Search: places.
+    await d.click("[data-act=vtn-back]"); await d.selectOption(".vtn-find select", "places"); await d.fill(".vtn-find input", "hor");
+    await d.click(".vtn-results .vs-result:has-text('Horeb')"); await d.waitForSelector(".vtn-card h3:has-text('Horeb')");
+  } finally { await d.close(); }
 });
 await step("control keys page", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.devices")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
