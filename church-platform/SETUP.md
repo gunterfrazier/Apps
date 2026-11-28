@@ -489,6 +489,40 @@ game's start time and the night's length, and **Open the room** runs it. Difficu
 Mixed (easier questions early in a game, harder ones late); every built-in question has a level, Kids and Easy get
 more time to answer, and Who Am I? starts with two clues. Only people who can host see plans.
 
+**Reviewing and printing a plan.** **Prepare the questions** picks each game's questions at its level and keeps them in
+the plan. Each one shows its answer and reference, to **Approve**, **Edit** or **Flag**: check that it's accurate,
+reword it, change the format, too easy, too hard, or remove it and give a new one, with a note saying what to do.
+**Fix flagged questions** sends the notes to the drafting AI (or picks a new question) and brings the fixed ones back to
+check. The room opens once every prepared question is approved, and plays exactly those, in order. **Print the
+outline** prints the itinerary, how to play each game, and the questions: questions only, the answer key only, both
+together, or the questions and then the answers on separate pages.
+
+## Game night questions from Veritas Logos
+
+A planned game can **Generate new from Veritas Logos**. The night has its topics: any of People, Places, Bible stories,
+Scriptures, Bible timeline, Church history and Topics, plus specific picks found by search (Moses, Galilee, the
+Council of Nicaea, "forgiveness") or typed references (Acts 2:1-13). Each generating game uses the night's topics at
+random, or has its own.
+
+The `veritas` server function reads the data files the Veritas Logos site already publishes (gzip + base64 JSON under
+`/data/`, and the Family Library at `/family/lessons/lessons.json`), keeps them in memory, and returns short source
+cards at the game's level. Nothing on Veritas Logos changes. The drafting AI (the `ai` function) writes questions from
+those cards only, each naming its card and a Bible reference, and they go into the plan's review like any prepared
+question.
+
+- **Deploy:** it's in `supabase/config.toml`, so it deploys with the other functions on merge. No database change.
+- **Where it reads:** `VERITAS_URL` (a function secret) if set, otherwise `https://veritaslogos.com`. When the Veritas
+  Logos API is running, this function can read from it instead without changing the app.
+- **Who can use it:** people who can host game nights (or manage the church).
+- **Difficulty:** people and places are chosen by how often Scripture names them: Kids draws on people the Family
+  Library's stories are about, Easy on the best-known, Hard on people named in a handful of verses. The Bible timeline
+  uses the New Testament and major events for easier levels, and judges, prophets and reigns for Hard.
+- **Credits:** each dataset's credit line (TIPNR, BibleData, OpenBible.info, the Berean Standard Bible, Schaff, Nave's,
+  the Family Library) is kept with the plan and shown on the big screen's lobby and the printed outline, as their
+  licenses ask.
+- **Test:** `deno run --allow-read --allow-env test/veritas.ts` checks the material against a local copy of the
+  Veritas Logos data (it reads `../veritas-logos/public`, or `VERITAS_PUBLIC`).
+
 ## Workstations: shared computers with name and PIN (version 30)
 
 For an existing project, run `supabase/upgrade-30.sql` after version 29. The `workstation` function deploys with the

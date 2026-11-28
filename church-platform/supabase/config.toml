@@ -71,3 +71,6 @@ verify_jwt = false
 
 [functions.workstation]
 verify_jwt = false
+
+[functions.veritas]
+verify_jwt = false

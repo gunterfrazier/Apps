@@ -53,8 +53,10 @@ function gqForLevel(pool, level, need) {
   return out.length ? out : pool;
 }
 /** A game for the night: what it is, how long, how hard, and its questions. */
-function gameEntry({ kind, rounds, level = "mixed", source = "both" }) {
-  return { kind, rounds, level, source, bank: gqForLevel(gqPool(kind, source), level, kind === "board" ? rounds : rounds) };
+function gameEntry({ kind, rounds, level = "mixed", source = "both", items }) {
+  // A planned game with its questions prepared and approved plays exactly those, in order.
+  if (items?.length) return { kind, rounds, level, source, fixed: true, bank: items.map((i) => [i.key, i.t, i.tag || "m"]) };
+  return { kind, rounds, level, source, bank: gqForLevel(gqPool(kind, source), level, rounds) };
 }
 const gqSummary = (q) => q.game === "board" ? `${q.cat} · ${BOARD_VALUES[q.level - 1]}: ${q.q}` : q.game === "quiz" ? q.q : q.game === "scramble" ? `${q.word}: ${q.hint}` : q.game === "who" ? `${q.name}: ${(q.clues || [])[0] || ""}` : q.game === "fake" ? `${q.q} (${q.answer})` : `${q.title}: ${(q.events || []).map((e) => e.t).join(" → ")}`;
 
@@ -82,37 +84,41 @@ Actions["gq-edit"] = (el) => {
   const q = el.dataset.id ? S.get("gameQuestions", el.dataset.id) : null, game = q?.game || el.dataset.game || "quiz";
   const v = (k) => q?.[k] || "", sets = gqSets();
   const setField = html`<label class="field"><span>Set <small class="faint">(optional)</small></span><input type="text" name="set" value="${v("set")}" maxlength="60" list="gq-sets" placeholder="Like: Advent series"><datalist id="gq-sets">${sets.map((s) => html`<option value="${s}">`)}</datalist></label>`;
-  let fields;
-  if (game === "board") fields = html`<label class="field"><span>Category</span><input type="text" name="cat" value="${v("cat")}" maxlength="30" required list="gq-cats" placeholder="Like: Parables"><datalist id="gq-cats">${[...new Set(gqAll("board").map((x) => x.cat))].map((c) => html`<option value="${c}">`)}</datalist>
+  const fields = gqFields(game, q);
+  openSheet(q ? "Edit question" : `Add to ${GQ_GAMES[game]}`, html`<form data-form="gq-save"><input type="hidden" name="id" value="${q?.id || ""}"><input type="hidden" name="game" value="${game}">
+    ${fields}${game === "board" ? "" : html`<label class="field"><span>Level</span><select name="lvl">${[["k", "Kids"], ["e", "Easy"], ["m", "Medium"], ["h", "Hard"]].map(([k, l]) => html`<option value="${k}" ${attr((q ? gqTag(q) : "m") === k, "selected")}>${l}</option>`)}</select></label>`}
+    ${setField}<button class="btn">${q ? "Save" : "Add"}</button></form>`);
+};
+/** The fields for writing one question of a game (a record, or a plan's question as an object, or nothing for a new one). */
+function gqFields(game, q) {
+  const v = (k) => q?.[k] || "";
+  if (game === "board") return html`<label class="field"><span>Category</span><input type="text" name="cat" value="${v("cat")}" maxlength="30" required list="gq-cats" placeholder="Like: Parables"><datalist id="gq-cats">${[...new Set(gqAll("board").map((x) => x.cat))].map((c) => html`<option value="${c}">`)}</datalist>
       <small>A category goes on the board once it has a clue at all five values.</small></label>
     <label class="field"><span>Value</span><select name="level">${BOARD_VALUES.map((val, i) => html`<option value="${i + 1}" ${attr(q?.level === i + 1, "selected")}>${val}${i === 0 ? " (easiest)" : i === 4 ? " (hardest)" : ""}</option>`)}</select></label>
     <label class="field"><span>Clue</span><input type="text" name="q" value="${v("q")}" maxlength="140" required></label>
     <label class="field"><span>Right answer</span><input type="text" name="right" value="${v("right")}" maxlength="60" required></label>
     ${[0, 1, 2].map((i) => html`<label class="field"><span>Wrong answer ${i + 1}</span><input type="text" name="wrong${i}" value="${q?.wrong?.[i] || ""}" maxlength="60" required></label>`)}
     <label class="field"><span>Bible reference</span><input type="text" name="ref" value="${v("ref")}" maxlength="40"></label>`;
-  else if (game === "quiz") fields = html`<label class="field"><span>Question</span><input type="text" name="q" value="${v("q")}" maxlength="140" required></label>
+  if (game === "quiz") return html`<label class="field"><span>Question</span><input type="text" name="q" value="${v("q")}" maxlength="140" required></label>
     <label class="field"><span>Right answer</span><input type="text" name="right" value="${v("right")}" maxlength="60" required></label>
     ${[0, 1, 2].map((i) => html`<label class="field"><span>Wrong answer ${i + 1}</span><input type="text" name="wrong${i}" value="${q?.wrong?.[i] || ""}" maxlength="60" required></label>`)}
     <label class="field"><span>Bible reference</span><input type="text" name="ref" value="${v("ref")}" maxlength="40" placeholder="John 3:16"></label>`;
-  else if (game === "scramble") fields = html`<label class="field"><span>Name or place</span><input type="text" name="word" value="${v("word")}" maxlength="12" required><small>One word, 3 to 12 letters. Players unscramble it.</small></label>
+  if (game === "scramble") return html`<label class="field"><span>Name or place</span><input type="text" name="word" value="${v("word")}" maxlength="12" required><small>One word, 3 to 12 letters. Players unscramble it.</small></label>
     <label class="field"><span>Clue</span><input type="text" name="hint" value="${v("hint")}" maxlength="80" required></label>
     <label class="field"><span>Bible reference</span><input type="text" name="ref" value="${v("ref")}" maxlength="40"></label>`;
-  else if (game === "who") fields = html`<label class="field"><span>Who</span><input type="text" name="name" value="${v("name")}" maxlength="30" required placeholder="Like: Barnabas"></label>
+  if (game === "who") return html`<label class="field"><span>Who</span><input type="text" name="name" value="${v("name")}" maxlength="30" required placeholder="Like: Barnabas"></label>
     <label class="field"><span>Also accept <small class="faint">(optional)</small></span><input type="text" name="also" value="${(q?.also || []).join(", ")}" maxlength="80" placeholder="Other names, with commas: Joseph of Cyprus"></label>
     <p class="faint" style="margin:0">Five clues, hardest first. They show one at a time.</p>
     ${[0, 1, 2, 3, 4].map((i) => html`<label class="field"><span>Clue ${i + 1}</span><input type="text" name="c${i}" value="${q?.clues?.[i] || ""}" maxlength="100" required></label>`)}
     <label class="field"><span>Bible reference</span><input type="text" name="ref" value="${v("ref")}" maxlength="40"></label>`;
-  else if (game === "fake") fields = html`<label class="field"><span>Fact with a blank</span><input type="text" name="q" value="${v("q")}" maxlength="140" required placeholder="Lydia sold ____ cloth."><small>Write ____ where the answer goes. Pick something few people know, so fakes sound true.</small></label>
+  if (game === "fake") return html`<label class="field"><span>Fact with a blank</span><input type="text" name="q" value="${v("q")}" maxlength="140" required placeholder="Lydia sold ____ cloth."><small>Write ____ where the answer goes. Pick something few people know, so fakes sound true.</small></label>
     <label class="field"><span>The real answer</span><input type="text" name="answer" value="${v("answer")}" maxlength="40" required placeholder="Purple"></label>
     <label class="field"><span>Bible reference</span><input type="text" name="ref" value="${v("ref")}" maxlength="40"></label>`;
-  else fields = html`<label class="field"><span>Title</span><input type="text" name="title" value="${v("title")}" maxlength="60" required placeholder="Like: Paul's journeys"></label>
+  return html`<label class="field"><span>Title</span><input type="text" name="title" value="${v("title")}" maxlength="60" required placeholder="Like: Paul's journeys"></label>
     <p class="faint" style="margin:0">Four events, in the order they happened. Players see them shuffled.</p>
     ${[0, 1, 2, 3].map((i) => html`<div class="gq-ev"><label class="field"><span>${["First", "Second", "Third", "Last"][i]}</span><input type="text" name="e${i}" value="${q?.events?.[i]?.t || ""}" maxlength="70" required></label>
       <label class="field"><span>Reference</span><input type="text" name="r${i}" value="${q?.events?.[i]?.ref || ""}" maxlength="40"></label></div>`)}`;
-  openSheet(q ? "Edit question" : `Add to ${GQ_GAMES[game]}`, html`<form data-form="gq-save"><input type="hidden" name="id" value="${q?.id || ""}"><input type="hidden" name="game" value="${game}">
-    ${fields}${game === "board" ? "" : html`<label class="field"><span>Level</span><select name="lvl">${[["k", "Kids"], ["e", "Easy"], ["m", "Medium"], ["h", "Hard"]].map(([k, l]) => html`<option value="${k}" ${attr((q ? gqTag(q) : "m") === k, "selected")}>${l}</option>`)}</select></label>`}
-    ${setField}<button class="btn">${q ? "Save" : "Add"}</button></form>`);
-};
+}
 /** A question from a form or a draft, checked: { ...fields } or a message saying what's missing. */
 function gqClean(game, d) {
   const t = (s, n) => String(s || "").trim().slice(0, n);
