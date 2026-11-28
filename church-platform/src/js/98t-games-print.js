@@ -70,7 +70,7 @@ function gpPrintHtml(p, { itinerary = true, howto = true, questions = "both" } =
       h3 { font-size: 12pt; margin: 12px 0 2px; } .newpage { break-before: page; } .qs > li { margin: 0 0 8px; break-inside: avoid; }
       ol.abc { list-style: upper-alpha; margin: 2px 0; } ol.board { list-style: none; padding: 0; } ol.board > li { margin: 4px 0; } .ans { margin: 2px 0 0; font-weight: 700; }
       .mono { font-family: ui-monospace, Menlo, monospace; letter-spacing: .2em; font-weight: 700; } .credit { margin-top: 18px; font-size: 9pt; color: #666; }
-    </style>${head}${itin}${how}${qs}<p class="credit">Game night outline from Our Faithful Church App. Check the references in your own Bible.</p>`);
+    </style>${head}${itin}${how}${qs}<p class="credit">Game night outline from Our Faithful Church App. Check the references in your own Bible.${p.credits?.length ? ` Questions drawn from Veritas Logos. ${p.credits.join(". ")}.` : ""}</p>`);
 }
 
 Actions["gp-print"] = (el) => {

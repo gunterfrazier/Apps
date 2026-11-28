@@ -3083,3 +3083,20 @@ th.num .dt-sort { justify-content: flex-end; }
 .gp-flagform { margin-top: 8px; padding: 10px; border-radius: 10px; background: var(--panel-2, rgba(0, 0, 0, .03)); }
 .gp-flagkinds { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .gp-clue { border: 1px solid var(--line, #e5e7eb); border-radius: 10px; margin: 8px 0; }
+/* Veritas Logos topics for a game night */
+.vs-night { margin-top: 14px; }
+.vs-sources { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.vs-sources .check { margin: 0; }
+.vs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.vs-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border-radius: 999px; background: var(--panel-2, rgba(0, 0, 0, .05)); border: 1px solid var(--line, #e5e7eb); }
+.vs-chip small { color: var(--muted, #666); }
+.vs-chip .icon-btn { width: 26px; height: 26px; }
+.vs-find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.vs-find input[type=search] { flex: 1; min-width: 200px; }
+.vs-refform { display: flex; gap: 8px; flex: 1; }
+.vs-results { flex-basis: 100%; display: grid; gap: 4px; max-height: 260px; overflow: auto; }
+.vs-result { text-align: left; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, #e5e7eb); background: var(--panel, #fff); color: inherit; cursor: pointer; }
+.vs-result:hover, .vs-result:focus-visible { border-color: var(--accent, #2b6cb0); }
+.vs-game { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2, rgba(0, 0, 0, .03)); }
+.gp-from { display: block; color: var(--muted, #666); margin-top: 4px; }
+.gm-credit { font-size: .75em; max-width: 50em; }
