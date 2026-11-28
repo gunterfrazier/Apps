@@ -3089,6 +3089,30 @@ await step("game night from Veritas Logos: topics for the night and a game, gene
     await host.click(".gm-host [data-act=game-end]");
   } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
 });
+await step("how-to guides: from Help, by search, and from the pages they describe", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin"; S.save(); S.flush?.(); return r; });
+  const d = await tab(1440, 900);
+  try {
+    await openWhenThere(d, base + "?debug#help", "a.row[href='#guides']");
+    await d.click("a.row[href='#guides']"); await d.waitForSelector(".sec .rows a.row[href='#guide-games']");
+    const n = await d.locator(".rows a.row[href^='#guide-']").count();
+    if (n < 8) throw new Error(`the guides list: ${n}`);
+    await d.screenshot({ path: join(shots, "98z-guides.png") });
+    // A guide: who it's for, its steps, and links to the pages it talks about.
+    await d.click("a.row[href='#guide-games']"); await d.waitForSelector(".guide-who:has-text('For:')");
+    if (await d.locator(".guide-steps li").count() < 8) throw new Error("the game night guide has its steps");
+    await d.screenshot({ path: join(shots, "98z-guide-games.png"), fullPage: true });
+    await d.click(".guide-open a[href='#games']"); await d.waitForSelector("[data-act=gp-new]");
+    // Game night links back to its guide.
+    await d.click(".guide-bar a[href='#guide-games']"); await d.waitForSelector(".guide-summary");
+    // Search: "guide offering".
+    await d.keyboard.press("Control+k"); await d.waitForSelector("#cmdk input:focus"); await d.keyboard.type("guide offering");
+    await d.waitForSelector("#cmdk [data-cmd][aria-selected=true]:has-text('Counting the offering')"); await d.keyboard.press("Enter");
+    await d.waitForSelector(".guide h2:has-text('Verifying')");
+    // The shortcut sheet points to the computer guide.
+    await d.keyboard.press("?"); await d.waitForSelector("#scrim a[href='#guide-computer']");
+  } finally { await d.close(); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
+});
 await step("builders' Study pane: Veritas people and places in the passage, cards, Insert, notes and search", async () => {
   if (!(await page.evaluate(() => __app.S.can("build.sermons")))) { await page.evaluate(() => { __app.S.membership().roleId = "admin"; __app.S.save(); }); }
   await page.evaluate(() => {

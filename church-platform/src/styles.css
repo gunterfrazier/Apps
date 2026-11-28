@@ -3100,6 +3100,17 @@ th.num .dt-sort { justify-content: flex-end; }
 .vs-game { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2, rgba(0, 0, 0, .03)); }
 .gp-from { display: block; color: var(--muted, #666); margin-top: 4px; }
 .gm-credit { font-size: .75em; max-width: 50em; }
+/* How-to guides */
+.guide-bar { margin: 12px 0 0; display: flex; justify-content: flex-end; }
+.guide-link { display: inline-flex; align-items: center; gap: 4px; font-size: .9rem; font-weight: 600; }
+.guide-link svg { width: 16px; height: 16px; }
+.pg-tools .guide-link { margin-left: 8px; }
+.guide { max-width: 760px; }
+.guide-who { display: inline-flex; gap: 6px; align-items: center; margin: 14px 0 0; padding: 4px 12px; border-radius: 999px; background: var(--panel-2, rgba(0, 0, 0, .05)); font-weight: 600; font-size: .9rem; }
+.guide-who svg { width: 16px; height: 16px; }
+.guide-summary { font-size: 1.1rem; margin: 10px 0 0; }
+.guide-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
+.guide-open { margin-top: 16px; }
 /* Veritas Logos in the builders' Study pane */
 .vtn { display: grid; gap: 8px; }
 .vtn-h { font-size: 1rem; margin: 8px 0 0; }

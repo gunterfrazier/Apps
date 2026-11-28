@@ -378,7 +378,7 @@ Screens.games = () => {
   const kinds = Object.entries(GAME_KINDS);
   return {
     title: "Game night", back: "home", tab: "games",
-    body: html`
+    body: html`<p class="guide-bar">${guideLink("games")}</p>
       <section class="panel gm-joinbox" style="margin-top:16px">
         <h2 style="margin:0 0 4px">Join a game</h2>
         <p class="muted" style="margin:0 0 10px">Type the 4 letters on the big screen.</p>

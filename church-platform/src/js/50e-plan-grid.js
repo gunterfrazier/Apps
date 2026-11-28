@@ -43,7 +43,7 @@ Screens["services-grid"] = () => {
     title: "Service plans", back: "services", wide: true,
     body: html`<div class="pg-tools"><div class="btns">
         <button class="btn ghost sm" data-act="pg-move" data-d="-${n}" ${attr(PG.start === 0, "disabled")} aria-label="Earlier services">${icon("back")}Earlier</button>
-        <button class="btn ghost sm" data-act="pg-today">Today</button>
+        <button class="btn ghost sm" data-act="pg-today">Today</button>${guideLink("plans")}
         <button class="btn ghost sm" data-act="pg-move" data-d="${n}" ${attr(PG.start + n >= all.length, "disabled")} aria-label="Later services">Later${icon("next")}</button></div>
         <span class="faint">${plans.length ? `${fmtShort(fromIsoDay(plans[0].date))} to ${fmtShort(fromIsoDay(plans.at(-1).date))}` : ""}${edit ? ". Drag a segment to reorder it, or onto another week to copy it." : ""}</span>
         <span class="pg-spacer"></span><a class="btn ghost sm" href="#services">${icon("list")}List</a>${edit ? html`<button class="btn sm" data-act="plan-new">${icon("plus")}New service plan</button>` : ""}</div>

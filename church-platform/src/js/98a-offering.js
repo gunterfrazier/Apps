@@ -38,7 +38,7 @@ Screens.offering = (id) => {
       <span class="tag ${tone}">${label}</span></a>`; };
   return {
     title: "Offering count", back: S.can("view.giving") ? "treasurer" : "admin",
-    body: html`<p class="muted">${canCount() ? "Start a batch, count the cash and enter the checks, then a second person verifies. " : ""}${canDeposit() ? "Verified batches are ready to deposit." : ""}</p>
+    body: html`<p class="guide-bar">${guideLink("offering")}</p><p class="muted">${canCount() ? "Start a batch, count the cash and enter the checks, then a second person verifies. " : ""}${canDeposit() ? "Verified batches are ready to deposit." : ""}</p>
       ${canCount() ? html`<div class="btns"><button class="btn" data-act="offer-new">${icon("plus")}Start counting</button></div>` : ""}
       <section class="sec"><div class="sec-head"><h2>In progress</h2></div>${working.length ? html`<div class="rows">${working.map(row)}</div>` : empty("Nothing being counted right now.")}</section>
       ${done.length ? html`<section class="sec"><div class="sec-head"><h2>Recently deposited</h2></div><div class="rows">${done.map(row)}</div></section>` : ""}`,
