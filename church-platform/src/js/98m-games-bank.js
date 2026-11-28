@@ -227,3 +227,15 @@ const GAME_FINAL = [
   ["Judges", "Which left-handed judge defeated King Eglon?", ["Ehud", "Othniel", "Shamgar", "Jephthah"], "Judges 3:15-21"],
   ["At the Temple", "Which prophetess gave thanks when she saw the baby Jesus at the temple?", ["Anna", "Elizabeth", "Huldah", "Miriam"], "Luke 2:36-38"],
 ];
+
+// How hard each built-in question is, one letter per question in the order above: k kids, e easy, m medium, h hard.
+// Kids questions are the best-known stories and people; hard ones are lesser-known people, places and numbers.
+// Bible Board is by category (each category's values already run from easiest to hardest); its final round is hard.
+const GAME_LEVELS = {
+  quiz: "kekkkkeeee" + "mkeeemmmme" + "ememeeemmh" + "emkmmheeem" + "eemmhmhm",
+  scramble: "kkekeekemk" + "emmmekemee" + "mmekehmhmh" + "mememheeem" + "ek",
+  order: "ememehmhkmemhh",
+  who: "kkeemkkekemkeememh",
+  fake: "mhmheemmhmemhhmhemmhehmmm",
+  board: "emmeemmmkme",
+};

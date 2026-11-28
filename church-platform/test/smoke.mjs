@@ -2871,6 +2871,49 @@ await step("game night: Bible Board with picks, buzzing in, a wrong answer and t
     await host.click(".gm-host [data-act=game-end]");
   } finally { for (const p of [host, Ana, Ben]) await p.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
 });
+await step("game night planner: games in order, a repeat, difficulty, a schedule, and opening the room from the plan", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin";
+    S.state.gameNights = (S.state.gameNights || []).filter((n) => n.churchId !== S.state.current); S.save(); return r; });
+  const host = await tab(1440, 900);
+  const opts = (sel) => host.locator(sel);
+  try {
+    await openWhenThere(host, base + "?debug#games", "[data-act=gp-new]");
+    await host.click("[data-act=gp-new]"); await host.waitForSelector(".gp-game");
+    const id = await host.evaluate(() => location.hash.replace("#gameplan-", ""));
+    // The night: a date, 7 PM, Easy.
+    await host.fill("input[data-field=date]", "2026-12-04"); await host.dispatchEvent("input[data-field=date]", "change");
+    await host.fill("input[data-field=time]", "19:00"); await host.dispatchEvent("input[data-field=time]", "change");
+    await host.selectOption(".gp-details select[data-field=level]", "easy");
+    await host.waitForSelector(".gp-levelhelp:has-text('What most churchgoers know')");
+    // Games: Bible Quiz (already there), Name Scramble, Bible Quiz again, Bible Board.
+    for (const k of ["scramble", "quiz", "board"]) await host.click(`[data-act=gp-add][data-kind=${k}]`);
+    await host.waitForFunction(() => document.querySelectorAll(".gp-game").length === 4);
+    // The second quiz is Hard, three rounds.
+    const q2 = await host.evaluate(() => __app.S.state.gameNights.at(-1).games[2].id);
+    await host.selectOption(`select[data-gid="${q2}"][data-field=level]`, "hard");
+    await host.selectOption(`select[data-gid="${q2}"][data-field=rounds]`, "3");
+    // Bible Board moves to the top; Name Scramble comes out.
+    const board = await host.evaluate(() => __app.S.state.gameNights.at(-1).games[3].id);
+    for (let i = 0; i < 3; i++) await host.click(`[data-act=gp-move][data-gid="${board}"][data-dir="-1"]`);
+    const scramble = await host.evaluate(() => __app.S.state.gameNights.at(-1).games.find((g) => g.kind === "scramble").id);
+    await host.click(`[data-act=gp-remove][data-gid="${scramble}"]`);
+    const names = await host.$$eval(".gp-name b", (b) => b.map((x) => x.textContent));
+    if (names.join() !== "Bible Board,Bible Quiz,Bible Quiz") throw new Error(`order: ${names.join()}`);
+    if (!(await host.textContent(".gp-game:first-child .gp-name small")).includes("7:00")) throw new Error("the first game starts at 7:00");
+    await host.screenshot({ path: join(shots, "99v-game-planner.png"), fullPage: true });
+    // It's saved: a reload shows the same plan, and Game night lists it.
+    await host.reload(); await host.waitForSelector(".gp-game");
+    if (await host.locator(".gp-game").count() !== 3) throw new Error("the plan is saved");
+    await host.goto(base + "?debug#games"); await host.waitForSelector(`[data-act=gp-open][data-id="${id}"]`);
+    if (!(await host.textContent(".sec:has-text('Planned game nights')")).includes("Fri, Dec 4")) throw new Error("the plan's date shows in the list");
+    // Open the room from the plan: the games in order, each at its level, with questions at that level.
+    await host.click(`[data-act=gp-open][data-id="${id}"]`); await host.waitForSelector(".gm-lobby .gm-code");
+    const games = await host.evaluate(() => __app.game().GH.games.map((g) => ({ kind: g.kind, level: g.level, rounds: g.rounds, tags: [...new Set(g.bank.map((b) => b[2]))].sort().join("") })));
+    if (games.map((g) => `${g.kind}:${g.level}:${g.rounds}`).join() !== "board:easy:5,quiz:easy:5,quiz:hard:3") throw new Error(`games: ${JSON.stringify(games)}`);
+    if (games[1].tags !== "ek" || games[2].tags !== "hm") throw new Error(`Easy draws kids and easy questions, Hard medium and hard: ${JSON.stringify(games)}`);
+    await host.click(".gm-host [data-act=game-end]");
+  } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
+});
 await step("control keys page", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.devices")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
   await goTo("devices"); await page.click("a[href='#control-keys']"); await page.waitForSelector("text=Control keys work once the app is connected");

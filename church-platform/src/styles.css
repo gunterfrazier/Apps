@@ -3052,3 +3052,15 @@ th.num .dt-sort { justify-content: flex-end; }
 .bb-buzz:active { transform: translateY(4px); box-shadow: 0 4px 0 #7f1d1d; }
 .bb-buzz:disabled { background: #3a4458; box-shadow: none; cursor: default; }
 .bb-opts-list li { font-size: .95rem; }
+/* Game night planner */
+.gp-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 14px; margin-top: 14px; align-items: end; }
+.gp-details .gp-levelhelp { grid-column: 1 / -1; margin: 0; }
+.gp-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gp-game { padding: 12px 14px; }
+.gp-head { display: flex; align-items: center; gap: 12px; }
+.gp-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent, #2b6cb0); color: #fff; font-weight: 800; flex: none; }
+.gp-name { display: grid; flex: 1; }
+.gp-move { display: flex; gap: 2px; }
+.gp-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; margin-top: 6px; }
+.gp-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+.gp-sum { margin-top: 16px; }
