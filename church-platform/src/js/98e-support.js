@@ -63,6 +63,7 @@ Screens.help = () => {
       <span>Signed in as <b>${Backend.user.email}</b></span>
       <button class="btn ghost" data-act="sign-out">Sign out</button>
     </div>` : ""}
+    <a class="row panel" href="#guides" style="margin-top:14px"><span class="lead-ic">${icon("info")}</span><span class="body"><span class="t">How-to guides</span><span class="s">The builders, game night, presenting from the booth, the offering count, shared computers and more</span></span>${icon("chev")}</a>
     <section class="sec panel"><h2>Get help</h2>
       <p>Include the feature, device and steps that led to the issue when you contact support.</p>
       ${church?.email ? html`<p><a class="btn ghost" href="mailto:${church.email}">Contact the church office</a></p>` : ""}

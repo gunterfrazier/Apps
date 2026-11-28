@@ -20,7 +20,7 @@ function shortcutSheet() {
   Shortcuts.forEach((s) => { if (s.when && !s.when()) return; let a = areas.find((x) => x.name === s.area); if (!a) areas.push(a = { name: s.area, list: [] }); a.list.push(s); });
   areas.sort((a, b) => (a.name === "Everywhere") - (b.name === "Everywhere")); // this page's keys first
   openSheet("Keyboard shortcuts", html`<div class="keys-sheet">${areas.map((a) => html`<section><h3>${a.name}</h3><dl>${a.list.map((s) => html`<div><dt>${s.keys.map((k, n) => html`${n ? html`<span class="faint"> or </span>` : ""}${keyLabel(k).split("+").map((p) => html`<kbd>${p}</kbd>`)}`)}</dt><dd>${s.label}</dd></div>`)}</dl></section>`)}</div>
-    <p class="faint">Every shortcut also has a button on the page.</p>`, { wide: true });
+    <p class="faint">Every shortcut also has a button on the page. <a href="#guide-computer">Using the app on a computer</a> explains more.</p>`, { wide: true });
 }
 Actions["shortcuts"] = () => shortcutSheet();
 
