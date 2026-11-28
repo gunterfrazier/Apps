@@ -6,13 +6,17 @@
 // SEED_VERSION says which sample data a demo or training session was built from. When it goes up, sessions on the
 // older sample data start over on the new one (20-store.js), so everyone trying the app sees the latest features.
 // Raise it whenever new sample data is added here or in the other seed files.
-const SEED_VERSION = 23;
+const SEED_VERSION = 24;
 
 /**
  * What's new, for the card on Home in the demo and training. Newest first. Each row says who may open it (the same
  * check its screen makes), so people only see what their role and privileges let them use.
  */
 const WHATS_NEW = [
+  ["games", "game", "Game night", "Bible games on the big screen, played on everyone's phones", "games", () => S.can("host.games")],
+  ["booth", "screen", "Booth mode", "Preview and Program, cues, the phone remote and every screen at once", "wall", () => S.isMember() && S.canAny(["manage.devices", "present"])],
+  ["offering", "give", "Offering count", "Count cash and checks with a second counter, then deposit", "offering", () => typeof canOffering === "function" && canOffering()],
+  ["computers", "lock", "Church computers", "Sign in to a shared computer with your name and a PIN", "computers", () => S.isMember()],
   ["graphics", "image", "Graphics", "Social posts, slides and flyers, filled in with your church's details", "graphics", () => canGfx()],
   ["storylesson", "book", "Lessons from Bible stories", "Plan a kids lesson from the Family Library in a few taps", "docs-lesson", () => S.on("storylessons") && S.can("build.lessons")],
   ["appearance", "image", "Your app, your look", "Colors, fonts, Home sections and tabs", "admin-appearance", () => S.can("manage.church")],

@@ -3100,3 +3100,7 @@ th.num .dt-sort { justify-content: flex-end; }
 .vs-game { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2, rgba(0, 0, 0, .03)); }
 .gp-from { display: block; color: var(--muted, #666); margin-top: 4px; }
 .gm-credit { font-size: .75em; max-width: 50em; }
+/* Desktop layouts: each role's name beside its layout, not squeezed by a full-width picker */
+.layout-roles .row { gap: 12px; }
+.layout-roles .row .body { flex: 1 1 auto; min-width: 8em; }
+.layout-roles .row select { flex: 0 1 320px; width: auto; min-width: 0; }

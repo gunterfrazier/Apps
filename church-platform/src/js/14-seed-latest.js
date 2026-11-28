@@ -1,0 +1,119 @@
+// ---------- Sample data for game night, the booth, the desktop and the office, in Riverside Community Church ----------
+// Added to buildSeed after the showcase samples, in the demo and training only (the preview and the tests keep the plain
+// sample church), so they open with these already showing something:
+//   Booth mode on, with cues on the parts of Sunday's service (they rehearse until someone arms them);
+//   the screens a booth drives (projector, side TVs in the words-only look, stage display, livestream overlay) and three
+//     shared workstations, so the screen wall has a tile for each;
+//   name-and-PIN sign-in set up for the office staff;
+//   offering batches at every step: one waiting for its second count, one ready to deposit, the rest deposited;
+//   a shared builder layout, the default for pastors;
+//   game night: the church's own questions drafted from Sunday's sermon, a family game night planned with its quiz
+//     prepared and one question flagged, and a sermon-review game from the church's own set.
+// Raise SEED_VERSION (13-seed-showcase.js) when this changes.
+
+{
+  const latestSeed = buildSeed;
+  buildSeed = function () {
+    const st = latestSeed();
+    if (SANDBOX) try { withZone(SEED_TZ, () => addLatestSamples(st)); } catch (e) { console.error("Sample data for game night and the booth wasn't added", e); }
+    return st;
+  };
+}
+
+function addLatestSamples(st) {
+  const R = "riverside", c = st.churches[R];
+  if (!c) return;
+  const MAIN = "riverside-main", now = Date.now();
+  const ago = (d, h = 0) => new Date(now - d * DAY - h * 3600e3).toISOString();
+  const name = (u) => st.users[u]?.name || "Someone";
+  const here = (k) => (st[k] ||= []);
+
+  // ----- Booth mode, and cues on Sunday's service -----
+  c.labs = { ...(c.labs || {}), booth: true };
+  const plan = st.services.find((p) => p.id === "riverside-svc-1");
+  if (plan) {
+    const cue = (title, cues) => { const s = plan.segments.find((x) => x.title === title); if (s) s.cues = cues; };
+    cue("Welcome", [{ t: "scene", name: "Wide shot" }, { t: "record", on: true }]);
+    cue("Blessed Assurance", [{ t: "scene", name: "Worship" }]);
+    cue("Scripture reading", [{ t: "scene", name: "Pulpit" }]);
+    cue("Sermon: The true vine", [{ t: "scene", name: "Pulpit" }, { t: "message", text: "Sermon is 32 minutes" }]);
+    cue("Communion", [{ t: "scene", name: "Wide shot" }, { t: "message", text: "Communion: play softly" }]);
+    cue("Benediction", [{ t: "scene", name: "Wide shot" }, { t: "record", on: false }]);
+  }
+
+  // ----- The booth's screens and the shared computers, so the screen wall has something on it -----
+  const dev = (id, devName, type, settings, hoursAgo) => ({ id, churchId: R, name: devName, type, locationId: MAIN, settings: { exitPin: "", ...settings }, status: "paired",
+    code: "", codeExpires: null, deviceUser: `sample-${id}`, lastSeen: ago(0, hoursAgo), at: ago(30) });
+  const devices = here("devices"), have = new Set(devices.map((d) => d.id));
+  [
+    dev("dev-projector", "Sanctuary projector", "display", { look: "full", idlePlaylistId: "sign-lobby" }, 0.02),
+    dev("dev-side", "Side TVs", "display", { look: "words" }, 0.02),
+    dev("dev-stage", "Stage display", "stage", {}, 0.03),
+    dev("dev-stream", "Livestream overlay", "overlay", {}, 0.5),
+    dev("dev-office", "Church office computer", "workstation", {}, 0.1),
+    dev("dev-security", "Security desk", "workstation", {}, 2),
+    dev("dev-counting", "Counting room", "workstation", {}, 26),
+  ].forEach((d) => { if (!have.has(d.id)) devices.push(d); });
+
+  // ----- Workstation PINs for the office staff (demo only: on a real church they're kept on the server) -----
+  st.wsPins = { ...(st.wsPins || {}), [R]: Object.fromEntries(["u-dana", "u-teresa", "u-marcus"].map((u, i) => [u, { pin: "246810", enabled: true, at: ago(20 - i * 3) }])) };
+
+  // ----- Offering count: batches at every step -----
+  const batch = (n) => (st.batches || []).find((b) => b.id === `${R}-batch-${n}`);
+  const tally = { b100: 2, b20: 2, b5: 1, b1: 1 };   // the cash in each sample batch: $246
+  const b1 = batch(1), b2 = batch(2);
+  if (b1) Object.assign(b1, { status: "counted", tally, countedBy: "u-dana", counter2: "", depositRef: "", notes: "Counted after the 11:00. Waiting for a second counter." });
+  [3, 4].forEach((n) => { const b = batch(n); if (b) b.depositRef = `DEP-${2206 - n}`; });   // older deposits, lower numbers
+  if (b2) Object.assign(b2, { status: "verified", tally, countedBy: "u-dana", verifiedBy: "u-teresa", depositRef: "", notes: "Verified. Ready for Monday's deposit." });
+
+  // ----- A shared builder layout, the default for pastors on a computer -----
+  const layout = { id: "clay-sunday-prep", name: "Sunday prep", desc: "Outline, a wide Study pane and the slides", closed: { outline: false, study: false, strip: false }, w: { outline: 250, study: 480 }, tab: "passage" };
+  c.deskLayouts = { list: [...(c.deskLayouts?.list || []).filter((l) => l.id !== layout.id), layout], roles: { ...(c.deskLayouts?.roles || {}), pastor: layout.id } };
+
+  // ----- Game night: the church's own questions, drafted from Sunday's sermon -----
+  const SET = "The true vine";
+  const qs = here("gameQuestions");
+  const q = (id, rec, lvl = "m") => qs.push({ id: `${R}-gq-${id}`, churchId: R, set: SET, by: "u-dana", at: ago(2), ...(rec.game === "board" ? {} : { lvl }), ...rec });
+  q("vine", { game: "quiz", q: "In John 15, what does Jesus call himself?", right: "The true vine", wrong: ["The good shepherd", "The bread of life", "The light of the world"], ref: "John 15:1" }, "e");
+  q("gardener", { game: "quiz", q: "Who is the gardener in John 15?", right: "The Father", wrong: ["Peter", "The disciples", "Moses"], ref: "John 15:1" }, "e");
+  q("prune", { game: "quiz", q: "What does the gardener do to branches that bear fruit?", right: "Prunes them", wrong: ["Cuts them off", "Burns them", "Leaves them alone"], ref: "John 15:2" });
+  q("apart", { game: "quiz", q: "Finish the verse: \"Apart from me you can do ...\"", right: "Nothing", wrong: ["Little", "Great things", "All things"], ref: "John 15:5" });
+  q("abide", { game: "quiz", q: "What does Jesus ask the branches to do?", right: "Remain in him", wrong: ["Grow taller", "Find new soil", "Wait for spring"], ref: "John 15:4" }, "e");
+  q("glory", { game: "quiz", q: "How is the Father glorified, according to John 15:8?", right: "When we bear much fruit", wrong: ["When we pray long prayers", "When we build a temple", "When we keep the Sabbath"], ref: "John 15:8" }, "h");
+  q("branch", { game: "scramble", word: "BRANCH", hint: "What we are, if Jesus is the vine", ref: "John 15:5" }, "k");
+  q("fake-fruit", { game: "fake", q: "Jesus said a branch that remains in him will bear ____.", answer: "much fruit", ref: "John 15:5" });
+  q("order-supper", { game: "order", title: "The night before the cross", events: [{ t: "Jesus washes the disciples' feet", ref: "John 13:5" }, { t: "Jesus says, \"I am the true vine\"", ref: "John 15:1" },
+    { t: "Jesus prays for his followers", ref: "John 17:20" }, { t: "Jesus is arrested in the garden", ref: "John 18:12" }] });
+
+  // ----- Game night plans -----
+  const nights = here("gameNights");
+  let friday = isoAdd(isoWeekStart(today()), 5);
+  if (friday <= today()) friday = isoAdd(friday, 7);
+  const game = (id, kind, rounds, source = "both", extra = {}) => ({ id: `${R}-gg-${id}`, kind, rounds, level: "", source, ...extra });
+  nights.push(
+    { id: `${R}-night-family`, churchId: R, title: "Fall family game night", date: friday, time: "18:30", level: "easy", teams: 2,
+      about: "Pizza in the fellowship hall at 6. Kids and grown-ups on the same teams.",
+      games: [game("fam-quiz", "quiz", 5, "builtin", { prepPending: true }), game("fam-scramble", "scramble", 3), game("fam-who", "who", 3), game("fam-board", "board", 5)],
+      by: "u-linda", at: ago(5), updated: ago(1) },
+    { id: `${R}-night-vine`, churchId: R, title: "Sermon review: The true vine", date: isoAdd(friday, 5), time: "19:00", level: "mixed", teams: 0,
+      about: "Wednesday night, after the meal. Questions from Sunday's sermon.",
+      games: [game("vine-quiz", "quiz", 5, `set:${SET}`), game("vine-fake", "fake", 3), game("vine-order", "order", 3)],
+      by: "u-dana", at: ago(2), updated: ago(2) },
+  );
+}
+
+/** The demo family night's quiz is prepared once the app has loaded: picked from the built-in questions, all but one
+ * approved, and one flagged for rewording, so the review screen shows each step. */
+function preparePendingGameNights() {
+  const plans = (S.state?.gameNights || []).filter((p) => p.games?.some((g) => g.prepPending));
+  if (!plans.length || typeof gpPrepare !== "function") return;
+  for (const p of plans) for (const g of p.games.filter((x) => x.prepPending)) {
+    delete g.prepPending;
+    try {
+      g.items = gpPrepare(p, g);
+      g.items.forEach((it, i) => { it.ok = i !== 2; if (i === 2) it.flag = { what: "reword", note: "Make this one shorter so the kids can read it in time.", part: 0 }; });
+    } catch { g.items = []; }
+  }
+  S.save();
+}
+setTimeout(() => { try { preparePendingGameNights(); } catch { /* keep the plan without prepared questions */ } }, 0);
