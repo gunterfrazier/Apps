@@ -2987,6 +2987,75 @@ await step("game night review: prepare, flag with notes, fix, replace, edit, app
     await host.click(".gm-host [data-act=game-end]"); await a.close();
   } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
 });
+await step("game night from Veritas Logos: topics for the night and a game, generate, replace, credits", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin";
+    S.state.gameNights = (S.state.gameNights || []).filter((n) => n.churchId !== S.state.current); S.save(); return r; });
+  const host = await tab(1440, 900);
+  const plan = () => host.evaluate(() => __app.S.state.gameNights.at(-1));
+  try {
+    await openWhenThere(host, base + "?debug#games", "[data-act=gp-new]");
+    // Stand-ins for the veritas server function and the drafting AI, recording what they're asked.
+    await host.evaluate(() => {
+      window.__vsCalls = []; window.__aiPrompts = [];
+      window.__veritasStub = async (b) => { window.__vsCalls.push(b);
+        if (b.action === "search") return { results: b.type === "people" && /mos/i.test(b.q) ? [{ id: "moses-1", name: "Moses", note: "Led Israel out of Egypt" }] : [] };
+        const own = (b.picks || []).some((p) => p.type === "scriptures");
+        return { cards: own ? [{ type: "scriptures", id: "Acts 2:1-13", title: "Acts 2:1-13", text: "Acts 2:1-13 (BSB): When the day of Pentecost came…", refs: ["Acts 2:1-13"] }]
+          : [{ type: "people", id: "moses-1", title: "Moses", text: "Moses led Israel out of Egypt and received the law at Sinai.", refs: ["Exodus 3:10"] }],
+          credits: [own ? "Scripture: the Berean Standard Bible (public domain)" : "People: TIPNR by STEPBible.org (CC BY 4.0)"] }; };
+      let n = 0;
+      window.__aiStub = async (prompt) => { window.__aiPrompts.push(prompt); const count = +prompt.match(/Write (\d+)/)[1];
+        if (/game night: Who Am I\?/.test(prompt)) return { items: Array.from({ length: count }, (_, i) => ({ name: "Peter", also: ["Simon"], clues: ["I was a fisherman.", "I preached at Pentecost.", "Three thousand believed.", "I quoted Joel.", `I stood with the eleven ${i}.`], ref: "Acts 2:14", source: "Acts 2:1-13", level: "easy" })) };
+        return { items: [...Array.from({ length: count }, () => ({ q: `Who led Israel out of Egypt (${++n})?`, right: "Moses", wrong: ["Aaron", "Joshua", "Caleb"], ref: "Exodus 3:10", source: "Moses", level: "easy" })), { q: "", right: "x", wrong: [] }] }; };
+    });
+    await host.click("[data-act=gp-new]"); await host.waitForSelector(".gp-game");
+    const quiz = (await plan()).games[0].id;
+    await host.selectOption(`select[data-gid="${quiz}"][data-field=rounds]`, "3");
+    await host.selectOption(`select[data-gid="${quiz}"][data-field=source]`, "veritas");
+    // The night's topics: every source to start; leave out Topics; add Moses.
+    await host.waitForSelector(".vs-night");
+    if (!(await host.isChecked(".vs-night input[data-change=vs-all]"))) throw new Error("all sources to start");
+    await host.uncheck('.vs-night input[data-change=vs-source][data-k="topics"]');
+    await host.click(".vs-night [data-act=vs-find]"); await host.fill(".vs-find input[type=search]", "mos");
+    await host.click(".vs-result:has-text('Moses')"); await host.waitForSelector(".vs-night .vs-chip:has-text('Moses')");
+    // Who Am I? with its own topic: Acts 2.
+    await host.click("[data-act=gp-add][data-kind=who]");
+    const who = (await plan()).games[1].id;
+    await host.selectOption(`select[data-gid="${who}"][data-field=rounds]`, "3");
+    await host.selectOption(`select[data-gid="${who}"][data-field=source]`, "veritas");
+    await host.check(`input[name="vs-mode-${who}"][value=own]`);
+    await host.click(`.vs-picker[data-scope="${who}"] [data-act=vs-find]`);
+    await host.selectOption(".vs-find select", "scriptures"); await host.fill(".vs-refform input[name=ref]", "Acts 2:1-13"); await host.click(".vs-refform button");
+    await host.waitForSelector(`.vs-picker[data-scope="${who}"] .vs-chip:has-text('Acts 2:1-13')`);
+    await host.screenshot({ path: join(shots, "99y-game-veritas-topics.png"), fullPage: true });
+    // Generate both: the night's topics for the quiz, the game's own for Who Am I?.
+    await host.click("[data-act=gp-prepare-all]");
+    await host.waitForFunction(() => __app.S.state.gameNights.at(-1).games.every((g) => g.items?.length === 3));
+    const calls = await host.evaluate(() => window.__vsCalls.filter((c) => c.action === "material"));
+    const qc = calls.find((c) => c.picks.some((p) => p.id === "moses-1")), wc = calls.find((c) => c.picks.some((p) => p.id === "Acts 2:1-13"));
+    if (!qc || qc.sources.includes("topics") || !qc.sources.includes("people")) throw new Error(`the quiz uses the night's topics: ${JSON.stringify(qc)}`);
+    if (!wc || wc.picks.some((p) => p.id === "moses-1")) throw new Error(`Who Am I? uses only its own topics: ${JSON.stringify(wc)}`);
+    const prompt = await host.evaluate(() => window.__aiPrompts[0]);
+    if (!prompt.includes("Moses led Israel out of Egypt") || !prompt.includes("Use only facts the source cards below state")) throw new Error("the AI writes from the Veritas cards");
+    const p1 = await plan();
+    if (p1.games[0].items.some((i) => !i.from) || !p1.credits.some((c) => /TIPNR/.test(c)) || !p1.credits.some((c) => /Berean/.test(c))) throw new Error("questions name their source; the plan keeps the credits");
+    await host.click(`[data-act=gp-show][data-gid="${quiz}"]`); await host.waitForSelector(".gp-from:has-text('From Veritas Logos: Moses')");
+    // A replacement is generated from the same topics, avoiding the questions already there.
+    await host.click(`[data-act=gp-flag][data-gid="${quiz}"][data-i="1"]`);
+    await host.check(".gp-flagform input[name=what][value=replace]"); await host.click(".gp-flagform button.btn:not(.ghost)");
+    const oldKey = (await plan()).games[0].items[1].key;
+    await host.click(`[data-act=gp-fix][data-gid="${quiz}"]`); await host.waitForSelector(".gp-change:has-text('A new question from the same topics.')");
+    if ((await plan()).games[0].items[1].key === oldKey) throw new Error("the flagged one was replaced");
+    if (!(await host.evaluate(() => window.__aiPrompts.at(-1))).includes("Don't use these again")) throw new Error("a replacement avoids the ones already there");
+    await host.screenshot({ path: join(shots, "99z-game-veritas-review.png"), fullPage: true });
+    for (const g of [quiz, who]) await host.click(`[data-act=gp-approve-all][data-gid="${g}"]`);
+    // The credits go on the printout and the big screen.
+    const printed = await host.evaluate(() => __app.game().gpPrintHtml(__app.S.state.gameNights.at(-1), { questions: "both" }));
+    if (!printed.includes("Questions drawn from Veritas Logos") || !printed.includes("TIPNR")) throw new Error("the printout credits Veritas Logos' data");
+    await host.click(".gp-sum [data-act=gp-open]"); await host.waitForSelector(".gm-lobby .gm-credit:has-text('TIPNR')");
+    await host.click(".gm-host [data-act=game-end]");
+  } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
+});
 await step("control keys page", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.devices")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
   await goTo("devices"); await page.click("a[href='#control-keys']"); await page.waitForSelector("text=Control keys work once the app is connected");

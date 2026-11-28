@@ -423,14 +423,14 @@ Forms["games-open"] = async (d, f) => {
   if (err) formError(f, err);
 };
 /** Opens a room for a night of games ({ kind, rounds, level, source } each, in order). Returns a message if it can't. */
-async function ghStart(title, list, teams) {
+async function ghStart(title, list, teams, credits = []) {
   const games = list.map(gameEntry);
   const empty = games.filter((g) => !g.bank.length).map((g) => GAME_KINDS[g.kind].name);
   if (empty.length) return `There are no questions of yours for ${listJoin([...new Set(empty)])} ${list.some((g) => g.source.startsWith("set:")) ? "in that set" : "yet"}. Add some, or use the built-in ones.`;
   let r;
   try { r = await GameNet.open(title); } catch (e) { return e.message; }
   GH = { room: r.room, code: r.code, title, church: S.church().name, games, teams, players: {}, phase: "lobby", gi: 0, ri: 0,
-    item: null, answers: {}, last: {}, used: {}, limit: 0, startedAt: 0, until: Date.now() + 6 * 3600e3 };
+    item: null, answers: {}, last: {}, used: {}, limit: 0, startedAt: 0, until: Date.now() + 6 * 3600e3, credits };
   ghSave(); ghConnect(); go("gameroom");
   return "";
 }
@@ -467,7 +467,8 @@ function gmStage(st) {
       <div class="gm-players"><h2>${st.count ? plural(st.count, "player") : "Waiting for players"}</h2>
         <div class="gm-chips">${ghPlayers().map((p) => html`<button type="button" class="gm-chip" data-act="game-team" data-id="${p.id}" ${attr(!GH.teams, "disabled")} style="${GH.teams && p.team ? `--t:${GAME_TEAMS[p.team - 1][1]}` : ""}">${p.name}</button>`)}</div>
         ${GH.teams ? html`<p class="gm-dim">${GH.teams} teams, split evenly when you start. Tap a name to move them.</p>` : ""}
-        <p class="gm-dim">Tonight: ${GH.games.map((g) => `${GAME_KINDS[g.kind].name} (${g.rounds})`).join(", ")}</p></div></div>`;
+        <p class="gm-dim">Tonight: ${GH.games.map((g) => `${GAME_KINDS[g.kind].name} (${g.rounds})`).join(", ")}</p>
+        ${GH.credits?.length ? html`<p class="gm-dim gm-credit">Questions drawn from Veritas Logos. ${GH.credits.join(". ")}.</p>` : ""}</div></div>`;
   }
   if (st.phase === "intro") {
     return html`<div class="gm-center"><p class="gm-kicker">Game ${st.gi + 1} of ${st.games.length}</p><h1 class="gm-title">${st.name}</h1><p class="gm-blurb">${st.blurb}</p><p class="gm-dim">${st.kind === "board" ? plural(st.rounds, "category", "categories") : plural(st.rounds, "round")} · ${GAME_LEVEL_NAMES[st.level] || "Mixed"}</p></div>`;

@@ -46,6 +46,8 @@ function gpPrepare(plan, g) {
   }
   return out;
 }
+/** A line naming a question, so a new one isn't the same. */
+const gqSummaryOf = (kind, t) => { const o = gqObj(kind, t); return o.q || o.word || o.title || o.name || o.cat || ""; };
 const gpSave = (plan) => S.update("gameNights", plan.id, { games: plan.games, updated: new Date().toISOString() });
 const gpGame = (plan, gid) => plan?.games.find((g) => g.id === gid);
 const gpReady = (g) => !g.items?.length || g.items.every((i) => i.ok);
@@ -63,8 +65,8 @@ function gpItemView(kind, t) {
 const GP_TAG_NAMES = { k: "Kids", e: "Easy", m: "Medium", h: "Hard" };
 function gpReviewSection(plan, g) {
   const items = g.items || [], ok = items.filter((i) => i.ok).length, flagged = items.filter((i) => i.flag).length;
-  if (!items.length) return html`<div class="gp-review"><p class="faint">Questions are picked at random on the night. Prepare them now to review and print them.</p>
-    <button class="btn ghost sm" data-act="gp-prepare" data-gid="${g.id}" ${attr(gpBusy, "disabled")}>${icon("check")}Prepare questions to review</button></div>`;
+  if (!items.length) return html`<div class="gp-review"><p class="faint">${g.source === "veritas" ? "Generate this game's questions from its topics, then review and approve them before the night." : "Questions are picked at random on the night. Prepare them now to review and print them."}</p>
+    <button class="btn ghost sm" data-act="gp-prepare" data-gid="${g.id}" ${attr(gpBusy, "disabled")}>${icon("check")}${gpBusy === g.id ? (g.source === "veritas" ? "Generating…" : "Preparing…") : g.source === "veritas" ? "Generate questions to review" : "Prepare questions to review"}</button></div>`;
   const shown = gpShown.has(g.id) || flagged || gpFlagOpen.startsWith(`${g.id}:`);
   return html`<div class="gp-review">
     <div class="gp-rhead"><span class="gp-status ${ok === items.length ? "ready" : ""}">${ok === items.length ? html`${icon("check")}All ${items.length} approved` : `${ok} of ${items.length} approved`}${flagged ? `, ${flagged} flagged` : ""}</span>
@@ -73,7 +75,7 @@ function gpReviewSection(plan, g) {
       ${flagged ? html`<button class="btn sm" data-act="gp-fix" data-gid="${g.id}" ${attr(gpBusy, "disabled")}>${gpBusy === g.id ? "Fixing…" : `Fix ${plural(flagged, "flagged question")}`}</button>` : ""}
       <button class="btn ghost sm" data-act="gp-prepare" data-gid="${g.id}" ${attr(gpBusy, "disabled")}>Pick them all again</button></div>
     ${shown ? html`<ol class="gp-items">${items.map((it, i) => { const k = `${g.id}:${i}`; return html`<li class="gp-item ${it.ok ? "ok" : ""} ${it.flag ? "flagged" : ""}">
-      <div class="gp-iq"><span class="tag">${GP_TAG_NAMES[it.tag] || "Medium"}</span> ${gpItemView(g.kind, it.t)}</div>
+      <div class="gp-iq"><span class="tag">${GP_TAG_NAMES[it.tag] || "Medium"}</span> ${gpItemView(g.kind, it.t)}${it.from ? html`<small class="gp-from">From Veritas Logos: ${it.from}</small>` : ""}</div>
       ${it.flag ? html`<p class="gp-flagnote">${icon("flag")}<b>${GP_FLAG_NAMES[it.flag.what]}</b>${it.flag.part ? ` (the ${BOARD_VALUES[it.flag.part - 1]} clue)` : ""}${it.flag.note ? html`: ${it.flag.note}` : ""}</p>` : ""}
       ${it.change ? html`<p class="gp-change">${it.change}</p>` : ""}
       ${gpFlagOpen === k ? gpFlagForm(g, i, it) : html`<div class="btns gp-ibtns">
@@ -93,15 +95,25 @@ function gpFlagForm(g, i, it) {
 }
 
 // ----- Actions -----
-Actions["gp-prepare"] = (el) => {
-  const p = gpPlan(), g = gpGame(p, el.dataset.gid); if (!g) return;
-  g.items = gpPrepare(p, g); gpShown.add(g.id); gpSave(p); render();
-  if (g.items.length < g.rounds) toast(`Only ${g.items.length} questions fit this level and source`);
+/** Prepares one game: picked from its source, or generated from Veritas Logos. */
+async function gpPrepareOne(p, g) {
+  if (g.source !== "veritas") { g.items = gpPrepare(p, g); return; }
+  g.items = await vsGenerate(p, g, g.rounds);
+}
+Actions["gp-prepare"] = async (el) => {
+  const p = gpPlan(), g = gpGame(p, el.dataset.gid); if (!g || gpBusy) return;
+  gpBusy = g.id; render();
+  try { await gpPrepareOne(p, g); } catch (e) { toast(e.message || "Couldn't prepare them. Try again."); }
+  gpBusy = ""; gpShown.add(g.id); gpSave(p); render();
+  if (g.items && g.items.length < g.rounds) toast(`Only ${g.items.length} questions fit this level and source`);
 };
-Actions["gp-prepare-all"] = () => {
-  const p = gpPlan(); if (!p) return;
-  for (const g of p.games) if (!g.items?.length) g.items = gpPrepare(p, g);
-  gpSave(p); render(); toast("Questions prepared. Review each game's questions.");
+Actions["gp-prepare-all"] = async () => {
+  const p = gpPlan(); if (!p || gpBusy) return;
+  gpBusy = "all"; render();
+  let failed = "";
+  for (const g of p.games) if (!g.items?.length) { try { await gpPrepareOne(p, g); } catch (e) { failed ||= e.message; } }
+  gpBusy = ""; gpSave(p); render();
+  toast(failed || "Questions prepared. Review each game's questions.");
 };
 Actions["gp-show"] = (el) => { if (gpShown.has(el.dataset.gid)) gpShown.delete(el.dataset.gid); else gpShown.add(el.dataset.gid); render(); };
 Actions["gp-approve"] = (el) => { const p = gpPlan(), it = gpGame(p, el.dataset.gid)?.items?.[+el.dataset.i]; if (!it) return; it.ok = true; it.flag = null; gpSave(p); render(); };
@@ -151,6 +163,14 @@ async function gpFixOne(p, g, it) {
     return true;
   };
   const what = it.flag.what;
+  // A generated game gets its replacement generated from the same topics.
+  if (g.source === "veritas" && what === "replace" && !(g.kind === "board" && it.flag.part)) {
+    try {
+      const [fresh] = await vsGenerate(p, g, 1, g.items.map((x) => gqSummaryOf(g.kind, x.t)));
+      if (!fresh) return false;
+      Object.assign(it, fresh, { change: "A new question from the same topics." }); return true;
+    } catch { return false; }
+  }
   if (what === "replace" && !(g.kind === "board" && it.flag.part)) return pickNew(0);
   if (!gqCanDraft()) return what === "easier" ? pickNew(-1) : what === "harder" ? pickNew(1) : false;
   const ask = { accuracy: "Check it against Scripture and correct anything that isn't accurate, including the answer and the reference.",
