@@ -454,7 +454,7 @@ function buildSeedHere() {
     churches: Object.fromEntries(churches.map((c) => [c.id, c])),
     sermons, events, news, prayers, gatherings, plans, gifts, docs, songs, library, services, layouts, savedBlocks,
     channels: [], messages, chatSeen: {}, deliveries: [], teamMembers, blockouts, notifications: [], securityRadioMessages: [], securityDoorChecks: [],
-    cards, checkins: [], serving: [], recurring: [], attendance, followups, forms: formsSeed, formResponses, bookings, devices: [], signage: signageSeed(), roomSessions: [], presence: [], milestones: [], campaigns: [], pledges: [], activity: [], customReports: [], reportRuns: [], ticketPayments: [], eventCheckins: [],
+    cards, checkins: [], serving: [], recurring: [], attendance, followups, forms: formsSeed, formResponses, bookings, devices: [], signage: signageSeed(), roomSessions: [], presence: [], milestones: [], campaigns: [], pledges: [], activity: [], customReports: [], reportRuns: [], ticketPayments: [], eventCheckins: [], gameQuestions: [], gameNights: [],
     notes: {}, verseNotes: {}, highlights: {}, progress: {}, saved: [], seen: [],
   }, { now, lastSunday, daysAgo });
 }

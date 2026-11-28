@@ -2914,6 +2914,39 @@ await step("game night planner: games in order, a repeat, difficulty, a schedule
     await host.click(".gm-host [data-act=game-end]");
   } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
 });
+await step("game night is easy to find: Ministry tools' Builders, the sidebar, Home and search", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin"; S.save(); return r; });
+  const d = await tab(1440, 900);
+  try {
+    // Ministry tools, under Builders.
+    await openWhenThere(d, base + "?debug#ministry", ".sec");
+    const builders = d.locator(".sec:has(.sec-head:text-is('Builders'))");
+    await builders.locator("a.row[href='#games']:has-text('Game night builder')").waitFor();
+    await d.screenshot({ path: join(shots, "99za-ministry-builders.png") });
+    // The desktop sidebar, with the builders.
+    await d.locator(".side a.side-link[href='#games']").waitFor();
+    await d.click(".side a.side-link[href='#games']"); await d.waitForSelector("[data-act=gp-new]");
+    if (!(await d.getAttribute(".side a.side-link[href='#games']", "aria-current"))) throw new Error("the sidebar marks Game night as the current page");
+    // A church saved before game night existed has no list of plans yet: planning one still works (this failed before).
+    await page.evaluate(() => { delete __app.S.state.gameNights; delete __app.S.state.gameQuestions; __app.S.save(); __app.S.flush?.(); });
+    await d.reload(); await d.waitForSelector("[data-act=gp-new]");
+    // Search: "plan a game" starts a plan.
+    await d.keyboard.press("Control+k"); await d.waitForSelector("#cmdk input:focus"); await d.keyboard.type("plan a game");
+    await d.waitForSelector("#cmdk [data-cmd][aria-selected=true]:has-text('Plan a game night')");
+    await d.keyboard.press("Enter");
+    await d.waitForSelector(".gp-game");
+    // Home's shortcuts, for everyone at the church.
+    await page.evaluate(() => { __app.S.membership().roleId = "member"; __app.S.save(); __app.S.flush?.(); }); // saved now, before the other tab loads
+    await d.goto(base + "?debug#home"); await d.waitForSelector(".quick");
+    await d.waitForFunction(() => __app.S.membership()?.roleId === "member"); await d.evaluate(() => __app.render());
+    await d.waitForSelector(".quick a[href='#games'], .quick [data-act=quick-more]");
+    if (!(await d.locator(".quick a[href='#games']").count())) { await d.click("[data-act=quick-more]"); await d.waitForSelector("#scrim .quick a[href='#games']"); await d.click("#scrim [data-act=close-sheet]"); }
+    // Ministry tools shows the builder exactly when the role can host (the member role may have been given it earlier).
+    await d.goto(base + "?debug#ministry"); await d.waitForFunction(() => __app.S.membership()?.roleId === "member"); await d.evaluate(() => __app.render());
+    const canHost = await d.evaluate(() => __app.S.can("host.games") && location.hash === "#ministry");
+    if (canHost !== !!(await d.locator("a.row[href='#games']").count())) throw new Error("the Game night builder shows only to people who can host");
+  } finally { await d.close(); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
+});
 await step("game night review: prepare, flag with notes, fix, replace, edit, approve, print, and play the approved questions", async () => {
   const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin";
     S.state.gameNights = (S.state.gameNights || []).filter((n) => n.churchId !== S.state.current); S.save(); return r; });

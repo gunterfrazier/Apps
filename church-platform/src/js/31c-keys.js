@@ -129,6 +129,15 @@ commandSource(() => {
 });
 commandSource(() => Object.entries(DOC_KINDS).filter(([kind, k]) => S.isMember() && S.can(k.perm) && !(typeof featureOffFor === "function" && featureOffFor(`#docs-${kind}`)))
   .map(([kind, k]) => ({ group: "Commands", label: `New ${k.label.toLowerCase()}`, icon: "plus", keywords: `create add start ${kind}`, run: () => Actions["new-doc"]({ dataset: { kind } }), always: kind === "sermon" })));
+// Game night: join one, or (for hosts) plan or open one.
+commandSource(() => !S.isMember() || !S.on("games") ? [] : [
+  { group: "Commands", label: "Join a game", icon: "game", keywords: "game night play code trivia quiz", run: goTo("games") },
+  ...(S.can("host.games") ? [
+    { group: "Commands", label: "Plan a game night", icon: "plus", keywords: "game night new plan builder trivia quiz", run: () => Actions["gp-new"]() },
+    { group: "Commands", label: "Host a game night now", icon: "play", keywords: "game night open room start trivia", run: goTo("games") },
+    { group: "Commands", label: "Your game night questions", icon: "edit", keywords: "game questions write sermon", run: goTo("gameqs") },
+  ] : []),
+]);
 commandSource((q) => [{ group: "Commands", label: "Keyboard shortcuts", icon: "info", keywords: "keys help hotkeys", keys: "?", run: shortcutSheet, always: true }]);
 // A Bible reference typed on its own opens it in the reader.
 commandSource((q) => { const r = parseRef(q); return r ? [{ group: "Bible", label: `Read ${refLabel(r)}`, icon: "word", score: 50, run: goTo(`bible-${refSlug(r)}`) }] : []; });

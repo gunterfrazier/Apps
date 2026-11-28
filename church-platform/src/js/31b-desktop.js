@@ -30,6 +30,7 @@ function workspacesFor() {
       S.can("build.sermons") && !off("#docs-sermon") && ["docs-sermon", "word", "Sermon builder", ["docs-sermon"]],
       S.can("build.lessons") && !off("#docs-lesson") && ["docs-lesson", "door", "Lesson builder", ["docs-lesson"]],
       S.can("build.studies") && !off("#docs-study") && ["docs-study", "book", "Study builder", ["docs-study"]],
+      S.can("host.games") && on("games") && ["games", "game", "Game night", ["games", "gameroom", "gameqs", "gameplan"]],
     ]],
     ["Safety", [
       typeof isSecurityMember === "function" && on("safety") && (isSecurityMember() || securityAdmin()) && ["security", "shield", "Security command", ["security"]],

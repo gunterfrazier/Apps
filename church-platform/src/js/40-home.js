@@ -224,6 +224,7 @@ function quickItems() {
     member && (S.list("services").some((p) => (p.assignments || []).some((a) => a.userId === S.me().id && a.status !== "declined")) || myTeams().length) && ["#serving", "hand", "Serving"],
     member && S.can("checkin.station") && S.on("checkin") && ["#station", "kid", "Check-in station"],
     member && S.can("schedule.teams") && ["#teams", "people", "Schedule teams"],
+    member && S.on("games") && ["#games", "game", "Game night"],
     hasMinistryTools() && ["#ministry", "layers", "Ministry"],
     hasAdminTools() && ["#admin", "shield", "Admin"],
     ["#scan", "scan", "Scan"],

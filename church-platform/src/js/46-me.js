@@ -2,7 +2,7 @@
 let installPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; });
 
-const MINISTRY_PERMS = ["book.rooms", "build.sermons", "build.lessons", "build.studies", "services.plan", "present", "checkin.station", "qr.create", "lead.groups", "teach.classes", "schedule.teams", "manage.devices"];
+const MINISTRY_PERMS = ["book.rooms", "build.sermons", "build.lessons", "build.studies", "services.plan", "present", "checkin.station", "qr.create", "lead.groups", "teach.classes", "schedule.teams", "manage.devices", "host.games"];
 const ADMIN_PERMS = ["take.payments", "manage.followup", "view.reports", "manage.content", "manage.sermons", "manage.classes", "manage.prayer", "manage.people", "view.giving", "count.offering", "deposit.offering", "manage.page", "manage.integrations", "manage.locations", "manage.roles", "manage.church", "manage.devices", "church.deactivate", "send.email"];
 const hasMinistryTools = () => S.isMember() && S.canAny(MINISTRY_PERMS);
 const hasAdminTools = () => S.isMember() && S.canAny(ADMIN_PERMS);
@@ -27,7 +27,7 @@ Screens.me = () => {
         ${m && S.locations().length > 1 ? html`<p class="faint" style="margin-top:-4px">Locations: ${accessText(m)}</p>` : ""}
         ${hasAdminTools() || hasMinistryTools() || (S.on("safety") && (isSecurityMember() || securityAdmin())) ? html`<div class="rows">
           ${hasAdminTools() ? row("#admin", "shield", "Admin", "Content, people, Sundays, devices, giving and reports") : ""}
-          ${hasMinistryTools() ? row("#ministry", "layers", "Ministry tools", "Builders, service plans, presenting, teams and check-in") : ""}
+          ${hasMinistryTools() ? row("#ministry", "layers", "Ministry tools", "Builders, game nights, service plans, presenting, teams and check-in") : ""}
           ${S.on("safety") && (isSecurityMember() || securityAdmin()) ? row("#security", "lock", "Security Command", isSecurityMember() ? "Security tools and access" : "Manage security access and approvals") : ""}
         </div>` : ""}</section>
 
@@ -145,6 +145,7 @@ Screens.ministry = () => {
     S.can("build.sermons") && row("#docs-sermon", "word", "Sermon builder", "Scripture, points, keynotes, media and cues, with a presenter page"),
     S.can("build.lessons") && row("#docs-lesson", "door", "Sunday school lesson builder", S.can("manage.classes") ? "For any class" : myClasses.some((g) => g.type === "class") ? "For the classes you teach" : "You'll see your classes here once you're assigned one"),
     S.can("build.studies") && row("#docs-study", "book", "Bible study guide builder", "Questions and passages for your group"),
+    S.can("host.games") && S.on("games") && row("#games", "game", "Game night builder", "Plan a night of Bible games, pick the topics and difficulty, review the questions and print the outline"),
   ].filter(Boolean);
   const layoutRows = Object.entries(LAYOUT_KINDS).filter(([k]) => canLayouts(k)).map(([k, l]) => row(`#layouts-${k}`, "layers", l.label, plural(S.list("layouts").filter((x) => x.kind === k).length, "saved layout")));
   const worship = [
