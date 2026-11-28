@@ -138,6 +138,7 @@ const ghRanked = () => ghPlayers().sort((a, b) => b.score - a.score || a.name.lo
 function ghPick(kind) {
   // The night's questions for this game (gqBank, 98p-games-questions.js), each with a key so none repeats.
   const bank = ghGame().bank || GH.bank?.[kind] || [], used = (GH.used[kind] ||= []);
+  if (ghGame().fixed && bank.length) return ghShape(kind, bank[GH.ri % bank.length][1]);
   let left = bank.filter(([key]) => !used.includes(key));
   if (!left.length) { GH.used[kind] = []; left = bank; }
   // Mixed: easier questions early in the game and harder ones late.
@@ -147,6 +148,10 @@ function ghPick(kind) {
     left = left.filter(([, , t]) => Math.abs(rank(t) - want) === best);
   }
   const [key, tuple] = left[Math.floor(Math.random() * left.length)]; GH.used[kind].push(key);
+  return ghShape(kind, tuple);
+}
+/** A question ready to play: its answers shuffled, letters scrambled, events mixed up. */
+function ghShape(kind, tuple) {
   if (kind === "quiz") {
     const [q, opts, ref] = tuple, shuffled = gameShuffle(opts.map((t, k) => ({ t, right: !k })));
     return { q, options: shuffled.map((o) => o.t), answer: shuffled.findIndex((o) => o.right), ref };
