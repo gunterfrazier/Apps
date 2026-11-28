@@ -489,6 +489,14 @@ game's start time and the night's length, and **Open the room** runs it. Difficu
 Mixed (easier questions early in a game, harder ones late); every built-in question has a level, Kids and Easy get
 more time to answer, and Who Am I? starts with two clues. Only people who can host see plans.
 
+**Reviewing and printing a plan.** **Prepare the questions** picks each game's questions at its level and keeps them in
+the plan. Each one shows its answer and reference, to **Approve**, **Edit** or **Flag**: check that it's accurate,
+reword it, change the format, too easy, too hard, or remove it and give a new one, with a note saying what to do.
+**Fix flagged questions** sends the notes to the drafting AI (or picks a new question) and brings the fixed ones back to
+check. The room opens once every prepared question is approved, and plays exactly those, in order. **Print the
+outline** prints the itinerary, how to play each game, and the questions: questions only, the answer key only, both
+together, or the questions and then the answers on separate pages.
+
 ## Workstations: shared computers with name and PIN (version 30)
 
 For an existing project, run `supabase/upgrade-30.sql` after version 29. The `workstation` function deploys with the

@@ -17,7 +17,7 @@ const boardMaxWager = (id) => Math.max(GH.players[id]?.score || 0, 1000);
 
 /** A new board for this game: categories from the night's bank, each clue's answers shuffled. */
 function boardBuild() {
-  const bank = gameShuffle(ghGame().bank || GH.bank?.board || []), n = ghGame().rounds;
+  const all = ghGame().bank || GH.bank?.board || [], bank = ghGame().fixed ? all : gameShuffle(all), n = ghGame().rounds;
   GH.board = { gi: GH.gi, cats: bank.slice(0, n).map(([, [name, clues]]) => ({ name, clues: clues.slice(0, 5).map(([q, opts, ref], k) => {
     const shuffled = gameShuffle(opts.map((t, j) => ({ t, right: !j })));
     return { v: BOARD_VALUES[k], q, options: shuffled.map((o) => o.t), answer: shuffled.findIndex((o) => o.right), ref, used: false };

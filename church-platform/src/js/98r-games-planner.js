@@ -46,7 +46,9 @@ Actions["gp-new"] = () => {
 };
 Actions["gp-open"] = async (el) => {
   const p = S.get("gameNights", el.dataset.id); if (!p?.games.length) return;
-  const err = await ghStart(p.title || "Game night", p.games.map((g) => ({ kind: g.kind, rounds: g.rounds, level: gpLevel(p, g), source: g.source || "both" })), +p.teams || 0);
+  const waiting = p.games.filter((g) => !gpReady(g));
+  if (waiting.length) { toast(`Approve every prepared question first: ${listJoin([...new Set(waiting.map((g) => GAME_KINDS[g.kind].name))])}`); return; }
+  const err = await ghStart(p.title || "Game night", p.games.map((g) => ({ kind: g.kind, rounds: g.rounds, level: gpLevel(p, g), source: g.source || "both", items: g.items?.length ? g.items : undefined })), +p.teams || 0);
   if (err) toast(err);
 };
 
@@ -79,12 +81,15 @@ Screens.gameplan = (tail) => {
             ${sel("rounds", g.rounds, (g.kind === "board" ? [3, 4, 5] : [3, 5, 8, 10]).map((n) => [n, `${n} ${g.kind === "board" ? "categories" : "rounds"}`]), g.kind === "board" ? "Board" : "Rounds", g.id)}
             ${sel("level", g.level || "", [["", `Night's level (${GAME_LEVEL_NAMES[p.level || "mixed"]})`], ...Object.entries(GAME_LEVEL_NAMES)], "Difficulty", g.id)}
             ${sel("source", g.source || "both", sources, "Questions", g.id)}
-          </div></li>`)}</ol>` : html`<div class="empty panel"><p>No games yet. Add one below.</p></div>`}
+          </div>${gpReviewSection(p, g)}</li>`)}</ol>` : html`<div class="empty panel"><p>No games yet. Add one below.</p></div>`}
         <div class="gp-add"><span class="faint">Add a game:</span>${kinds.map(([k, x]) => html`<button class="btn ghost sm" data-act="gp-add" data-kind="${k}">${icon("plus")}${x.name}</button>`)}</div>
       </section>
       <section class="panel gp-sum">
         <p><b>About ${sch.total} minutes</b>${p.time ? html`, ${gpClock(sch.rows[0]?.start ?? null)} to ${gpClock(sch.end)}` : ""}. ${plural(p.games.length, "game")}.</p>
+        ${p.games.some((g) => !g.items?.length) ? html`<p class="faint">Prepare the questions to review, approve and print them. Games you don't prepare pick questions at random on the night.</p>` : ""}
         <div class="btns"><button class="btn" data-act="gp-open" data-id="${p.id}" ${attr(!p.games.length, "disabled")}>${icon("play")}Open the room</button>
+          ${p.games.some((g) => !g.items?.length) ? html`<button class="btn ghost" data-act="gp-prepare-all">${icon("check")}Prepare all the questions</button>` : ""}
+          <button class="btn ghost" data-act="gp-print" data-id="${p.id}" ${attr(!p.games.length, "disabled")}>${icon("print")}Print the outline</button>
           <button class="btn ghost" data-act="gp-delete" data-id="${p.id}">${icon("trash")}Delete this plan</button></div>
       </section></div>`,
   };
@@ -94,8 +99,12 @@ Inputs["gp-set"] = (el) => {
   const p = gpPlan(); if (!p) return;
   const field = el.dataset.field, num = field === "rounds" || field === "teams", v = num ? +el.value : String(el.value).slice(0, 80);
   if (field === "level" && !el.dataset.gid && !GAME_LEVEL_NAMES[v]) return;
-  if (el.dataset.gid) { const g = p.games.find((x) => x.id === el.dataset.gid); if (!g) return; g[field] = v; }
-  else p[field] = field === "title" ? v.trim() || "Game night" : v;
+  // Prepared questions were picked for the old rounds, level or source: they're picked again when asked.
+  let cleared = 0;
+  const clear = (g) => { if (g.items?.length) { g.items = undefined; cleared++; } };
+  if (el.dataset.gid) { const g = p.games.find((x) => x.id === el.dataset.gid); if (!g) return; g[field] = v; if (["rounds", "level", "source"].includes(field)) clear(g); }
+  else { p[field] = field === "title" ? v.trim() || "Game night" : v; if (field === "level") p.games.filter((g) => !g.level).forEach(clear); }
+  if (cleared) toast(`${plural(cleared, "game's questions", "games' questions")} cleared: prepare them again`);
   S.update("gameNights", p.id, { games: p.games, [field]: p[field], updated: new Date().toISOString() });
   render();
 };

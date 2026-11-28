@@ -2914,6 +2914,79 @@ await step("game night planner: games in order, a repeat, difficulty, a schedule
     await host.click(".gm-host [data-act=game-end]");
   } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
 });
+await step("game night review: prepare, flag with notes, fix, replace, edit, approve, print, and play the approved questions", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin";
+    S.state.gameNights = (S.state.gameNights || []).filter((n) => n.churchId !== S.state.current); S.save(); return r; });
+  const host = await tab(1440, 900);
+  const plan = () => host.evaluate(() => __app.S.state.gameNights.at(-1));
+  try {
+    await openWhenThere(host, base + "?debug#games", "[data-act=gp-new]");
+    await host.click("[data-act=gp-new]"); await host.waitForSelector(".gp-game");
+    const quiz = (await plan()).games[0].id;
+    await host.selectOption(`select[data-gid="${quiz}"][data-field=rounds]`, "3");
+    await host.click("[data-act=gp-add][data-kind=scramble]");
+    const scr = (await plan()).games[1].id;
+    await host.selectOption(`select[data-gid="${scr}"][data-field=rounds]`, "3");
+    // Prepare: each game gets its questions, at its level, to review.
+    await host.click("[data-act=gp-prepare-all]");
+    await host.waitForFunction(() => __app.S.state.gameNights.at(-1).games.every((g) => g.items?.length === 3));
+    await host.click(`[data-act=gp-show][data-gid="${quiz}"]`); await host.waitForSelector(".gp-item");
+    // Approve the first; flag the second to reword (with a note) and the third for a new one.
+    await host.click(`[data-act=gp-approve][data-gid="${quiz}"][data-i="0"]`);
+    await host.click(`[data-act=gp-flag][data-gid="${quiz}"][data-i="1"]`);
+    await host.check(".gp-flagform input[name=what][value=reword]");
+    await host.click(".gp-flagform button.btn:not(.ghost)"); await host.waitForSelector(".gp-flagform .error, .gp-flagform [role=alert]");
+    await host.fill(".gp-flagform textarea", "Make the wording shorter for the kids table"); await host.click(".gp-flagform button.btn:not(.ghost)");
+    await host.waitForSelector(".gp-item.flagged .gp-flagnote:has-text('Make the wording shorter')");
+    await host.click(`[data-act=gp-flag][data-gid="${quiz}"][data-i="2"]`);
+    await host.check(".gp-flagform input[name=what][value=replace]"); await host.click(".gp-flagform button.btn:not(.ghost)");
+    await host.waitForFunction(() => document.querySelectorAll(".gp-item.flagged").length === 2);
+    await host.screenshot({ path: join(shots, "99w-game-review-flags.png"), fullPage: true });
+    // Not yet: the room waits until every prepared question is approved.
+    await host.click(".gp-sum [data-act=gp-open]"); await host.waitForSelector("#toast:has-text('Approve every prepared question first')");
+    // Fix: the note goes to the drafting AI; the replacement is a new pick.
+    const before = await plan();
+    await host.evaluate(() => { window.__aiStub = async (prompt) => { window.__fixPrompt = prompt; return { q: "Who got shorter wording?", right: "The kids", wrong: ["The adults", "The host", "Nobody"], ref: "Mark 10:14", change: "Shortened the wording." }; }; __app.render(); });
+    await host.click(`[data-act=gp-fix][data-gid="${quiz}"]`);
+    await host.waitForSelector(".gp-change:has-text('Shortened the wording.')");
+    const prompt = await host.evaluate(() => window.__fixPrompt);
+    if (!prompt.includes("Make the wording shorter for the kids table") || !prompt.includes("Reword it")) throw new Error("the host's note and the kind of fix go to the AI");
+    const after = await plan();
+    if (after.games[0].items[2].key === before.games[0].items[2].key) throw new Error("a replacement is a different question");
+    if (after.games[0].items.some((i) => i.flag)) throw new Error("no flags left after fixing");
+    await host.click(`[data-act=gp-approve-all][data-gid="${quiz}"]`);
+    // Edit by hand: saved and approved.
+    await host.click(`[data-act=gp-show][data-gid="${scr}"]`);
+    await host.click(`[data-act=gp-item-edit][data-gid="${scr}"][data-i="0"]`);
+    await host.fill("#scrim input[name=hint]", "A clue written by hand"); await host.click("#scrim button.btn"); await sheetGone();
+    await host.click(`[data-act=gp-approve-all][data-gid="${scr}"]`);
+    await host.waitForFunction(() => document.querySelectorAll(".gp-status.ready").length === 2);
+    // Print: the itinerary, how to play, and the answer key matching the question sheet's letters.
+    const out = await host.evaluate(() => { const g = __app.game(), p = __app.S.state.gameNights.at(-1), it = p.games[0].items[1];
+      const sheet = g.gpPrintItem("quiz", it);
+      return { html: g.gpPrintHtml(p, { questions: "separate" }), onlyQ: g.gpPrintHtml(p, { itinerary: false, howto: false, questions: "questions" }), a: String(sheet.a.join ? sheet.a.join("") : sheet.a), q: String(sheet.q.join ? sheet.q.join("") : sheet.q) }; });
+    if (!/Itinerary/.test(out.html) || !/How to play/.test(out.html) || !/Answer key/.test(out.html)) throw new Error("the outline has its sections");
+    if (!out.html.includes("Who got shorter wording?") || !out.html.includes("A clue written by hand")) throw new Error("the outline prints the fixed and edited questions");
+    if (out.onlyQ.includes("Answer key") || out.onlyQ.includes("Answer:") || out.onlyQ.includes("Itinerary")) throw new Error("questions only has no answers and no itinerary");
+    // The key's letter is where the right answer sits on the question sheet.
+    const opts = [...out.q.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]), letter = out.a.trim()[0];
+    if (opts["ABCD".indexOf(letter)] !== "The kids") throw new Error(`the answer key's letter matches the sheet: ${letter} in ${opts.join(" | ")}`);
+    { const pv = await host.context().newPage(); await pv.setViewportSize({ width: 820, height: 1100 });
+      await pv.setContent(`<!DOCTYPE html><body style="font:12pt/1.45 system-ui;margin:24px">${out.html}</body>`); await pv.screenshot({ path: join(shots, "99x-game-outline-print.png"), fullPage: true }); await pv.close(); }
+    await host.click(".gp-sum [data-act=gp-print]"); await host.waitForSelector("#scrim form[data-form=gp-print]");
+    if (!(await host.isChecked("#scrim input[name=questions][value=separate]"))) throw new Error("with prepared questions, the outline prints them on separate pages by default");
+    await host.click("#scrim button.btn"); await sheetGone();
+    // On the night: exactly the approved questions, in order.
+    await host.click(".gp-sum [data-act=gp-open]"); await host.waitForSelector(".gm-lobby .gm-code");
+    const a = await tab(390, 844); const code = (await host.textContent(".gm-code")).trim();
+    await a.goto(base + "#play-" + code); await a.fill("form[data-form=play-join] input[name=name]", "Pat"); await a.click(".pl-go");
+    await host.waitForSelector(".gm-chip:has-text('Pat')");
+    const first = (await plan()).games[0].items[0].t[0];
+    await host.keyboard.press("Space"); await host.waitForSelector(".gm-at-intro"); await host.keyboard.press("Space");
+    await host.waitForSelector(".gm-q"); if ((await host.textContent(".gm-q")).trim() !== first) throw new Error("the first approved question plays first");
+    await host.click(".gm-host [data-act=game-end]"); await a.close();
+  } finally { await host.close().catch(() => {}); await page.evaluate((r) => { const S = __app.S; S.membership().roleId = r; S.save(); }, was); }
+});
 await step("control keys page", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.devices")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
   await goTo("devices"); await page.click("a[href='#control-keys']"); await page.waitForSelector("text=Control keys work once the app is connected");
