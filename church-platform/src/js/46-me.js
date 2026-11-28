@@ -169,7 +169,7 @@ Screens.ministry = () => {
   ].filter(Boolean);
   return {
     title: "Ministry tools", back: "me",
-    body: html`
+    body: html`<p class="guide-bar"><a class="guide-link" href="#guides">${icon("info")}How-to guides</a></p>
       ${builders.length ? html`<section class="sec"><h2 class="sec-head">Builders</h2><div class="rows">${builders}</div></section>` : ""}
       ${worship.length ? html`<section class="sec"><h2 class="sec-head">Worship and services</h2><div class="rows">${worship}</div></section>` : ""}
       ${layoutRows.length ? html`<section class="sec"><h2 class="sec-head">Layouts</h2><div class="rows">${layoutRows}</div></section>` : ""}

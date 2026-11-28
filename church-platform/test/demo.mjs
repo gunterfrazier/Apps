@@ -41,7 +41,7 @@ await check("the demo is built from the newest sample data", async () => {
 await check("What's new lists game night, the booth and the offering count", async () => {
   await open("home", ".whats-new, h2");
   const rows = await page.evaluate(() => __app.whatsNewFor().map((x) => x[0]));
-  for (const k of ["games", "booth", "offering", "computers"]) must(rows.includes(k), `no ${k} row: ${rows}`);
+  for (const k of ["guides", "games", "booth", "offering", "computers"]) must(rows.includes(k), `no ${k} row: ${rows}`);
 });
 await check("game night: the church's own questions and two planned nights", async () => {
   await open("games", ".rows");

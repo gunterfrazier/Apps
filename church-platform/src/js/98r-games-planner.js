@@ -64,7 +64,7 @@ Screens.gameplan = (tail) => {
     ${options.map(([v, l]) => html`<option value="${v}" ${attr(String(value) === String(v), "selected")}>${l}</option>`)}</select></label>`;
   return {
     title: p.title || "Game night", back: "games", tab: "games", wide: true,
-    body: html`<div class="gp">
+    body: html`<div class="gp"><p class="guide-bar">${guideLink("games", "How planning works")}</p>
       <section class="panel gp-details">
         <label class="field"><span>Name</span><input type="text" value="${p.title}" maxlength="80" data-change="gp-set" data-field="title"></label>
         <label class="field"><span>Date</span><input type="date" value="${p.date || ""}" data-change="gp-set" data-field="date"></label>

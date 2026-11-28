@@ -13,6 +13,7 @@ const SEED_VERSION = 24;
  * check its screen makes), so people only see what their role and privileges let them use.
  */
 const WHATS_NEW = [
+  ["guides", "book", "How-to guides", "Step-by-step help for the booth, game night, planning and more", "guides", () => S.isMember()],
   ["games", "game", "Game night", "Bible games on the big screen, played on everyone's phones", "games", () => S.can("host.games")],
   ["booth", "screen", "Booth mode", "Preview and Program, cues, the phone remote and every screen at once", "wall", () => S.isMember() && S.canAny(["manage.devices", "present"])],
   ["offering", "give", "Offering count", "Count cash and checks with a second counter, then deposit", "offering", () => typeof canOffering === "function" && canOffering()],
