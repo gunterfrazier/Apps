@@ -9,7 +9,7 @@ const LAYOUT_PRESETS = [
   { id: "everything", name: "Everything", desc: "Outline, editor, Study and slides", closed: { outline: false, study: false, strip: false }, w: {}, tab: "passage" },
   { id: "writing", name: "Writing", desc: "Outline and editor only, for getting words down", closed: { outline: false, study: true, strip: true }, w: { outline: 280 }, tab: "passage" },
   { id: "study", name: "Study", desc: "A wide Study pane beside the writing", closed: { outline: false, study: false, strip: true }, w: { outline: 240, study: 560 }, tab: "passage" },
-  { id: "research", name: "Veritas research", desc: "Veritas Logos open wide beside the writing", closed: { outline: true, study: false, strip: true }, w: { study: 680 }, tab: "veritas", needs: () => Veritas.enabled() },
+  { id: "research", name: "Veritas research", desc: "Veritas Logos open wide beside the writing", closed: { outline: true, study: false, strip: true }, w: { study: 680 }, tab: "vsite", needs: () => Veritas.enabled() },
   { id: "slides", name: "Slides", desc: "Outline, editor and the slide strip", closed: { outline: false, study: true, strip: false }, w: { outline: 300 }, tab: "passage" },
   { id: "lesson", name: "Kids lesson", desc: "The Lesson tab (family page and story) and slides", closed: { outline: false, study: false, strip: false }, w: { outline: 260, study: 420 }, tab: "lesson" },
 ];
