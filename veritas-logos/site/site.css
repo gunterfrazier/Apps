@@ -194,3 +194,10 @@ p { margin: 0; }
 .desk-list p { margin-top: 8px; color: var(--ink-2); }
 @media (max-width: 1000px) { .desk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .desk-list { grid-template-columns: 1fr; gap: 22px; } .mark, .desk { padding: 64px 0; } }
+
+/* The hero: the main buttons, the plain links under them, and the John 1:1 example opening in the app. */
+.hero-links { margin-top: 14px; font-size: .95rem; color: var(--ink-2); }
+.interlinear figcaption a, .il-ref a { color: inherit; text-decoration: none; }
+.interlinear figcaption a:hover, .il-ref a:hover { text-decoration: underline; }
+.il-words li.key a { display: contents; color: inherit; text-decoration: none; }
+.il-open { margin-top: 10px; font-size: .9rem; }

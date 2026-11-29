@@ -5,7 +5,7 @@ import { searchFigures } from "../../core/figure-search";
 import { gematria, getConcordance, getLexEntry, normalizeStrongs, searchLexicon, type LexIndexRow } from "../../core/lexicon";
 import { ensureFigures } from "../../core/people";
 import { BOOKS, bookName, parseReference } from "../../core/references";
-import { hashForReference, readHash } from "../routes";
+import { hashForReference, readHash, readingSpot } from "../routes";
 import { navigate, useData } from "../store";
 import { Empty, ErrorNote, LexText, Loading, RefLink, useAsync } from "../ui";
 import { chapterCount } from "../../core/bible";
@@ -162,8 +162,10 @@ export function WordPage({ id }: { id: string }) {
   const hebrew = clean[0] === "H";
   const g = gematria(entry.l ?? "");
   const senses = entry.m ?? [];
+  const spot = readingSpot();
   return (
     <div className="page prose">
+      {spot && <a className="link-btn back-to-reading" href={`#${spot.hash}`}>Back to {spot.label}</a>}
       <p className="eyebrow">{clean} · {hebrew ? "Hebrew" : "Greek"}</p>
       <h1 className={`orig-big ${hebrew ? "hebrew" : "greek"}`} lang={hebrew ? "he" : "grc"} dir={hebrew ? "rtl" : "ltr"}>{entry.l}</h1>
       <p className="sub">{entry.x}{entry.p ? ` · ${entry.p}` : ""}</p>

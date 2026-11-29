@@ -45,9 +45,12 @@ export function SyncLine({ sync, target }: { sync: SyncState; target: SyncTarget
   return <p className={`sync-state${sync === "failed" ? " is-failed" : ""}`}>{text}</p>;
 }
 
-export function LibraryPage() {
+const LIBRARY_TABS = ["notes", "marks", "settings", "about"] as const;
+type LibraryTab = (typeof LIBRARY_TABS)[number];
+/** #library opens on your notes; #library-settings (the sidebar's Settings & downloads) on Settings. */
+export function LibraryPage({ initialTab }: { initialTab?: string }) {
   const { prefs, notebook, notes, highlights, bookmarks, figures, guides } = useData();
-  const [tab, setTab] = useState<"notes" | "marks" | "settings" | "about">("notes");
+  const [tab, setTab] = useState<LibraryTab>(LIBRARY_TABS.find((t) => t === initialTab) ?? "notes");
   const file = useRef<HTMLInputElement | null>(null);
   const [ai, setAi] = useState<AiMode | null>(null);
   const sync = useSyncState();

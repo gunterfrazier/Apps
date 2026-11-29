@@ -67,7 +67,7 @@ const NAV: { title: string; items: Item[] }[] = [
     { hash: "memorize", label: "Memory verses", icon: "memory", heads: ["memorize"] },
     { hash: "reading", label: "Reading progress", icon: "progress", heads: ["reading"] },
     { hash: "sources", label: "My sources", icon: "sources", heads: ["sources"] },
-    { hash: "library", label: "Everything else", icon: "library", heads: ["library", "account"] },
+    { hash: "library-settings", label: "Settings & downloads", icon: "library", heads: ["library", "account"] },
   ] },
   { title: "Family", items: [{ hash: "family", label: "Family library", icon: "family", heads: ["family"] }] },
 ];
