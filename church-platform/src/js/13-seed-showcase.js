@@ -6,7 +6,7 @@
 // SEED_VERSION says which sample data a demo or training session was built from. When it goes up, sessions on the
 // older sample data start over on the new one (20-store.js), so everyone trying the app sees the latest features.
 // Raise it whenever new sample data is added here or in the other seed files.
-const SEED_VERSION = 26;
+const SEED_VERSION = 27;
 
 /**
  * What's new, for the card on Home in the demo and training. Newest first. Each row says who may open it (the same

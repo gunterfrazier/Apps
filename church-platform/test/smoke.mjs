@@ -2055,6 +2055,59 @@ await step("security desk and floating toolbar", async () => {
     await page.evaluate(() => { const { S } = __app; if (window.__secSnap) { S.state = window.__secSnap; delete window.__secSnap; S.save(); } });
   }
 });
+await step("security cameras: any brand by its address, on the wall, the desk and a wall window", async () => {
+  await page.evaluate(() => { const { S } = __app; window.__camSnap = structuredClone(S.state); if (!S.list("securityAccessAssignments").some((a) => a.userId === S.me().id)) S.add("securityAccessAssignments", { userId: S.me().id, role: "head" });
+    S.state.securityCameras = (S.state.securityCameras || []).filter((x) => x.churchId !== S.state.current); S.save(); S.flush?.(); });
+  const t = await tab(1440, 900);
+  try {
+    await t.goto(base + "?debug#security-cameras"); await t.waitForSelector(".cam-wall-sec .empty-state");
+    // The guide: go2rtc, the makers' pages, and who to ask.
+    await t.click(".cam-wall-sec [data-act=cam-help] >> nth=0"); await t.waitForSelector('#scrim a[href="https://github.com/AlexxIT/go2rtc/releases"]');
+    await t.waitForSelector('#scrim a[href^="mailto:support@mail.ourfaithfulchurch.com"]'); await t.waitForSelector('#scrim a[href*="support.reolink.com"]');
+    if (!(await t.evaluate(() => document.querySelector("#scrim").textContent.includes("Check its maker's website")))) throw new Error("the guide should say what to do for other brands");
+    await t.screenshot({ path: join(shots, "cameras-guide.png") }); await t.keyboard.press("Escape"); await t.waitForFunction(() => !document.querySelector("#scrim"));
+    // Addresses a browser can't show are explained before saving.
+    await t.click(".cam-wall-sec [data-act=cam-edit]"); await t.fill("#scrim [name=name]", "Lobby");
+    await t.fill("#scrim [name=url]", "rtsp://admin:pw@192.168.1.20:554/stream1");
+    await t.waitForFunction(() => /go2rtc/.test(document.querySelector("#scrim .cam-hint").textContent));
+    await t.click("#scrim [data-form=cam-save] button.btn:not([type=button])");
+    if (await t.evaluate(() => __app.S.list("securityCameras").length)) throw new Error("an rtsp:// address shouldn't be saved");
+    // A snapshot address: shows as a picture, tested in the form before it's saved.
+    const snap = `${base}demo/chapel.jpg`;
+    await t.fill("#scrim [name=url]", snap); await t.waitForFunction(() => /picture that refreshes/.test(document.querySelector("#scrim .cam-hint").textContent));
+    await t.waitForFunction(() => document.querySelector("#scrim .cam-test img")?.naturalWidth > 0);
+    await t.fill("#scrim [name=area]", "North doors"); await t.click("#scrim [data-form=cam-save] button.btn:not([type=button])");
+    await t.waitForFunction(() => document.querySelector(".cam-grid .cam-tile img")?.naturalWidth > 0);
+    // More: MJPEG that can't be reached, a go2rtc stream, and an HLS one.
+    const add = async (name, url) => { await t.click(".cam-bar [data-act=cam-edit]"); await t.fill("#scrim [name=name]", name); await t.fill("#scrim [name=url]", url); await t.click("#scrim [data-form=cam-save] button.btn:not([type=button])"); await t.waitForFunction(() => !document.querySelector("#scrim")); };
+    await add("Parking lot", `${base}nothing-here/video.mjpg`);
+    await add("Kids hallway", `${base}demo/stream.html?src=kids`);
+    await add("Sanctuary", `${base}demo/live/index.m3u8`);
+    const kinds = await t.evaluate(() => [...document.querySelectorAll(".cam-grid .cam-media")].map((m) => m.dataset.kind).join());
+    if (kinds !== "snapshot,mjpeg,go2rtc,hls") throw new Error(`kinds worked out wrong: ${kinds}`);
+    await t.waitForFunction(() => document.querySelector('.cam-tile:has([data-kind=mjpeg])')?.classList.contains("down"));
+    await t.waitForSelector(".cam-tile [data-kind=go2rtc] iframe"); await t.waitForSelector(".cam-tile [data-kind=hls] video");
+    // A redraw keeps the same live picture instead of reconnecting.
+    await t.evaluate(() => { document.querySelector(".cam-tile [data-kind=mjpeg] img").__mark = 1; __app.render(); });
+    if (!(await t.evaluate(() => document.querySelector(".cam-tile [data-kind=mjpeg] img")?.__mark === 1))) throw new Error("a redraw shouldn't restart the stream");
+    // Layout: two across, one large.
+    await t.click("[data-act=cam-cols][data-n='4']"); await t.waitForFunction(() => getComputedStyle(document.querySelector(".cam-grid")).gridTemplateColumns.split(" ").length === 4);
+    await t.click(".cam-tile:has([data-kind=snapshot]) [data-act=cam-big]"); await t.waitForSelector(".cam-focus .cam-tile");
+    await t.screenshot({ path: join(shots, "cameras-wall.png") });
+    await t.click(".cam-focus [data-act=cam-big][data-id='']"); await t.waitForFunction(() => !document.querySelector(".cam-focus"));
+    // Change and remove.
+    await t.click(".cam-tile:has([data-kind=mjpeg]) [data-act=cam-edit]"); await t.click("#scrim [data-act=cam-remove]");
+    await t.waitForFunction(() => !document.querySelector("[data-kind=mjpeg]") && __app.S.list("securityCameras").length === 3);
+    // The security desk shows them; the wall window shows them without controls.
+    await t.goto(base + "?debug#security"); await t.waitForSelector(".sec-desk .sec-desk-cams .cam-tile");
+    await t.goto(base + "?debug#popout-cameras"); await t.waitForSelector(".pop-cams .cam-grid.wall .cam-tile img");
+    if (await t.$(".pop-cams [data-act=cam-edit]")) throw new Error("no editing on the wall window");
+  } finally {
+    await t.close();
+    await page.evaluate(() => { const { S } = __app; if (window.__camSnap) { S.state = window.__camSnap; delete window.__camSnap; S.save(); } });
+  }
+});
+
 await step("screen wall", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.devices") && __app.S.can("manage.church")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
   await page.evaluate(() => { const S = __app.S, now = new Date().toISOString(), c = S.church(); c.labs = { ...c.labs, booth: true };
@@ -5109,6 +5162,78 @@ await step("graphics", async () => {
   await goTo(`graphic-${eg.id}`); await page.click("[data-act=gfx-delete]"); await page.click("#scrim [data-act=gfx-delete-yes]");
   await page.waitForFunction((id) => !__app.S.state.graphics.some((x) => x.id === id) && location.hash === "#graphics", eg.id);
   await page.evaluate((was) => { const S = __app.S, m = S.state.memberships.find((x) => x.churchId === "riverside" && x.userId === S.me().id); m.roleId = was; S.save(); }, role);
+});
+
+await step("canva: link the church's account, open a graphic in Canva, bring designs back", async () => {
+  const role = await page.evaluate(() => {
+    const A = __app, S = A.S, me = S.me().id; S.state.current = "riverside";
+    const m = S.state.memberships.find((x) => x.churchId === "riverside" && x.userId === me), was = m.roleId; m.roleId = "admin";
+    delete S.church().canva; S.save();
+    window.__canva = { calls: [], win: { closed: false, close() { this.closed = true; }, location: {}, document: { body: {} } } };
+    window.open = () => window.__canva.win;
+    A.CanvaApi.upload = async (file, path) => { __canva.calls.push(["upload", path, file.type]); return "demo/campus-cross.jpg"; };
+    A.CanvaApi.call = async (op, body = {}) => {
+      __canva.calls.push([op, body]);
+      if (op === "start") return { url: `${location.pathname}${location.search}#graphics-canva-linked` };
+      if (op === "open") return { designId: body.designId || "DTEST1", editUrl: "https://www.canva.com/api/design/tok1/edit?target_state=x" };
+      if (op === "designs") return { items: [{ id: "DTEST2", title: "Easter series", thumb: "", width: 1920, height: 1080, pages: 3, updated: 1764000000 }], continuation: null };
+      if (op === "export") return { url: "demo/campus-cross.jpg", title: "Easter series", pages: 1 };
+      return { ok: true };
+    };
+    return was;
+  });
+  const toastSays = (x) => page.waitForFunction((t) => document.querySelector("#toast")?.textContent.includes(t), x, { timeout: 8000 });
+  const calls = (op) => page.evaluate((o) => __canva.calls.filter((c) => c[0] === o), op);
+  try {
+    // Not linked: someone who manages the church sees how to link it. In a preview, nothing connects.
+    await goTo("graphics"); await page.waitForSelector(".canva-panel [data-act=canva-link]"); await expectText("Design in Canva too");
+    await page.click("[data-act=canva-link]"); await toastSays("Nothing connects in this preview");
+    // Live: linking goes to Canva and comes back to Graphics.
+    await page.evaluate(() => { __app.CanvaApi.live = true; });
+    await page.click("[data-act=canva-link]"); await toastSays("Canva is linked. Open a graphic in Canva");
+    await page.waitForFunction(() => location.hash === "#graphics");
+    if ((await calls("start"))[0]?.[1].returnTo?.endsWith("#graphics") !== true) throw new Error("linking should come back to Graphics");
+    // The server marks the church as linked.
+    await page.evaluate(() => { __app.S.church().canva = { name: "Riverside Media", linkedAt: new Date().toISOString() }; __app.S.save(); __app.render(); });
+    await page.waitForSelector(".canva-panel [data-act=canva-browse]"); await expectText("Linked to Riverside Media");
+    await shot("canva-linked");
+    // Open a graphic in Canva: it goes up as a picture the same size, and the design is remembered.
+    const gid = await page.evaluate(() => __app.S.add("graphics", { ...__app.gfxStart("sunday"), format: "portrait", updatedAt: new Date().toISOString() }).id);
+    await goTo(`graphic-${gid}`); await page.click("[data-act=canva-open]");
+    await page.waitForFunction(() => __canva.win.location.href?.includes("canva.com/api/design"));
+    const open = (await calls("open"))[0][1], up = (await calls("upload"))[0];
+    if (open.width !== 1080 || open.height !== 1350 || open.graphicId !== gid || open.imageUrl !== "demo/campus-cross.jpg" || up[2] !== "image/png") throw new Error(`opened wrong: ${JSON.stringify({ open, up })}`);
+    await page.waitForSelector("[data-act=canva-pull]"); await expectText("Edit in Canva");
+    if ((await page.evaluate((id) => __app.S.get("graphics", id).canva?.designId, gid)) !== "DTEST1") throw new Error("the design should be remembered");
+    // Again: the same design, and no new upload.
+    await page.click("[data-act=canva-open]"); await page.waitForFunction(() => __canva.calls.filter((c) => c[0] === "open").length === 2);
+    const again = (await calls("open"))[1][1];
+    if (again.designId !== "DTEST1" || again.imageUrl || (await calls("upload")).length !== 1) throw new Error("opening again should go to the same design");
+    // Bring it back: the design becomes the graphic's picture.
+    await page.click("[data-act=canva-pull]"); await toastSays("Brought back from Canva");
+    const g = await page.evaluate((id) => __app.S.get("graphics", id), gid);
+    if (g.layout !== "picture" || g.photo !== "demo/campus-cross.jpg" || g.canva.before?.layout !== "center") throw new Error(`not brought back: ${JSON.stringify({ layout: g.layout, photo: g.photo, canva: g.canva })}`);
+    await page.waitForSelector('.gfx-layout input[value=picture]:checked');
+    // Return in the Canva editor brings the design back onto its graphic.
+    await page.evaluate((id) => { location.hash = `#canvaback-${id}-DTEST9`; }, gid);
+    await page.waitForFunction((id) => location.hash === `#graphic-${id}` && __app.S.get("graphics", id).canva?.designId === "DTEST9", gid);
+    // Bring in any design: it becomes a new graphic in the closest size.
+    await goTo("graphics"); await page.click("[data-act=canva-browse]"); await page.waitForSelector("#scrim .canva-design");
+    await page.waitForFunction(() => document.querySelector("#scrim")?.textContent.includes("3 pages, brings in the first")); await shot("canva-bring-in");
+    await page.fill("#scrim [data-form=canva-search] input", "easter"); await page.press("#scrim [data-form=canva-search] input", "Enter");
+    await page.waitForFunction(() => __canva.calls.some((c) => c[0] === "designs" && c[1].query === "easter"));
+    await page.waitForSelector("#scrim .canva-design"); await page.click("#scrim .canva-design");
+    await page.waitForFunction(() => { const g = __app.S.list("graphics").find((x) => x.canva?.designId === "DTEST2"); return g && location.hash === `#graphic-${g.id}`; });
+    const made = await page.evaluate(() => __app.S.list("graphics").find((x) => x.canva?.designId === "DTEST2"));
+    if (made.layout !== "picture" || made.title !== "Easter series" || made.format !== "slide") throw new Error(`brought in wrong: ${JSON.stringify(made)}`);
+    // Unlink.
+    await goTo("graphics"); await page.click("[data-act=canva-unlink]"); await page.click("#scrim [data-act=canva-unlink-yes]");
+    await page.waitForSelector(".canva-panel [data-act=canva-link]");
+    if (await page.evaluate(() => !!__app.S.church().canva)) throw new Error("should be unlinked");
+    await goTo(`graphic-${gid}`); if (await page.$("[data-act=canva-open]")) throw new Error("no Canva buttons once unlinked");
+  } finally {
+    await page.evaluate((was) => { const A = __app, S = A.S; A.CanvaApi.live = null; delete S.church().canva; const m = S.state.memberships.find((x) => x.churchId === "riverside" && x.userId === S.me().id); m.roleId = was; S.save(); }, role);
+  }
 });
 
 await step("delete my account", async () => {

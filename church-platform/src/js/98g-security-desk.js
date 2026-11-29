@@ -31,6 +31,7 @@ function securityDesk(c) {
           : html`<p class="sec-desk-level"><b>Normal operations</b></p><p class="faint">${plural(securityTeamUserIds().length, "person", "people")} on the security roster.</p>
             <div class="btns"><button type="button" class="btn danger" data-act="sec-trigger-modal">${icon("shield")}Declare protocol</button></div>`}
       </section>
+      ${typeof securityDeskCameras === "function" ? securityDeskCameras() : ""}
       <section class="panel sec-desk-float">
         <p><b>Over the cameras</b></p>
         <p class="faint">A small toolbar that stays on top of your camera software: the level, the channel, reporting an incident.</p>

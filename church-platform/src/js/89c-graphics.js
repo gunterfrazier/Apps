@@ -26,7 +26,7 @@ const GFX_FORMATS = {
   flyer: { label: "Flyer", w: 1275, h: 1650, scale: 2, page: [612, 792], hint: "Letter paper (8.5 × 11 in), prints at 300 dpi" },
 };
 const GFX_LAYOUTS = {
-  center: "Centered", left: "Headline low", split: "Photo and text", band: "Color band", frame: "Framed", verse: "Verse",
+  center: "Centered", left: "Headline low", split: "Photo and text", band: "Color band", frame: "Framed", verse: "Verse", picture: "Just the picture",
 };
 /** Background, words and accent for each color theme. "brand" uses the church's own color. */
 const GFX_THEMES = {
@@ -315,7 +315,7 @@ function gfxDraw(ctx, d, a, opts = {}) {
   const fullPhoto = photoOn && !["split", "band"].includes(d.layout);
   if (fullPhoto) {
     gfxCover(ctx, a.photo, 0, 0, W, H);
-    const dim = (d.dim ?? 45) / 100;
+    const dim = d.layout === "picture" ? 0 : (d.dim ?? 45) / 100;
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, `rgba(0,0,0,${dim * 0.75})`); g.addColorStop(1, `rgba(0,0,0,${Math.min(0.92, dim * 1.25)})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -363,6 +363,12 @@ function gfxDraw(ctx, d, a, opts = {}) {
   const qrBlock = (x, y) => { if (a.qr) place("qr", { x, y, w: qrS, h: qrS }, () => gfxQr(ctx, a.qr, x, y, qrS, "", ink, f.body)); };
 
   switch (d.layout) {
+    // A finished picture (from Canva, or a flyer someone made elsewhere): nothing over it but the QR code and logo, if chosen.
+    case "picture": {
+      if (d.logo) logo(pad, pad, m * 0.22, m * 0.09, "left", !a.logoClear);
+      qrBlock(W - pad - qrS, H - pad - qrS);
+      break;
+    }
     case "left": {
       drawOrn(W - pad - m * 0.24, pad, m * 0.24, 0.7);
       if (!footH) logo(pad, pad, m * 0.24, m * 0.09, "left");
@@ -540,6 +546,7 @@ function gfxMineTab() {
       ${events.length ? html`<form class="gfx-pick" data-form="gfx-pick" novalidate><label class="field"><span>An event</span><select name="id">${events.map((e) => html`<option value="${e.id}">${e.title}: ${fmt(e.start, { month: "short", day: "numeric" })}</option>`)}</select></label><button class="btn ghost sm" data-act="gfx-new" data-start="event">Make an event graphic</button></form>` : ""}
       ${series.length > 1 ? html`<form class="gfx-pick" data-form="gfx-pick" novalidate><label class="field"><span>A sermon series</span><select name="id">${series.map((s) => html`<option>${s}</option>`)}</select></label><button class="btn ghost sm" data-act="gfx-new" data-start="series">Make series art</button></form>` : ""}
     </section>
+    ${canvaPanel()}
     <section class="sec"><h2 class="sec-head">Saved</h2>
       ${saved.length ? html`<div class="gfx-grid">${saved.map((g) => html`<a class="gfx-card" href="#graphic-${g.id}">
           <span class="gfx-thumb" style="aspect-ratio:${(GFX_FORMATS[g.format] || GFX_FORMATS.post).w}/${(GFX_FORMATS[g.format] || GFX_FORMATS.post).h}"><canvas data-gfx-thumb="${g.id}" aria-hidden="true"></canvas></span>
@@ -655,6 +662,7 @@ Screens.graphic = (id) => {
           <button class="btn ghost" data-act="gfx-export" data-kind="pdf">${icon("download")}PDF</button>
           ${navigator.share ? html`<button class="btn ghost" data-act="gfx-share">${icon("share")}Share</button>` : ""}
           <button class="btn ghost" data-act="gfx-library">${icon("layers")}Save to library</button>
+          ${canvaButtons(g)}
           ${S.can("manage.devices") && playlists.length ? html`<button class="btn ghost" data-act="gfx-signage">${icon("screen")}Add to a screen</button>` : ""}
           ${src && g.format === "slide" && S.can("manage.content") ? html`<button class="btn ghost" data-act="gfx-use" data-use="event">${icon("image")}Use as the event's picture</button>` : ""}
           ${g.source?.kind === "series" && g.format === "post" && S.can("manage.sermons") ? html`<button class="btn ghost" data-act="gfx-use" data-use="series">${icon("image")}Use as series artwork</button>` : ""}

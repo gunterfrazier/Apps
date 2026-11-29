@@ -497,6 +497,43 @@ check. The room opens once every prepared question is approved, and plays exactl
 outline** prints the itinerary, how to play each game, and the questions: questions only, the answer key only, both
 together, or the questions and then the answers on separate pages.
 
+## Canva (version 35)
+
+Churches can link their own Canva account under **Graphics**. Then anyone who makes graphics can open a graphic in
+Canva (it goes over as a picture the same size), bring the finished design back as the graphic's picture, or bring in
+any design from the church's Canva account. The Canva editor's **Return** button comes straight back to the graphic.
+
+1. Run `supabase/upgrade-35.sql` after version 34. It adds encrypted storage for linked accounts (`integration_keys`,
+   kept in Vault like payment keys) and the short sign-in handshake (`canva_pending`).
+2. In the [Canva Developer Portal](https://www.canva.com/developers/integrations/connect-api) (your Canva account
+   needs two-step sign-in turned on), create an integration. Under **Configuration**:
+   - Turn on the REST APIs, and add this redirect URL: `https://<project>.supabase.co/functions/v1/canva`
+   - Scopes: `design:content:read`, `design:content:write`, `design:meta:read`, `asset:read`, `asset:write`, `profile:read`
+   - **Return navigation**: turn it on and use the same address, `https://<project>.supabase.co/functions/v1/canva`
+3. Copy the client ID and secret into the function's secrets (Supabase, **Edge Functions, Secrets**):
+   `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET`. `APP_URL` should already be the app's address.
+4. Deploy the function: run the **Supabase functions** workflow by hand with `canva`, or `supabase functions deploy canva`.
+5. Before other churches can link, submit the integration for Canva's review (a public integration). Until it's
+   approved, only your own Canva team can link. Canva asks why each scope is needed: opening graphics in Canva
+   (`asset:write`, `design:content:write`), bringing designs back (`design:content:read`), listing designs to bring in
+   (`design:meta:read`) and showing which account is linked (`profile:read`).
+
+Someone whose role includes managing the church or its integrations links and unlinks the account. The tokens never
+reach the app; unlinking signs the app out of Canva. Check it with `deno run -A test/canva.ts`.
+
+## Security cameras (version 35)
+
+**Security Command, Cameras** shows each camera from its web address, whatever the brand: a snapshot picture that
+refreshes, live MJPEG, HLS video (`.m3u8`), a go2rtc stream (`stream.html?src=…`) or a recorder's own web page. Everyone
+on the security team watches; supervisors (level 2 and up) add and change cameras. The first four are on the security
+desk, and **Wall window** opens them all on a monitor. Run `supabase/upgrade-35.sql` for the access rules (only the
+security team can read the camera addresses).
+
+The in-app **Setup guide** walks a church through it, with links to go2rtc (https://github.com/AlexxIT/go2rtc),
+Blue Iris, Frigate, Reolink, Amcrest, Hikvision, TP-Link Tapo and Cloudflare Tunnel, and points anyone else to their
+camera maker's website. Cameras that only speak RTSP go through go2rtc. The app is HTTPS, so cameras must be reachable
+over HTTPS too (a Cloudflare Tunnel, protected with Cloudflare Access). Help requests go to support@mail.ourfaithfulchurch.com.
+
 ## Game night questions from Veritas Logos
 
 A planned game can **Generate new from Veritas Logos**. The night has its topics: any of People, Places, Bible stories,

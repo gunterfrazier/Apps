@@ -129,6 +129,7 @@ function addDesignSamples(st) {
   const R = "riverside", c = st.churches[R];
   if (!c) return;
   addLastYear(st);
+  addSampleCameras(st);
   const now = Date.now(), ago = (d, h = 0) => new Date(now - d * DAY - h * 3600e3).toISOString();
   const here = (k) => (st[k] ||= []);
   const web = c.handle ? `ourfaithfulchurch.com/${c.handle}` : c.name;
@@ -181,4 +182,13 @@ function addLastYear(st) {
   gifts.filter((g) => g.churchId === "riverside" && /^riverside-hist/.test(g.id) && Date.parse(g.at) < cut(190) && Date.parse(g.at) > cut(380)).forEach((g, i) => {
     gifts.push({ ...g, id: `riverside-ly-${g.id}`, at: new Date(Date.parse(g.at) - 185 * DAY).toISOString(), amount: Math.max(10, Math.round((g.amount * (0.7 + 0.2 * rnd(i))) / 5) * 5) });
   });
+}
+
+/** Sample cameras for the demo's Security Command: pictures that refresh, as a church's snapshot addresses would. */
+function addSampleCameras(st) {
+  const cams = (st.securityCameras ||= []);
+  if (cams.some((x) => x.churchId === "riverside")) return;
+  [["Front entrance", "Main campus", "demo/campus-cross.jpg"], ["Sanctuary", "Main campus", "demo/worship-crowd.jpg"], ["Stage and platform", "Main campus", "demo/worship-stage.jpg"],
+    ["Sound booth", "Main campus", "demo/sound-booth.jpg"], ["Chapel", "East campus", "demo/chapel.jpg"], ["Fellowship hall", "Main campus", "demo/potluck.jpg"]]
+    .forEach(([name, area, url], i) => cams.push({ id: `riverside-cam-${i + 1}`, churchId: "riverside", name, area, url, kind: "snapshot", every: 5, order: i, by: "u-dana", updatedAt: new Date().toISOString() }));
 }
