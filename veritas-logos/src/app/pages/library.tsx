@@ -187,9 +187,12 @@ function About() {
       {!IN_CLAUDE && <p className="fine"><a href="privacy.html">Privacy</a>: what the site keeps about you, and how to remove it.</p>}
       <h3>How to weigh what you read</h3>
       <dl className="facts">
-        <dt>From cited sources</dt><dd>Looked up from the datasets below, chosen by rule.</dd>
+        <dt>Quoted from a source</dt><dd>Words taken as they stand from Scripture, a dictionary, a confession or a writer, with the source named.</dd>
+        <dt>Question we wrote</dt><dd>Questions and prompts Veritas Logos writes from a fixed pattern. They make no claim about the passage.</dd>
+        <dt>Connection we found</dt><dd>Links worked out from the datasets below: cross-references, people in each verse, topics and shared original-language words.</dd>
         <dt>AI draft</dt><dd>Written on request by an AI model. It isn't stored as reference data, it can be wrong, and it stays labeled until you mark it checked.</dd>
         <dt>Your writing</dt><dd>What you add yourself.</dd>
+        <dd className="fine">Tap any label in a guide to see what it means and what that section rests on.</dd>
       </dl>
       <h3>Sources and licenses</h3>
       <ul className="fine-list">

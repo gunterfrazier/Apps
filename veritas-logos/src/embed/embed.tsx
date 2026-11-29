@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { getPassage, isTranslationId, DEFAULT_TRANSLATION, translationInfo, type Passage, refOf } from "../core/bible";
-import { resolveGuide, sanitizeGuide, type ResolvedGuide, ORIGIN_LABEL } from "../core/guide";
+import { resolveGuide, sanitizeGuide, type ResolvedGuide, ORIGIN_LABEL, shownOrigin } from "../core/guide";
 import { decodeFromLink } from "../app/files";
 import { parseReadParts } from "../app/routes";
 import { getLexEntry } from "../core/lexicon";
@@ -38,7 +38,7 @@ function GuideView({ guide }: { guide: ResolvedGuide }) {
       {guide.sections.map((s) => (
         <section key={s.id}>
           <h2>{s.heading}</h2>
-          {s.origin !== "you" && <p className="fine">{ORIGIN_LABEL[s.origin]}</p>}
+          {shownOrigin(s) !== "you" && <p className="fine">{ORIGIN_LABEL[shownOrigin(s)]}</p>}
           {s.body && s.body.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
           {s.verses && <blockquote className="scripture small">{s.verses.map((v) => <span key={`${v.chapter}.${v.verse}`}><sup>{v.verse}</sup>{v.text} </span>)}<cite>{s.ref} ({guide.translation})</cite></blockquote>}
           {s.items && (s.kind === "questions" ? <ol>{s.items.map((it, i) => <li key={i}>{it.text}</li>)}</ol> : <ul>{s.items.map((it, i) => <li key={i}>{it.label && <strong>{it.label}: </strong>}{it.ref && <><strong>{it.ref}</strong>{it.quote ? `: ${it.quote}` : ""}</>}{it.text}</li>)}</ul>)}

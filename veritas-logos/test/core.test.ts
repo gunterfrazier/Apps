@@ -27,7 +27,7 @@ import { styleProfile } from "../src/core/style";
 import { coerceGenre, coerceSymbols, genrePrompt, gradeSymbols, symbolPrompt } from "../src/core/ai";
 import { coerceTopicReading, topicPrompt, versesOutside, coerceExegesis, coerceExplore, emptyExegesis, exegesisPlan, exegesisStagePrompt, explorePrompt, insightPrompt, mergeExegesis, parseJsonReply, repairJson, strayWords, aiTools } from "../src/core/ai";
 import { lookupDictionary } from "../src/core/scholar";
-import { lensName } from "../src/core/guide";
+import { lensName, lensSources, shownOrigin } from "../src/core/guide";
 import { LENS_IDS } from "../src/core/content";
 import { guideDocumentXml, guideToDocx } from "../src/core/docx";
 import { editionNote, excerptsAt, workCaution, writerTradition, writerById } from "../src/core/writings";
@@ -495,6 +495,32 @@ test("research mode: quotes are checked word for word and made-up ones fail", as
   }, "BSB");
   assert.deepEqual(a!.claims.map((c) => c.supported), [true, false, false, true, true, false]);
   assert.equal(await checkResearch("not json", "BSB"), null);
+});
+
+test("guides carry five honest source labels, and old guides are relabeled", async () => {
+  const g = await generateGuide({ input: "Matthew 18:21-35", format: "smallgroup", lens: "reformed", translation: "BSB", includeViews: true, includeCrossRefs: true });
+  const by = (k: string) => g.sections.filter((s) => s.kind === k).map((s) => s.origin);
+  assert.ok(by("passage").every((o) => o === "quoted"));
+  assert.ok(by("questions").every((o) => o === "prompt"));
+  assert.ok(by("crossrefs").every((o) => o === "found"));
+  assert.ok(!g.sections.some((s) => s.origin === "assembled"));
+  const md = guideToMarkdown(await resolveGuide(g));
+  assert.match(md, /Quoted from a source/);
+  assert.match(md, /Question we wrote/);
+  const old = sanitizeGuide({ id: "x", title: "Old", format: "sermon", lens: "all", translation: "BSB", sections: [
+    { id: "a", kind: "questions", heading: "Q", origin: "assembled", items: [{ text: "Why?" }] },
+    { id: "b", kind: "crossrefs", heading: "R", origin: "assembled" },
+    { id: "c", kind: "views", heading: "V", origin: "assembled" },
+  ] })!;
+  assert.deepEqual(old.sections.map((s) => s.origin), ["prompt", "found", "quoted"]);
+  assert.equal(shownOrigin({ origin: "assembled", kind: "passage" }), "quoted");
+});
+
+test("lens picker knows which traditions have sources for a passage", async () => {
+  const s = await lensSources("John 3:16");
+  assert.ok(Object.keys(s).length > 0);
+  for (const v of Object.values(s)) assert.ok(v!.confessions + v!.writers > 0);
+  assert.deepEqual(await lensSources("not a passage"), {});
 });
 
 test("Word export has real footnotes", () => {
