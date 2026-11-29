@@ -814,3 +814,70 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .gfx-add-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--sunken); cursor: pointer; color: var(--ink-2); }
 .gfx-add-btn img { width: 28px; height: 28px; }
 .gfx-add-btn:hover { border-color: var(--brand-line); }
+
+/* ---------- The treasurer's desk (98ab-treasurer-desk.js, on a computer) ---------- */
+.td-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(200px, 1.1fr); gap: 12px; margin-top: 14px; }
+.td-stats .stat-tile { margin: 0; }
+.td-wait { display: grid; gap: 2px; align-content: center; text-align: left; padding: 12px 16px; border-radius: var(--r-l); border: 1.5px solid var(--warn, #b7791f); background: color-mix(in srgb, var(--warn, #b7791f) 9%, var(--surface)); color: var(--ink); font: inherit; cursor: pointer; }
+.td-wait.quiet { border-color: var(--line); background: var(--surface); }
+.td-wait .t { font-weight: 700; }
+.td-wait .s { font-size: .85rem; color: var(--ink-2); }
+.td { display: grid; grid-template-columns: 200px minmax(0, 1fr) 320px; gap: 16px; margin-top: 16px; align-items: start; }
+.td > * { min-width: 0; }
+.td-funds { position: sticky; top: 72px; display: grid; gap: 4px; }
+.td-funds .row { border-radius: var(--r-m); padding: 10px 12px; }
+.td-funds .row.on { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.td-funds .row .s { font-variant-numeric: tabular-nums; }
+.td-ledger { min-width: 0; display: grid; gap: 10px; }
+.td-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.td-tools .chips { margin: 0; }
+.td-search { flex: 1 1 220px; }
+.td-search input { width: 100%; }
+/* Two rows: what and how much first (Enter adds it), then where it goes and how it was paid. */
+.td-entry { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .85fr); gap: 8px 10px; align-items: end;
+  grid-template-areas: "kind date name name amount add" "fund what what method ref ref" "hint hint hint hint hint hint";
+  padding: 12px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); }
+.td-entry .e-kind { grid-area: kind; } .td-entry .e-date { grid-area: date; } .td-entry .e-name { grid-area: name; } .td-entry .e-amount { grid-area: amount; }
+.td-entry .e-add { grid-area: add; } .td-entry .e-fund { grid-area: fund; } .td-entry .e-what { grid-area: what; } .td-entry .e-method { grid-area: method; } .td-entry .e-ref { grid-area: ref; }
+.td-entry .td-hint { grid-area: hint; }
+.td-entry input, .td-entry select { width: 100%; min-width: 0; }
+.td-entry .field { margin: 0; min-width: 0; }
+.td-entry .field span { font-size: .78rem; }
+.td-entry .err { grid-column: 1 / -1; margin: 0; } .td-entry .err:empty { display: none; } .td-entry .td-hint { margin: 0; }
+.td-entry .td-hint { font-size: .8rem; }
+.td-table-wrap { max-height: calc(100vh - 360px); min-height: 320px; overflow: auto; border-radius: var(--r-l); border: 1px solid var(--line); background: var(--surface); }
+.td-table { width: 100%; }
+.td-table thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.td-table td { vertical-align: top; font-variant-numeric: tabular-nums; }
+.td-table td:nth-child(3) { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.td-table .td-date { white-space: nowrap; }
+.td-table .in, .td-facts .in { color: var(--ok); }
+.td-table .out, .td-facts .out { color: var(--ink); }
+.td-table tbody tr[data-key] { cursor: pointer; }
+.td-table tbody tr[data-key]:hover { background: var(--sunken); }
+.td-table tbody tr.on { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.td-table tbody tr:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.td-table tbody tr.waiting td:first-child { box-shadow: inset 3px 0 0 var(--warn, #b7791f); }
+.td-foot { margin: 0; font-size: .85rem; }
+.td-detail { position: sticky; top: 72px; padding: 16px 18px; border-radius: var(--r-l); border: 1px solid var(--line); background: var(--surface); max-height: calc(100vh - 96px); overflow: auto; }
+.td-detail-head { position: relative; padding-right: 36px; }
+.td-detail-head h2 { margin: 6px 0 2px; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.td-detail-head p { margin: 0 0 10px; }
+.td-close { position: absolute; top: -4px; right: -6px; }
+.td-detail h3 { font-size: 1rem; margin: 18px 0 8px; }
+.td-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.td-pair .field, .td-detail form > .field { margin-top: 10px; }
+.td-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.td-facts dt { color: var(--ink-2); }
+.td-facts dd { margin: 0; text-align: right; }
+.td-goal { display: grid; gap: 6px; font-size: .9rem; }
+.td-goal .progress { display: block; }
+/* Narrower computers: the funds become a row of chips above the ledger, and the picked line stays on the right. */
+@media (max-width: 1500px) {
+  .td { grid-template-columns: minmax(0, 1fr) 320px; }
+  .td-funds { grid-column: 1 / -1; position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+  .td-funds .row { flex: 0 1 auto; width: auto; display: inline-flex; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; }
+  .td-funds .row .body { display: flex; gap: 8px; align-items: baseline; }
+  .td-funds .btns { margin: 0 0 0 auto; }
+  .td-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(180px, 1fr); }
+}

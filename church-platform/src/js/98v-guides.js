@@ -89,7 +89,11 @@ const GUIDES = [
         "On a shared church computer, the second counter signs in with their own PIN to verify."]],
       ["Depositing", ["A depositor records the bank deposit and closes the batch.",
         "Counters and depositors only see the gifts in the batches they're working on, never giving reports or anyone's other gifts."]],
-    ], open: [["offering", "Offering count"]] },
+      ["The treasurer's desk", ["On a computer, Treasurer & accounting opens as a desk: the funds and their balances, one ledger of gifts and expenses with the balance after each line, and the line you pick on the right.",
+        "Add a gift or an expense from the line above the ledger: Tab moves across, Enter adds it and keeps the date, fund and method for the next. N starts a new line, / searches, ↑ and ↓ move through the ledger.",
+        "Pick a line to correct, approve or remove it. Gifts the payment processor recorded open read-only; correct those with the processor.",
+        "Waiting, at the top, gathers expenses to approve and offering counts to verify or deposit."]],
+    ], open: [["offering", "Offering count"], ["treasurer", "Treasurer's desk"]] },
   { id: "workstations", group: "Office", title: "Shared church computers", who: "Everyone who uses the office or desk computers", icon: "lock",
     summary: "On a church computer, pick your name and type your PIN; the app opens as you.",
     sections: [
