@@ -338,6 +338,13 @@ function AddToGuide({ reference, small }: { reference: string; small?: boolean }
   );
 }
 
+/** Opens the picture maker for a verse, a passage or a chapter, in the translation you're reading. */
+function PictureButton({ book, chapter, verse, end, whole, small }: { book: number; chapter: number; verse: number; end: number; whole?: boolean; small?: boolean }) {
+  const { prefs } = useData();
+  const hash = readHash({ book, chapter, ...(whole ? {} : { verse, verseEnd: end }), translation: prefs.translation }).slice(5);
+  return <a className={small ? "btn small" : "btn"} href={`#picture-${hash}`}>Picture</a>;
+}
+
 /** Copy, and on a phone the share sheet, for a verse, a passage or a chapter. */
 function ShareButtons({ book, chapter, verse, end, whole, small }: { book: number; chapter: number; verse: number; end: number; whole?: boolean; small?: boolean }) {
   const { prefs } = useData();
@@ -389,6 +396,7 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
       <div className="verse-quick-actions">
         <button type="button" className="btn" onClick={onNote}>Note</button>
         <ShareButtons book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
+        <PictureButton book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
         <AddToGuide reference={reference} />
         <button type="button" className="btn" aria-pressed={saved} onClick={() => toggleBookmark(key)}>{saved ? "Saved" : "Save"}</button>
         <MemorizeButton book={book} chapter={chapter} verse={verse} end={last} plain />
@@ -494,6 +502,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
         <div className="action-row">
           <AddToGuide reference={reference} small />
           <ShareButtons book={book} chapter={chapter} verse={verse} end={end} whole={verse === 1 && end === total && end > 1} small />
+          <PictureButton book={book} chapter={chapter} verse={verse} end={end} whole={verse === 1 && end === total && end > 1} small />
           <NotebookPicker entry={`passage:${rangeKey}`} title={reference} onSave={(d) =>
             d.bookmarks.includes(rangeKey) || d.notes[rangeKey] || d.highlights[rangeKey]
               ? d : { ...d, bookmarks: [rangeKey, ...d.bookmarks] }} />
