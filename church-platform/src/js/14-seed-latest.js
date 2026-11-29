@@ -16,6 +16,7 @@
   buildSeed = function () {
     const st = latestSeed();
     if (SANDBOX) try { withZone(SEED_TZ, () => addLatestSamples(st)); } catch (e) { console.error("Sample data for game night and the booth wasn't added", e); }
+    if (SANDBOX) try { withZone(SEED_TZ, () => addDesignSamples(st)); } catch (e) { console.error("Sample graphics, tag links and the open incident weren't added", e); }
     return st;
   };
 }
@@ -117,3 +118,47 @@ function preparePendingGameNights() {
   S.save();
 }
 setTimeout(() => { try { preparePendingGameNights(); } catch { /* keep the plan without prepared questions */ } }, 0);
+
+/**
+ * More demo and training samples: saved graphics (a Sunday invite, series art and an event promo), NFC tag links with
+ * taps counted, and one security incident still open for the security desk. The sample screens that were on when the
+ * sample was made are marked to keep checking in while the demo is open (sandboxHeartbeat), so the screen wall shows
+ * them online after its five-minute window.
+ */
+function addDesignSamples(st) {
+  const R = "riverside", c = st.churches[R];
+  if (!c) return;
+  const now = Date.now(), ago = (d, h = 0) => new Date(now - d * DAY - h * 3600e3).toISOString();
+  const here = (k) => (st[k] ||= []);
+  const web = c.handle ? `ourfaithfulchurch.com/${c.handle}` : c.name;
+
+  // ----- Saved graphics -----
+  const ev = st.events.filter((e) => e.churchId === R && e.start > new Date().toISOString() && e.image).sort((a, b) => a.start.localeCompare(b.start))[0];
+  const gfx = (id, o) => ({ id: `${R}-gfx-${id}`, churchId: R, format: "post", layout: "center", theme: "brand", color: c.color, font: "jakarta", photo: "", dim: 45, logo: !!c.logo,
+    ornament: "none", qr: "", kicker: "", headline: "", body: "", details: "", footer: web, source: null, by: "u-mark", updatedAt: ago(2), ...o });
+  here("graphics").push(
+    gfx("sunday", { title: "Sunday invite", kicker: c.name, headline: "Join us this Sunday", details: "Sundays 9 AM and 11 AM\n2100 Riverbend Rd, Marietta, GA", qr: `page-${R}`, ornament: "sparkle", photo: "demo/campus-cross.jpg", updatedAt: ago(1) }),
+    gfx("series", { title: "Abide", format: "slide", layout: "split", font: "fraunces", theme: "night", photo: "demo/hands-on-bible.jpg", kicker: "A sermon series in John 15", headline: "Abide", details: "Sundays at 9 and 11", logo: false, source: { kind: "series", id: "Abide" }, updatedAt: ago(3) }),
+    ...(ev ? [gfx("event", { title: ev.title, format: "portrait", layout: "band", photo: ev.image, kicker: ev.category || "You're invited", headline: ev.title, details: `${fmtDay(ev.start)}, ${fmtTime(ev.start)}`,
+      qr: ev.signup ? `register-event-${ev.id}` : `event-${ev.id}`, source: { kind: "event", id: ev.id }, updatedAt: ago(0, 5) })] : []));
+
+  // ----- NFC tag links, with taps counted -----
+  const tag = (code, label, target, taps) => ({ id: `${R}-tag-${code}`, churchId: R, code: `riverside-${code}`, label, target, paused: false, taps, by: "u-dana", createdAt: ago(21) });
+  here("tagLinks").push(tag("give", "Giving table", `give-${R}`, 214), tag("welcome", "Welcome desk: connect card", `page-${R}`, 96),
+    tag("kids", "Kids check-in", `checkin-${R}`, 151), tag("events", "Lobby events board", `events-${R}`, 38));
+
+  // ----- One incident still open on the security desk (yesterday morning) -----
+  here("securityIncidents").push({ id: `${R}-inc-car`, churchId: R, kind: "MEMBER_ALERT", category: "Suspicious activity", rawCategory: "suspicious", suggestedLevel: 1, severity: "medium", by: "u-daniel",
+    reporterName: st.users["u-daniel"]?.name || "", reporterPhone: "", room: "East parking lot", details: "Car idling by the east lot gate for 20 minutes with the engine running. Watching it on camera 4; not approaching yet.",
+    gps: null, mapUrl: "", status: "open", at: fromIsoDay(isoDay(ago(1)), "10:40").toISOString() });
+
+  // ----- Sample screens that are on keep checking in -----
+  for (const d of st.devices || []) if (d.churchId === R && String(d.deviceUser || "").startsWith("sample-") && d.lastSeen && now - new Date(d.lastSeen) < 3600e3) d.settings = { ...d.settings, sampleLive: true };
+}
+
+/** In the demo and training, the sample screens that were on keep checking in, so the screen wall shows them online. */
+function sandboxHeartbeat() {
+  if (typeof SANDBOX === "undefined" || !SANDBOX || !S.state?.devices) return;
+  const t = new Date().toISOString();
+  for (const d of S.state.devices) if (d.settings?.sampleLive) d.lastSeen = t;
+}

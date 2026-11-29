@@ -2587,6 +2587,8 @@ await step("game night: host a room, phones join and play all three games with t
     await a.reload(); await a.waitForSelector(`.pl-center h1:has-text("You're in, Ana!")`);
     if (await host.locator(".gm-chip").count() !== 2) throw new Error("a reload shouldn't add a second Ana");
     await host.screenshot({ path: join(shots, "99g-game-lobby.png") });
+    // The security radio never sits over the big screen or a player's phone.
+    for (const p of [host, a]) if (await p.isVisible("#security-radio-dock")) throw new Error("the security radio dock covers a game screen");
     await host.evaluate(() => { __app.game().GH.games.forEach((g) => { g.rounds = 1; }); });
     const space = async () => { await host.keyboard.press("Space"); await host.waitForTimeout(120); };
     // Teams are split evenly at the start.

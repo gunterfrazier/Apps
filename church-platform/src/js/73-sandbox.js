@@ -32,6 +32,7 @@ function sandboxStart() {
     if (!location.hash || location.hash === "#") history.replaceState(null, "", `${location.pathname}${location.search}#${SANDBOX === "training" ? "training" : "home"}`);
   }
   if (SANDBOX === "training") trainingState();
+  if (typeof sandboxHeartbeat === "function") { sandboxHeartbeat(); setInterval(sandboxHeartbeat, 60e3); }
   S.save();
 }
 

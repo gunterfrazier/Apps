@@ -76,6 +76,26 @@ await check("workstation PINs for the office staff", async () => {
   const n = await page.evaluate(() => Object.keys(__app.S.state.wsPins?.riverside || {}).length);
   must(n === 3, `3 PINs, got ${n}`);
 });
+await check("saved graphics, drawn", async () => {
+  await open("graphics", "canvas[data-gfx-thumb]");
+  await page.waitForFunction(() => [...document.querySelectorAll("canvas[data-gfx-thumb]")].filter((c) => c.width > 10).length >= 2);
+});
+await check("NFC tag links with taps counted", async () => {
+  await open("nfc", ".rows, main");
+  for (const t of ["Giving table", "Kids check-in"]) must(await page.locator(`main :text("${t}")`).count(), `no tag link ${t}`);
+  must(await page.evaluate(() => (__app.S.state.tagLinks || []).find((t) => t.code === "riverside-give")?.taps) === 214, "the giving tag's taps");
+});
+await check("an open incident for the security desk", async () => {
+  must(await page.evaluate(() => (__app.S.state.securityIncidents || []).some((x) => x.churchId === "riverside" && x.status === "open")), "no open incident");
+});
+await check("sample screens stay online while the demo is open", async () => {
+  await page.evaluate(() => { for (const d of __app.S.state.devices) if (d.settings?.sampleLive) d.lastSeen = new Date(Date.now() - 10 * 60e3).toISOString(); __app.sandboxHeartbeat(); });
+  await open("wall", ".wall-grid");
+  must((await page.textContent(".wall-tile:has-text('Side TVs')")).includes("Online"), "Side TVs should show online");
+});
+await check("the demo's visitor has no security role (administrators don't by default)", async () => {
+  must(!(await page.evaluate(() => (__app.S.state.securityAccessAssignments || []).some((a) => a.userId === __app.S.me().id))), "the visitor has a security role");
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();
