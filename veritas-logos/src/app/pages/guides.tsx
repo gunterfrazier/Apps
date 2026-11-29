@@ -13,6 +13,8 @@ import { EXPLORE_PRESETS } from "../../core/ai";
 import { ExegesisBlock, ExploreSheet, JobError, JobProgress, sectionText, useAiMode } from "./ai-explore";
 import { PassageSearchBlock } from "./passage-search";
 import { symbolsHash } from "./symbols-link";
+import { GuideOutline, ResearchPane } from "./guide-desk";
+import { useMedia } from "./scholar-ui";
 import { draftKey, enqueueJob, exploreKey, markSeen, removeJob, useJob } from "../ai-jobs";
 import { appBase, copyText, decodeFromLink, encodeForLink, IS_ARTIFACT, saveFile } from "../files";
 import { deleteGuide, navigate, saveGuide, toast, update, useData } from "../store";
@@ -205,7 +207,7 @@ function PassageText({ refText, translation }: { refText: string; translation: T
   );
 }
 
-function SectionEditor({ section: s, translation, onChange, onDelete, onMove, compact, guide, onInsert }: { guide: Guide; onInsert: (after: string, s: GuideSection) => void; section: GuideSection; translation: TranslationId; onChange: (s: GuideSection) => void; onDelete: () => void; onMove?: (d: number) => void; compact?: boolean }) {
+function SectionEditor({ section: s, translation, onChange, onDelete, onMove, compact, guide, onInsert, current, onFocusIn }: { current?: boolean; onFocusIn?: () => void; guide: Guide; onInsert: (after: string, s: GuideSection) => void; section: GuideSection; translation: TranslationId; onChange: (s: GuideSection) => void; onDelete: () => void; onMove?: (d: number) => void; compact?: boolean }) {
   const setItem = (i: number, patch: Partial<SectionItem>) => onChange({ ...s, items: s.items!.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
   const [explore, setExplore] = useState<"" | "open" | "background">("");
   const isBackground = /background to research/i.test(s.heading);
@@ -213,7 +215,7 @@ function SectionEditor({ section: s, translation, onChange, onDelete, onMove, co
   const exploreJob = useJob(exploreKey(`${guide.id}:${s.id}`, s.heading));
   const [searching, setSearching] = useState(false);
   return (
-    <article className={`section-card origin-card-${s.origin}`}>
+    <article id={`sec-${s.id}`} className={`section-card origin-card-${s.origin}${current ? " current" : ""}`} onFocusCapture={onFocusIn} onPointerDownCapture={onFocusIn}>
       <div className="section-top">
         <input id={`h-${s.id}`} aria-label="Section heading" className="heading-input" value={s.heading} onChange={(e) => onChange({ ...s, heading: e.target.value })} />
         <div className="section-tools">
@@ -280,6 +282,10 @@ export function GuidePage({ id }: { id: string }) {
   const [view, setView] = useState<"edit" | "read" | "share">("edit");
   const [aiOpen, setAiOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // On a computer, Edit is a desk: the outline, the sections, and research (guide-desk.tsx). Research goes in after the
+  // current section: the one you last clicked or typed in, or picked in the outline.
+  const wide = useMedia("(min-width: 1100px)");
+  const [current, setCurrent] = useState("");
   useEffect(() => { update((d) => (d.activeGuideId === id ? d : { ...d, activeGuideId: id })); }, [id]);
   if (!guide) return <div className="page"><Empty>This guide isn't on this device. <a href="#guides">See your guides</a></Empty></div>;
   const set = (g: Guide) => saveGuide(g);
@@ -291,11 +297,37 @@ export function GuidePage({ id }: { id: string }) {
     [list[i], list[j]] = [list[j], list[i]];
     set({ ...guide, sections: list });
   };
+  const desk = wide && view === "edit";
+  const goTo = (sid: string, focus = true) => {
+    setCurrent(sid);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`sec-${sid}`);
+      el?.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (focus) el?.querySelector<HTMLInputElement>(".heading-input")?.focus({ preventScroll: true });
+    });
+  };
+  const insertAfterCurrent = (section: GuideSection) => {
+    const at = guide.sections.findIndex((x) => x.id === current);
+    const list = [...guide.sections];
+    list.splice(at < 0 ? list.length : at + 1, 0, section);
+    set({ ...guide, sections: list });
+    goTo(section.id, false);
+    toast(`Added “${section.heading}”`);
+  };
+  const moveTo = (sid: string, to: number) => {
+    const list = [...guide.sections], from = list.findIndex((x) => x.id === sid);
+    if (from < 0) return;
+    const [sec] = list.splice(from, 1);
+    list.splice(to > from ? to - 1 : to, 0, sec);
+    set({ ...guide, sections: list });
+  };
   const add = (kind: GuideSection["kind"]) => {
     const section: GuideSection = kind === "passage" ? { id: newId(), kind, heading: "Passage", origin: "you", ref: "John 1:1" } : kind === "questions" ? { id: newId(), kind, heading: "Questions", origin: "you", items: [{ text: "" }] } : { id: newId(), kind: "text", heading: "Notes", origin: "you", body: "" };
-    set({ ...guide, sections: [...guide.sections, section] });
+    if (desk) insertAfterCurrent(section); else set({ ...guide, sections: [...guide.sections, section] });
   };
-  return (
+  const currentSec = guide.sections.find((x) => x.id === current);
+  const startRef = (currentSec?.kind === "passage" && currentSec.ref) || guide.sections.find((x) => x.kind === "passage" && x.ref)?.ref || guide.source || "";
+  const page = (
     <div className="page guide">
       <a className="back" href="#guides">‹ Study guides</a>
       <input id="guide-title-edit" aria-label="Guide title" className="title-input" value={guide.title} onChange={(e) => set({ ...guide, title: e.target.value })} />
@@ -313,7 +345,7 @@ export function GuidePage({ id }: { id: string }) {
           <button type="button" className="ai-cta" onClick={() => setAiOpen(true)}><strong>Draft with AI</strong><span>Culture and idioms, theological views, questions, an outline or applications</span></button>
           <GuideExegesis guide={guide} onAdd={(n) => { const i = guide.sections.findIndex((x) => x.kind === "passage"); const list = [...guide.sections]; list.splice(i + 1, 0, ...n); set({ ...guide, sections: list }); toast("Added after the passage"); }} />
           {guide.sections.length === 0 && <Empty>This guide is empty. Add a passage below, or tap a verse in the reader and choose “Add to guide”.</Empty>}
-          {guide.sections.map((s, i) => <SectionEditor key={s.id} guide={guide} onInsert={(after, n) => { const at = guide.sections.findIndex((x) => x.id === after); const list = [...guide.sections]; list.splice(at + 1, 0, n); set({ ...guide, sections: list }); }} section={s} translation={guide.translation} onChange={setSection} onDelete={() => set({ ...guide, sections: guide.sections.filter((x) => x.id !== s.id) })} onMove={(d) => move(i, d)} />)}
+          {guide.sections.map((s, i) => <SectionEditor key={s.id} guide={guide} onInsert={(after, n) => { const at = guide.sections.findIndex((x) => x.id === after); const list = [...guide.sections]; list.splice(at + 1, 0, n); set({ ...guide, sections: list }); }} section={s} translation={guide.translation} onChange={setSection} onDelete={() => set({ ...guide, sections: guide.sections.filter((x) => x.id !== s.id) })} onMove={(d) => move(i, d)} current={desk && current === s.id} onFocusIn={() => setCurrent(s.id)} />)}
           <div className="action-row">
             <button type="button" className="btn small" onClick={() => add("passage")}>Add passage</button>
             <button type="button" className="btn small" onClick={() => add("text")}>Add notes</button>
@@ -329,6 +361,14 @@ export function GuidePage({ id }: { id: string }) {
       {view === "read" && <GuideReader guide={guide} />}
       {view === "share" && <GuideShare guide={guide} />}
       {aiOpen && <AiDraftSheet guide={guide} onClose={() => setAiOpen(false)} onAccept={(sections) => { set({ ...guide, sections: [...guide.sections, ...sections] }); setAiOpen(false); toast("Added to the end of your guide"); }} />}
+    </div>
+  );
+  if (!desk) return page;
+  return (
+    <div className="guide-desk">
+      <GuideOutline guide={guide} current={current} onPick={(sid) => goTo(sid)} onMove={moveTo} onAdd={(k) => add(k)} />
+      {page}
+      <ResearchPane guide={guide} startRef={startRef} currentLabel={currentSec?.heading ?? ""} onAdd={insertAfterCurrent} />
     </div>
   );
 }
