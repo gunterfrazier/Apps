@@ -39,7 +39,8 @@ const SecurityRadio = {
       if (key) this.connect(S.state.current, S.me().id);
     }
     if (key) this.ensureDock();
-    const visible = !!key && !["display", "stage", "overlay", "station", "pair", "setup"].includes(head) && !document.body.matches(".presenting, .kiosk-mode") &&
+    // Not on screens other people watch: the room's displays, game night's big screen and players' phones, pop-out windows.
+    const visible = !!key && !["display", "stage", "overlay", "station", "pair", "setup", "gameroom", "play", "popout", "boothwin"].includes(head) && !document.body.matches(".presenting, .kiosk-mode") &&
       !document.documentElement.classList.contains("overlay-page");
     if (this.dock) this.dock.hidden = !visible;
     if (!visible) {

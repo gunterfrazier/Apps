@@ -158,12 +158,27 @@ function addFeatureSamples(st) {
   st.expenses = (st.expenses || []).filter((e) => e.churchId !== R);
   st.budgets = (st.budgets || []).filter((b) => b.churchId !== R);
   const cashGifts = [["Ruth Hollis", "cash", 60, "tithe"], ["Sam and Ivy Reed", "check", 250, "tithe"], ["Loose offering", "cash", 186, "offering"], ["Priya Shah", "check", 100, "missions"], ["The Kims", "check", 300, "building"]];
+  // One batch at each step of the offering count (98a-offering.js), newest first: last Sunday's is counted and waiting for
+  // a second counter, the week before is verified and waiting for the depositor, and the two before that are deposited.
+  // A batch only carries the names and slip number of the steps it has been through.
+  const STEPS = { 1: "counted", 2: "verified", 3: "closed", 4: "closed" };
   [1, 2, 3, 4].forEach((n) => {
-    const date = sunday(n), id = `${R}-batch-${n}`;
-    st.batches.push({ id, churchId: R, locationId: "riverside-main", date, title: "Sunday offering count", counter1: name("u-dana"), counter2: name("u-teresa"), depositRef: `DEP-${2200 + n}`, status: n === 1 ? "open" : "closed",
-      notes: n === 1 ? "Counted after the 11:00. Deposit Monday." : "Verified and deposited.", at: fromIsoDay(date, "13:00").toISOString() });
-    cashGifts.forEach(([who, method, amount, category], i) => st.gifts.push({ id: `${R}-hand-${n}-${i}`, churchId: R, by: null, name: who, fundId: category === "missions" ? "missions" : category === "building" && c.funds.some((f) => f.id === "building") ? "building" : "general",
-      category, amount: amount + n * 5 * (i % 2), frequency: "once", method, checkNo: method === "check" ? String(3100 + n * 10 + i) : "", envelopeNo: method === "cash" && who !== "Loose offering" ? String(140 + i) : "",
+    const date = sunday(n), id = `${R}-batch-${n}`, step = STEPS[n];
+    const lines = cashGifts.map(([who, method, amount, category], i) => ({ who, method, category, i, amount: amount + n * 5 * (i % 2) }));
+    const cash = lines.filter((l) => l.method === "cash").reduce((a, l) => a + l.amount, 0), checks = lines.filter((l) => l.method === "check");
+    const checkSum = checks.reduce((a, l) => a + l.amount, 0);
+    const totals = { cash, checks: checks.length, checkSum, total: cash + checkSum, tally: cash };
+    const counted = { countedBy: "u-dana", counter1: name("u-dana"), totals }, verified = { verifiedBy: "u-teresa", counter2: name("u-teresa") };
+    const deposited = { depositRef: `DEP-${2200 + n}`, depositDate: isoDay(fromIsoDay(date, "12:00").getTime() + DAY), depositedBy: "u-dana" };
+    // The cash, counted by bill (whole dollars here), largest first.
+    const tally = {}; let left = cash;
+    for (const v of [100, 50, 20, 10, 5, 1]) { const k = Math.floor(left / v); if (k) { tally[`b${v}`] = k; left -= k * v; } }
+    st.batches.push({ id, churchId: R, locationId: "riverside-main", date, title: "Sunday offering count", status: step, tally, startedBy: "u-dana",
+      ...counted, ...(step !== "counted" ? verified : {}), ...(step === "closed" ? deposited : {}),
+      notes: { counted: "Counted after the 11:00. Needs a second counter.", verified: "Verified. Deposit Monday.", closed: "Verified and deposited." }[step],
+      at: fromIsoDay(date, "13:00").toISOString() });
+    lines.forEach(({ who, method, category, i, amount }) => st.gifts.push({ id: `${R}-hand-${n}-${i}`, churchId: R, by: null, name: who, fundId: category === "missions" ? "missions" : category === "building" && c.funds.some((f) => f.id === "building") ? "building" : "general",
+      category, amount, frequency: "once", method, checkNo: method === "check" ? String(3100 + n * 10 + i) : "", envelopeNo: method === "cash" && who !== "Loose offering" ? String(140 + i) : "",
       batchId: id, memo: "", taxDeductible: true, at: fromIsoDay(date, "12:00").toISOString(), status: "paid", recordedBy: "u-dana", sample: true }));
   });
   const exp = (id, d, payee, description, department, amount, method, by, status, o = {}) => ({ id: `${R}-exp-${id}`, churchId: R, locationId: null, date: dayAgo(d), payee, description, fundId: department === "missions" ? "missions" : "general",
