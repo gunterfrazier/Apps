@@ -200,7 +200,8 @@ function dashSheet() {
       <span><button class="btn ghost sm" data-act="dash-move" data-id="${w.k}" data-dir="-1" aria-label="Move ${w.title} up" ${attr(i === 0, "disabled")}>Up</button><button class="btn ghost sm" data-act="dash-move" data-id="${w.k}" data-dir="1" aria-label="Move ${w.title} down" ${attr(i === list.length - 1, "disabled")}>Down</button></span></div>`)}</div>
     <button class="btn block" data-act="dash-done">Done</button>`);
 }
-const dashSave = (change) => { const p = prefs(); p.dash = { order: dashLayout().map((w) => w.k), hide: [...(p.dash?.hide || [])] }; change(p.dash); S.save(); };
+// Keeps the rest of the dashboard's settings (sizes and comparisons on a computer, 79c-dashboard-desk.js).
+const dashSave = (change) => { const p = prefs(); p.dash = { ...(p.dash || {}), order: dashLayout().map((w) => w.k), hide: [...(p.dash?.hide || [])] }; change(p.dash); S.save(); };
 Actions["dash-edit"] = dashSheet;
 Actions["dash-done"] = () => { closeSheet(true); render(); };
 Inputs["dash-show"] = (el) => dashSave((d) => { d.hide = d.hide.filter((k) => k !== el.dataset.id); if (!el.checked) d.hide.push(el.dataset.id); });

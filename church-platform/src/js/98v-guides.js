@@ -20,6 +20,8 @@ const GUIDES = [
         "Rest the pointer on a Bible reference to read the verse, or on a person to see who they are."]],
       ["Reports and tables", ["Click a heading to sort, choose which columns show, and tick rows (Shift-click for a run) to copy or download just those.",
         "Copy pastes straight into a spreadsheet. Your sorting and columns are remembered on that computer."]],
+      ["Your dashboard", ["Drag a widget by its handle to move it, or focus the handle and use the arrow keys. Narrow, Half and Full set its width; × hides it, and Customize brings it back.",
+        "Click a key number or a report link to open that report beside the dashboard. Last year on Attendance or Giving shows the same weeks or months a year earlier."]],
       ["A second screen", ["The sermon builder's Second screen button opens the slides or your notes in their own window, to put on another monitor.",
         "The dashboard's Wall screen button opens it full screen, refreshing every minute."]],
     ], open: [["dashboard", "Dashboard"], ["reports", "Reports"]] },

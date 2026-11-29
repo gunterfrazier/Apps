@@ -2493,6 +2493,65 @@ await step("treasurer's desk: keyboard entry, the ledger, approving, correcting 
   await goTo("treasurer"); if (await page.$(".td")) throw new Error("a phone should keep the treasurer's phone layout");
 });
 
+await step("dashboard on a computer: a grid to arrange, reports beside it, last year to compare", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin"; S.save(); S.flush?.(); return r; });
+  const t = await tab(1440, 900);
+  try {
+    const wf1 = (fn, arg) => t.waitForFunction(fn, arg, { timeout: 10000 }).catch((e) => { throw new Error("wait 1: " + e.message); });
+    const wf2 = (fn, arg) => t.waitForFunction(fn, arg, { timeout: 10000 }).catch((e) => { throw new Error("wait 2: " + e.message); });
+    const wf3 = (fn, arg) => t.waitForFunction(fn, arg, { timeout: 10000 }).catch((e) => { throw new Error("wait 3: " + e.message); });
+    const wf4 = (fn, arg) => t.waitForFunction(fn, arg, { timeout: 10000 }).catch((e) => { throw new Error("wait 4: " + e.message); });
+    const wf5 = (fn, arg) => t.waitForFunction(fn, arg, { timeout: 10000 }).catch((e) => { throw new Error("wait 5: " + e.message); });
+    await openWhenThere(t, base + "?debug#dashboard", ".dash-grid");
+    const order = () => t.evaluate(() => [...document.querySelectorAll(".dash-grid > .dash-cell")].map((c) => c.dataset.widget));
+    const span = (k) => t.evaluate((w) => getComputedStyle(document.querySelector(`.dash-cell[data-widget=${w}]`)).gridColumnEnd, k);
+    // Width: Attendance goes full width, and stays that way.
+    await t.hover(".dash-cell[data-widget=attendance]"); await t.click(".dash-cell[data-widget=attendance] [data-act=dash-size][data-size=l]");
+    await wf1(() => document.querySelector(".dash-cell[data-widget=attendance]").style.gridColumn.includes("12"));
+    if ((await t.evaluate(() => __app.S.state.prefs?.[__app.S.me().id]?.dash?.size?.attendance ?? null)) === null && !(await t.evaluate(() => JSON.stringify(__app.S.state).includes('"attendance":"l"')))) throw new Error("the width should be saved");
+    // Compare: Giving against the same months last year.
+    await t.hover(".dash-cell[data-widget=giving]"); await t.click(".dash-cell[data-widget=giving] [data-act=dash-compare]");
+    await t.waitForSelector(".dash-cell[data-widget=giving] .viz-paired .viz-compare");
+    if ((await t.locator(".dash-cell[data-widget=giving] .viz-pair").count()) !== 6) throw new Error("six months, each a pair of columns");
+    // Drag Attendance onto Needs attention: it goes there.
+    const before = await order();
+    await t.evaluate(() => scrollTo(0, 0));
+    const h = await t.locator("[data-dash-handle=attendance]").boundingBox(), target = await t.locator(".dash-cell[data-widget=attention]").boundingBox();
+    await t.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await t.mouse.down();
+    await t.mouse.move(target.x + 30, target.y + target.height / 2, { steps: 8 }); await t.mouse.up();
+    await wf2((b) => { const o = [...document.querySelectorAll(".dash-grid > .dash-cell")].map((c) => c.dataset.widget); return o.indexOf("attendance") < o.indexOf("attention") && o.join() !== b.join(); }, before);
+    // The arrow keys on a handle move its widget.
+    const o1 = await order(), gi = o1.indexOf("groups");
+    await t.focus("[data-dash-handle=groups]"); await t.keyboard.press("ArrowLeft");
+    await wf3((i) => [...document.querySelectorAll(".dash-grid > .dash-cell")].map((c) => c.dataset.widget).indexOf("groups") === i - 1, gi);
+    if (!(await t.evaluate(() => document.activeElement?.dataset.dashHandle === "groups"))) throw new Error("focus should stay on the moved widget's handle");
+    // A report link opens the report in the drawer, and the dashboard stays.
+    await t.click(".dash-cell[data-widget=giving] a.dash-more");
+    await t.waitForSelector("#scrim.drawer .dash-drill"); if (!(await t.evaluate(() => location.hash === "#dashboard"))) throw new Error("the dashboard should stay open");
+    await t.selectOption("#scrim [data-change=dash-drill-range]", "6m"); await t.waitForSelector("#scrim .dash-drill");
+    await t.keyboard.press("Escape"); await wf4(() => !document.querySelector("#scrim"));
+    // A key number opens its report too.
+    await t.click(".dash-cell[data-widget=numbers] .stat-tile.drill >> nth=0"); await t.waitForSelector("#scrim .dash-drill");
+    await t.keyboard.press("Escape");
+    // Hide: gone from the grid, unticked in Customize.
+    await t.hover(".dash-cell[data-widget=newcomers]"); await t.click(".dash-cell[data-widget=newcomers] [data-act=dash-hide]");
+    await wf5(() => !document.querySelector(".dash-cell[data-widget=newcomers]"));
+    await t.click("[data-act=dash-edit]"); if (await t.isChecked("#scrim [data-change=dash-show][data-id=newcomers]")) throw new Error("Customize should show it hidden");
+    await t.click("#scrim [data-change=dash-show][data-id=newcomers]"); await t.click("#scrim [data-act=dash-done]");
+    await t.waitForSelector(".dash-cell[data-widget=newcomers]");
+    // The widths and comparison survived Customize.
+    if (!(await t.evaluate(() => document.querySelector(".dash-cell[data-widget=attendance]").style.gridColumn.includes("12")))) throw new Error("Customize shouldn't lose the widths");
+    await t.screenshot({ path: join(shots, "dashboard-grid.png") });
+    // The wall screen: the grid without the controls.
+    await openWhenThere(t, base + "?debug#popout-dashboard", ".pop-dash .dash-grid");
+    if (await t.$("[data-dash-handle], .dash-tools")) throw new Error("the wall screen shouldn't show the controls");
+  } finally { await t.close(); await page.evaluate((r) => { const S = __app.S, m = S.membership(); m.roleId = r; S.save(); }, was); }
+  // A phone keeps one column.
+  await page.evaluate(() => { const m = __app.S.membership(); m.roleId = "admin"; }); await goTo("dashboard");
+  if (await page.$(".dash-grid")) throw new Error("a phone should keep the one-column dashboard");
+  await page.evaluate((r) => { __app.S.membership().roleId = r; __app.S.save(); }, was);
+});
+
 await step("offering count: counters, a second counter, and the depositor", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.roles")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
   // The primary account holder keeps every permission whatever their role: hand that to someone else for this step.
@@ -4934,6 +4993,8 @@ await step("website at the root sends app links on", async () => {
 await step("graphics", async () => {
   const role = await page.evaluate(() => {
     const S = __app.S, me = S.me().id; S.state.current = "riverside";
+    // An earlier step's "Test gathering" starts five minutes before the run; on a Sunday it would join the service times.
+    S.state.churches.riverside.locations.forEach((l) => { l.services = (l.services || []).filter((x) => x.label !== "Test gathering"); });
     let m = S.state.memberships.find((x) => x.churchId === "riverside" && x.userId === me);
     if (!m) { m = { churchId: "riverside", userId: me, roleId: "member", locations: [], joined: new Date().toISOString() }; S.state.memberships.push(m); }
     const was = m.roleId; m.roleId = "admin"; S.save(); return was;

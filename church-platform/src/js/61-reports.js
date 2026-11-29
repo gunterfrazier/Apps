@@ -216,7 +216,7 @@ function vizTip(col) {
   const i = +col.dataset.vizI, tip = $(".viz-tip", fig);
   tip.replaceChildren();
   const head = document.createElement("div"); head.className = "vt-h"; head.textContent = v.labels[i]; tip.appendChild(head);
-  const rows = v.series.length > 1 ? [...v.series.map(([n, s], j) => [n, s[i] || 0, `var(--s${j + 1})`]).reverse(), ["Total", v.totals[i], ""]] : [[v.series[0][0], v.totals[i], "var(--s1)"]];
+  const rows = v.series.length > 1 ? [...v.series.map(([n, s], j) => [n, s[i] || 0, `var(--s${j + 1})`]).reverse(), ...(v.noTotal ? [] : [["Total", v.totals[i], ""]])] : [[v.series[0][0], v.totals[i], "var(--s1)"]];
   rows.forEach(([n, val, color]) => {
     const r = document.createElement("div"); r.className = "vt-r";
     const k = document.createElement("i"); k.style.background = color || "transparent"; r.appendChild(k);
@@ -225,7 +225,7 @@ function vizTip(col) {
     tip.appendChild(r);
   });
   tip.hidden = false;
-  const plot = $(".viz-plot", fig), fx = fig.getBoundingClientRect(), cx = col.getBoundingClientRect(), stack = $(".viz-stack", col).getBoundingClientRect();
+  const plot = $(".viz-plot", fig), fx = fig.getBoundingClientRect(), cx = col.getBoundingClientRect(), stack = ($(".viz-stack", col) || $(".viz-pair", col) || col).getBoundingClientRect();
   const w = tip.offsetWidth, x = clamp(cx.left - fx.left + cx.width / 2 - w / 2, 0, fx.width - w);
   tip.style.left = `${x}px`; tip.style.top = `${Math.max(0, Math.min(stack.top, plot.getBoundingClientRect().bottom - 30) - fx.top - tip.offsetHeight - 8)}px`;
   $$(".viz-col.on", fig).forEach((c) => c.classList.remove("on")); col.classList.add("on");
