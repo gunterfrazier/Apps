@@ -145,6 +145,7 @@ The preview keeps everything in the browser and starts with three sample churche
 The live app has the same sandbox, in two forms, for anyone to open without an account:
 
 - **Demo** (`?demo`, or **Try the demo** on the sign-in screen): a sample church with you as its primary account holder. Create and change anything; **View as** shows the church as any role.
+- **Kids ministry demo** (`?demo#kidsdemo`, linked from the website's Kids section): four steps through a Sunday morning for kids, each opening the real screen with a note on what to try: a Sunday school lesson, the check-in kiosk, check-out with the pickup code, and the parent portal. `#kidsdemo-lesson`, `-kiosk`, `-pickup` and `-parents` open one step. The website's pictures of it come from `node tools/site-shots-kids.mjs`.
 - **Training** (`?training`, or **practice in training**): the same, plus a checklist of 21 exercises across giving, events, groups, services, presenting, check-in, signage, roles and reports. Each ticks itself off when it's done. Staff who are signed in can also train on a practice copy of their own church from **Me, Practice, Training**.
 
 A **shared training church** (`src/js/74-training-church.js`, Admin, Training church) is the team version: a practice church in the database, created from sample content or a copy of the real church's setup, that everyone on the team joins with an invite link. It never takes payments or calls outside systems, and its administrators can reset or delete it.
