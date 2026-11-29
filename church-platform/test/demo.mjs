@@ -110,6 +110,12 @@ await check("kids ministry demo: lesson, kiosk, check-out and the parent portal"
   await open("kidsdemo-parents", ".child"); must(/Checked in/.test(await page.textContent("#main")) && /The lost sheep/.test(await page.textContent("#main")), "the parent portal has no checked-in child or lesson");
   await page.click("[data-act=kids-tour-close]"); await open("home", "#main"); await open("parents", ".child"); must(!(await page.$(".kids-tour")), "the card came back after Close");
 });
+await check("a verse picture from Veritas Logos: in the sample sermon, and a link adds one", async () => {
+  await open("home", "#main"); await page.waitForFunction(() => __app.S.get("docs", "riverside-doc-vine")?.blocks.some((b) => b.from === "veritas"), null, { timeout: 8000 });
+  const html = readFileSync(join(root, "index.html"), "utf8"), code = html.match(/#versepic-([\w-]+)/)?.[1];
+  must(code, "the website has no verse picture link");
+  await open(`versepic-${code}`, "#vpic-canvas"); must((await page.textContent("#main")).includes("John 15:5"), "the picture's reference isn't shown");
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();

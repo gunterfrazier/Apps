@@ -183,3 +183,14 @@ p { margin: 0; }
 .legal-toc { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 26px; padding: 16px 0; border-block: 1px solid var(--line); }
 .legal-toc a { font-size: .95rem; text-decoration: none; }
 .done-note { background: #e8f5ee; color: #14532d; border-radius: 12px; padding: 14px 18px; margin: 0 0 24px; font-weight: 600; }
+
+/* ---------- Mark a passage, and the computer view ---------- */
+.mark { padding: 88px 0; }
+.desk { padding: 88px 0; background: var(--mist); border-block: 1px solid var(--line); }
+.desk-shot { margin: 40px 0 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 26px 50px -30px rgba(18, 24, 38, .45); }
+.desk-shot img { width: 100%; }
+.desk-list { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.desk-list li { border-top: 2px solid var(--line); padding-top: 14px; }
+.desk-list p { margin-top: 8px; color: var(--ink-2); }
+@media (max-width: 1000px) { .desk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .desk-list { grid-template-columns: 1fr; gap: 22px; } .mark, .desk { padding: 64px 0; } }
