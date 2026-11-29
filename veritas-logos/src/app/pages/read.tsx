@@ -7,7 +7,6 @@ import { getSectionHeadings, readingWords, wordDifferences } from "../../core/re
 import { newId } from "../../core/guide";
 import { peopleInPassage } from "../../core/people";
 import { BOOKS, bookName, parseReference } from "../../core/references";
-import { copyText } from "../files";
 import { BUILT_IN, builtInSaved, canReadAloud, mb, NO_SPEECH, usesBuiltIn } from "../speech";
 import { openPlayer, playChapter, resumeVerse, usePlayer } from "../player";
 import { readHash, type ReadRoute } from "../routes";
@@ -21,7 +20,7 @@ import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
 import { Backlinks, ScholarshipLinks, useMedia } from "./scholar-ui";
 import { creedsCiting } from "../../core/scholar";
 import { openTeach, teachBlank, teachHashFor, teachVerse, useTeachState } from "../teach";
-import { DockHandle, OriginalCell, ShortcutsSheet, useChapterWords, VerseMenu, type VerseMenuAt } from "../desk";
+import { canShare, DockHandle, OriginalCell, setHighlight, sharePassage, ShortcutsSheet, useChapterWords, VerseMenu, type VerseMenuAt } from "../desk";
 
 const vKey = (b: number, c: number, v: number) => `${b}:${c}:${v}`;
 const passageKey = (book: number, chapter: number, verse: number, end = verse) =>
@@ -315,25 +314,84 @@ function VerseCompare({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function VerseActions({ book, chapter, verse, end, onStudy, onNote, onClose }: {
-  book: number; chapter: number; verse: number; end?: number;
-  onStudy: () => void; onNote: () => void; onClose: () => void;
-}) {
-  const { bookmarks } = useData();
-  const key = passageKey(book, chapter, verse, end);
-  const saved = bookmarks.includes(key);
-  const reference = refOf(book, chapter, verse, end);
+/** Adds a verse, a passage or a chapter to a study guide: the one you choose, or a new one. */
+function AddToGuide({ reference, small }: { reference: string; small?: boolean }) {
+  const { guides, prefs } = useData();
+  const [open, setOpen] = useState(false);
+  const add = (id: string | null) => {
+    setOpen(false);
+    addSectionsToGuide([{ id: newId(), kind: "passage", heading: reference, origin: "assembled", ref: reference }], reference, guides, id, prefs.translation, prefs.lens);
+  };
+  const recent = [...guides].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 8);
   return (
-    <section className="verse-actions" aria-label="Verse actions">
+    <>
+      <button type="button" className={small ? "btn small" : "btn"} onClick={() => (recent.length ? setOpen(true) : add(null))}>Add to guide</button>
+      {open && (
+        <Sheet title={`Add ${reference} to a guide`} onClose={() => setOpen(false)}>
+          <div className="guide-pick">
+            {recent.map((g) => <button type="button" key={g.id} className="btn" onClick={() => add(g.id)}>{g.title || "Untitled guide"}</button>)}
+            <button type="button" className="btn primary" onClick={() => add(null)}>Start a new guide</button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** Copy, and on a phone the share sheet, for a verse, a passage or a chapter. */
+function ShareButtons({ book, chapter, verse, end, whole, small }: { book: number; chapter: number; verse: number; end: number; whole?: boolean; small?: boolean }) {
+  const { prefs } = useData();
+  const cls = small ? "btn small" : "btn";
+  return (
+    <>
+      {canShare() && <button type="button" className={cls} onClick={() => void sharePassage("share", prefs.translation, book, chapter, verse, end, whole)}>Share</button>}
+      <button type="button" className={cls} onClick={() => void sharePassage("copy", prefs.translation, book, chapter, verse, end, whole)}>Copy</button>
+    </>
+  );
+}
+
+// The menu for what you've picked: one verse, a passage (tap another verse, or choose where it ends) or the whole
+// chapter (Study this chapter). Each choice opens its own page or does its job right here.
+function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onNote, onClose }: {
+  book: number; chapter: number; verse: number; end?: number; total: number;
+  onEndChange: (end: number) => void; onStudy: () => void; onNote: () => void; onClose: () => void;
+}) {
+  const { bookmarks, highlights } = useData();
+  const last = end ?? verse;
+  const whole = verse === 1 && total > 1 && last === total;
+  const key = passageKey(book, chapter, verse, last);
+  const saved = bookmarks.includes(key);
+  const reference = refOf(book, chapter, verse, last > verse ? last : undefined);
+  const heading = whole ? `${bookName(book)} ${chapter}` : reference;
+  const keys = Array.from({ length: last - verse + 1 }, (_, i) => vKey(book, chapter, verse + i));
+  const color = HIGHLIGHT_COLORS.find((c) => keys.every((k) => highlights[k] === c));
+  return (
+    <section className="verse-actions" aria-label={`${heading} actions`}>
       <div className="verse-actions-heading">
-        <h2>{reference}</h2>
+        <h2>{heading}</h2>
         <button type="button" className="icon-btn" aria-label="Close verse actions" onClick={onClose}>×</button>
       </div>
-      <button type="button" className="btn primary verse-study-action" onClick={onStudy}>Study verse</button>
+      <div className="verse-actions-range">
+        <span className="fine">{whole ? "The whole chapter. Tap a verse to pick just that one." : last > verse ? `${last - verse + 1} verses. Tap another verse to add it.` : "Tap another verse to make a passage."}</span>
+        {total > verse && (
+          <label className="fine">Through <select value={last} onChange={(e) => onEndChange(Number(e.target.value))} aria-label="Through verse">
+            {Array.from({ length: total - verse + 1 }, (_, i) => verse + i).map((v) => <option key={v} value={v}>{v}</option>)}
+          </select></label>
+        )}
+      </div>
+      <button type="button" className="btn primary verse-study-action" onClick={onStudy}>{whole ? "Study chapter" : last > verse ? "Study passage" : "Study verse"}</button>
+      <div className="verse-colors" role="group" aria-label="Highlight">
+        <span className="fine">Highlight</span>
+        {HIGHLIGHT_COLORS.map((c) => <button type="button" key={c} className={`swatch hl-${c} ${color === c ? "on" : ""}`} aria-label={`Highlight ${c}`} aria-pressed={color === c}
+          onClick={() => setHighlight(book, chapter, verse, last, color === c ? null : c)} />)}
+        {keys.some((k) => highlights[k]) && <button type="button" className="link-btn" onClick={() => setHighlight(book, chapter, verse, last, null)}>Clear</button>}
+      </div>
       <div className="verse-quick-actions">
-        <button type="button" className="btn" aria-pressed={saved} onClick={() => toggleBookmark(key)}>{saved ? "Saved" : "Save"}</button>
         <button type="button" className="btn" onClick={onNote}>Note</button>
-        <MemorizeButton book={book} chapter={chapter} verse={verse} end={end ?? verse} plain />
+        <ShareButtons book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
+        <AddToGuide reference={reference} />
+        <button type="button" className="btn" aria-pressed={saved} onClick={() => toggleBookmark(key)}>{saved ? "Saved" : "Save"}</button>
+        <MemorizeButton book={book} chapter={chapter} verse={verse} end={last} plain />
         <VerseCompare />
       </div>
     </section>
@@ -344,7 +402,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
   book: number; chapter: number; verse: number; end: number;
   onEndChange: (end: number) => void; onClose: () => void; docked: boolean; initialNotes: boolean;
 }) {
-  const { prefs, highlights, bookmarks, guides, activeGuideId } = useData();
+  const { prefs, highlights, bookmarks } = useData();
   const [tab, setTab] = useState<StudyTab>("context");
   const [showNote, setShowNote] = useState(initialNotes);
   const { data: total } = useAsync(() => verseCount(book, chapter), [book, chapter]);
@@ -375,7 +433,6 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
     });
     pushHighlights(book, chapter, Array.from({ length: end - verse + 1 }, (_, i) => verse + i), c);
   };
-  const add = () => addSectionsToGuide([{ id: newId(), kind: "passage", heading: reference, origin: "assembled", ref: reference }], reference, guides, activeGuideId, prefs.translation, prefs.lens);
   const passage = readHash({ book, chapter, verse, verseEnd: end }).slice(5);
   const body = showNote ? (
     <>
@@ -435,8 +492,8 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
             aria-label={`Highlight ${color}`} aria-pressed={selectedColor === color} onClick={() => setColor(selectedColor === color ? null : color)} />)}
         </div>
         <div className="action-row">
-          <button type="button" className="btn small" onClick={add}>Add to guide</button>
-          <button type="button" className="btn small" disabled={!text} onClick={() => copyText(`${text} (${reference}, ${got?.from ?? prefs.translation})`, "Verse copied")}>Copy</button>
+          <AddToGuide reference={reference} small />
+          <ShareButtons book={book} chapter={chapter} verse={verse} end={end} whole={verse === 1 && end === total && end > 1} small />
           <NotebookPicker entry={`passage:${rangeKey}`} title={reference} onSave={(d) =>
             d.bookmarks.includes(rangeKey) || d.notes[rangeKey] || d.highlights[rangeKey]
               ? d : { ...d, bookmarks: [rangeKey, ...d.bookmarks] }} />
@@ -664,6 +721,9 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   const builtIn = usesBuiltIn();
   const { data: saved } = useAsync(() => (builtIn ? builtInSaved() : Promise.resolve(true)), [builtIn, player.status]);
   const selection = sheet ?? (route?.verse ? { verse: route.verse, end: route.verseEnd } : null);
+  // A note on one verse, or on a passage or the chapter (shown by its first verse).
+  const notePrefix = `${book}:${chapter}:`;
+  const noteStarts = new Set(Object.keys(notes).filter((k) => k.startsWith(notePrefix)).map((k) => Number(k.slice(notePrefix.length).split("-")[0])));
   useEffect(() => {
     if (selection) teachVerse({ book, chapter, verse: selection.verse, end: selection.end ?? selection.verse, translation });
   }, [book, chapter, selection?.verse, selection?.end, translation]);
@@ -794,7 +854,12 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
 
       {!prefs.hideStudyPrompt && (
         <div className="study-cta">
-          <button type="button" className="btn small" onClick={() => verses && setSheet({ verse: 1, end: verses.length, panel: "study" })}>Study this chapter</button>
+          <button type="button" className="btn small" onClick={(event) => {
+            if (!verses) return;
+            verseTrigger.current = event.currentTarget;
+            setSheet({ verse: 1, end: verses.length > 1 ? verses.length : undefined });
+            if (!wide) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".verse-study-action")?.focus({ preventScroll: true }));
+          }}>Study this chapter</button>
           <span className="fine">{prefs.wordStudy ? "Tap any word to look it up." : "or tap any verse for insights, Hebrew and Greek, its history and links"}</span>
         </div>
       )}
@@ -816,7 +881,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
 
           {verses.map((v) => {
             const hl = highlights[vKey(book, chapter, v.verse)];
-            const hasNote = Boolean(notes[vKey(book, chapter, v.verse)]);
+            const hasNote = noteStarts.has(v.verse);
             const comparedText = compare?.[v.verse - 1]?.text;
             const diff = prefs.highlightDifferences && comparedText !== undefined;
             const primaryWords = prefs.wordStudy || diff ? readingWords(v.text) : [];
@@ -826,9 +891,16 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
               ? (index: number, trigger: HTMLButtonElement) => setWordSelection((current) =>
                 current?.trigger === trigger ? null : { verse: v.verse, translation: source, words, index, trigger })
               : undefined;
+            // On a phone, with the menu open, tapping another verse makes a passage from the first to it; tapping inside
+            // the passage starts again from that verse.
             const studyVerse = (trigger: HTMLElement) => {
               verseTrigger.current = trigger;
-              setSheet({ verse: v.verse });
+              setSheet((s) => {
+                if (wide || !s || s.panel) return { verse: v.verse };
+                const from = s.verse, to = s.end ?? s.verse;
+                if (v.verse >= from && v.verse <= to) return from === to ? s : { verse: v.verse };
+                return { verse: Math.min(from, v.verse), end: Math.max(to, v.verse) };
+              });
             };
             const focusVerseActions = (trigger: HTMLElement) => {
               studyVerse(trigger);
@@ -897,7 +969,8 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
         <ReaderLexicon key={`${book}:${chapter}:${wordSelection.verse}:${wordSelection.translation}:${wordSelection.index}`} book={book} chapter={chapter}
           selection={wordSelection} onClose={closeWord} onStudy={() => { setSheet({ verse: wordSelection.verse, panel: "study" }); closeWord(false); }} />
       )}
-      {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end}
+      {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end} total={verses?.length ?? sheet.end ?? sheet.verse}
+        onEndChange={(end) => setSheet({ ...sheet, end: end > sheet.verse ? end : undefined })}
         onStudy={() => setSheet({ ...sheet, panel: "study" })} onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} />}
       {!wide && verseSheet}
       {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => setMenu(null)}
