@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { getPassage, type TranslationId } from "../../core/bible";
 import { getCrossRefs, searchLexicon, type LexIndexRow } from "../../core/lexicon";
-import { newId, ORIGIN_LABEL, type Guide, type GuideSection, type SectionKind } from "../../core/guide";
+import { newId, ORIGIN_LABEL, shownOrigin, type Guide, type GuideSection, type SectionKind } from "../../core/guide";
 import { bookName } from "../../core/references";
 import { Empty, Loading, useAsync } from "../ui";
 
@@ -47,7 +47,7 @@ export function GuideOutline({ guide, current, onPick, onMove, onAdd }: {
               onDragEnd={() => setDrag(null)}>
               <button type="button" data-sec={s.id} className={current === s.id ? "on" : ""} aria-current={current === s.id ? "true" : undefined}
                 onClick={() => onPick(s.id)} onKeyDown={(e) => onKey(e, s.id, i)} title="Drag to move, or Alt+↑ and Alt+↓">
-                <span className={`gd-dot origin-${s.origin}`} title={ORIGIN_LABEL[s.origin]} aria-hidden="true" />
+                <span className={`gd-dot origin-${shownOrigin(s)}`} title={ORIGIN_LABEL[shownOrigin(s)]} aria-hidden="true" />
                 <span className="gd-head">{s.heading || "Untitled"}</span>
                 <span className="gd-kind">{KIND_LABEL[s.kind]}</span>
               </button>
@@ -60,7 +60,7 @@ export function GuideOutline({ guide, current, onPick, onMove, onAdd }: {
         <button type="button" className="btn small" onClick={() => onAdd("text")}>+ Notes</button>
         <button type="button" className="btn small" onClick={() => onAdd("questions")}>+ Questions</button>
       </div>
-      <p className="fine gd-legend"><span className="gd-dot origin-assembled" /> Cited sources <span className="gd-dot origin-ai" /> AI draft <span className="gd-dot origin-you" /> Yours</p>
+      <p className="fine gd-legend"><span className="gd-dot origin-quoted" /> Quoted <span className="gd-dot origin-found" /> Found <span className="gd-dot origin-prompt" /> Questions <span className="gd-dot origin-ai" /> AI draft <span className="gd-dot origin-you" /> Yours</p>
     </nav>
   );
 }

@@ -3,7 +3,7 @@
  * enough to build by hand, so no library is needed. Files are stored uncompressed.
  */
 import type { ResolvedGuide } from "./guide";
-import { DATA_CREDIT_TEXT, ORIGIN_LABEL } from "./guide";
+import { DATA_CREDIT_TEXT, ORIGIN_LABEL, shownOrigin } from "./guide";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 const run = (t: string, props = "") => `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
@@ -19,7 +19,7 @@ export function guideDocumentXml(g: ResolvedGuide): { document: string; footnote
   if (g.subtitle) body.push(para(run(g.subtitle, "<w:i/>")));
   for (const s of g.sections) {
     body.push(para(run(s.heading), "Heading1"));
-    if (s.origin !== "you") body.push(para(run(ORIGIN_LABEL[s.origin], "<w:i/>")));
+    if (shownOrigin(s) !== "you") body.push(para(run(ORIGIN_LABEL[shownOrigin(s)], "<w:i/>")));
     for (const p of (s.body ?? "").split(/\n{2,}/).filter(Boolean)) body.push(para(run(p)));
     if (s.verses) {
       const t = s.verses.map((v) => `${v.verse} ${v.text || "(not in this translation)"}`).join(" ");

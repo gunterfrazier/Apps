@@ -5,7 +5,7 @@ import { parseReference, formatSegment } from "../../core/references";
 import { guideRequestPresets } from "../../core/ai";
 import type { LensId } from "../../core/content";
 import { ACCOUNTS_ON, IN_CLAUDE } from "../account";
-import { blankGuide, generateGuide, suggestLinks, type LinkSuggestion, GUIDE_FORMATS, GuideInputError, guideToHtml, guideToMarkdown, guideToText, guideToWord, lensName, newId, ORIGIN_LABEL, resolveGuide, sanitizeGuide, type Guide, type GuideFormat, type GuideSection, type ResolvedGuide, type SectionItem } from "../../core/guide";
+import { blankGuide, generateGuide, suggestLinks, type LinkSuggestion, GUIDE_FORMATS, GuideInputError, guideToHtml, guideToMarkdown, guideToText, guideToWord, lensName, newId, ORIGIN_LABEL, shownOrigin, resolveGuide, sanitizeGuide, type Guide, type GuideFormat, type GuideSection, type ResolvedGuide, type SectionItem } from "../../core/guide";
 import { peopleInPassage } from "../../core/people";
 import { aiDraft, detectAi, friendlyAiError, type AiMode } from "../ai-client";
 import { guideToDocx } from "../../core/docx";
@@ -165,7 +165,7 @@ export function NewGuidePage({ initial }: { initial?: string }) {
           </div>
         </div>
         <div className="two-col">
-          <div><label className="label" htmlFor="guide-lens">Theological lens</label><LensSelect id="guide-lens" value={lens} onChange={setLens} /></div>
+          <div><label className="label" htmlFor="guide-lens">Theological lens</label><LensSelect id="guide-lens" value={lens} onChange={setLens} reference={parseReference(input.trim()) ? input.trim() : undefined} /></div>
           <div><label className="label" htmlFor="guide-translation">Translation</label><TranslationSelect localOnly id="guide-translation" value={translation} onChange={setTranslation} /></div>
         </div>
         <div><label className="label" htmlFor="guide-title">Title (optional)</label><input id="guide-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
@@ -325,7 +325,7 @@ function SectionEditor({ section: s, translation, onChange, onDelete, onMove, co
         </div>
       </div>
       <div className="section-meta">
-        <OriginTag origin={s.origin} />
+        <OriginTag origin={s.origin} section={s} />
         {s.origin === "ai" && <button type="button" className="link-btn" onClick={() => onChange({ ...s, origin: "you" })}>I've checked this</button>}
       </div>
       {s.ref !== undefined && (
@@ -435,7 +435,7 @@ export function GuidePage({ id }: { id: string }) {
       {guide.subtitle && <p className="sub">{guide.subtitle}</p>}
       <div className="two-col">
         <div><label className="label" htmlFor="gt">Translation</label><TranslationSelect localOnly id="gt" value={guide.translation} onChange={(t) => set({ ...guide, translation: t })} /></div>
-        <div><label className="label" htmlFor="gl">Lens</label><LensSelect id="gl" value={guide.lens} onChange={(l) => set({ ...guide, lens: l, subtitle: `${GUIDE_FORMATS.find((f) => f.id === guide.format)?.name} · ${lensName(l)}` })} /></div>
+        <div><label className="label" htmlFor="gl">Lens</label><LensSelect id="gl" reference={startRef || undefined} value={guide.lens} onChange={(l) => set({ ...guide, lens: l, subtitle: `${GUIDE_FORMATS.find((f) => f.id === guide.format)?.name} · ${lensName(l)}` })} /></div>
       </div>
       {wide && <TeachBar guide={guide} current={current} />}
       <div className="segmented" role="tablist">
@@ -554,7 +554,7 @@ function ResolvedGuideDocument({ data }: { data: ResolvedGuide }) {
       {data.sections.map((s) => (
         <section key={s.id} className="doc-section">
           <h2>{s.heading}</h2>
-          {s.origin !== "you" && <p className={`origin-line origin-${s.origin}`}>{ORIGIN_LABEL[s.origin]}</p>}
+          {shownOrigin(s) !== "you" && <p className={`origin-line origin-${shownOrigin(s)}`}>{ORIGIN_LABEL[shownOrigin(s)]}</p>}
           {s.body && <Paras text={s.body} />}
           {s.verses && (
             <blockquote className="scripture small">

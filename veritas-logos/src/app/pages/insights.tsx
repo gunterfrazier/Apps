@@ -67,7 +67,7 @@ function PassageInsights({ reference, translation }: { reference: string; transl
 
   return (
     <div className="insights">
-      <label className="field-inline" htmlFor="insight-lens">Theological lens <LensSelect id="insight-lens" value={lens} onChange={(l) => setPref("lens", l)} /></label>
+      <label className="field-inline" htmlFor="insight-lens">Theological lens <LensSelect id="insight-lens" reference={data.reference} value={lens} onChange={(l) => setPref("lens", l)} /></label>
       <PassageSearchBlock reference={data.reference} translation={translation} lens={lens} onAdd={(n) => addSectionsToGuide(n, data.reference, guides, activeGuideId, translation, lens)} />
       <a className="tool-row sym-link" href={`#${symbolsHash(data.reference)}`}><strong>Genre, symbols and echoes</strong><span>How {data.reference} is written, and which passages it echoes</span></a>
       <AiInsightBlock reference={data.reference} translation={translation} lens={lens} />

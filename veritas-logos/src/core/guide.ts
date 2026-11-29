@@ -4,7 +4,7 @@ import { getConcordance, getCrossRefs, getLexEntry, getLexIndex, getVerseWords, 
 import { BOOKS, bookName, formatSegment, parseReference, type RefSegment } from "./references";
 import { searchText } from "./bible";
 import { getInsights, type PassageInsights } from "./insights";
-import { excerptsForPassage, varied, writingsCredit } from "./writings";
+import { excerptsForPassage, varied, writerTradition, writingsCredit } from "./writings";
 
 export type GuideFormat = "inductive" | "exegetical" | "smallgroup" | "teaching";
 export const GUIDE_FORMATS: { id: GuideFormat; name: string; blurb: string }[] = [
@@ -15,13 +15,32 @@ export const GUIDE_FORMATS: { id: GuideFormat; name: string; blurb: string }[] =
 ];
 export const isGuideFormat = (v: unknown): v is GuideFormat => GUIDE_FORMATS.some((f) => f.id === v);
 
-/** Who wrote a section. Shown in the app and in exports so readers can weigh it. */
-export type Origin = "assembled" | "ai" | "you";
-export const ORIGIN_LABEL: Record<Origin, string> = {
-  assembled: "From cited sources",
+/** Where a section came from. Shown in the app and in exports so readers can weigh it.
+ *  quoted: text taken from a named source (Scripture, a lexicon, a confession, a writer).
+ *  prompt: a question or prompt Veritas Logos wrote from a fixed pattern.
+ *  found: a link the app worked out from data (cross-references, people, topics, shared words).
+ *  ai: drafted by an AI assistant. you: the teacher's own writing.
+ *  "assembled" is the single label older guides used; it's shown as one of the first three, by the kind of section. */
+export type Origin = "quoted" | "prompt" | "found" | "ai" | "you" | "assembled";
+export type ShownOrigin = Exclude<Origin, "assembled">;
+export const ORIGIN_LABEL: Record<ShownOrigin, string> = {
+  quoted: "Quoted from a source",
+  prompt: "Question we wrote",
+  found: "Connection we found",
   ai: "AI draft: check before relying on it",
   you: "Your writing",
 };
+/** What each label means, for the note a label opens. */
+export const ORIGIN_MEANS: Record<ShownOrigin, string> = {
+  quoted: "These words are taken as they stand from a named source: the Bible translation, Strong's dictionary, a historic confession or a writer's published work. The source is named here or with each item.",
+  prompt: "Veritas Logos wrote this from a fixed pattern it uses for any passage. It isn't quoted from anyone and makes no claim about the passage; it's a starting point for discussion.",
+  found: "The app worked out this link from data, such as cross-reference lists, the index of people in each verse, topical indexes or shared Hebrew and Greek words. Open each verse to judge the connection yourself.",
+  ai: "An AI model wrote this on request. It can be wrong, isn't stored as reference data, and stays labeled until you mark it checked.",
+  you: "What you wrote yourself.",
+};
+const ORIGIN_BY_KIND: Record<SectionKind, ShownOrigin> = { passage: "quoted", words: "quoted", views: "quoted", questions: "prompt", crossrefs: "found", people: "found", text: "found", structure: "found" };
+/** The label a section shows. */
+export const shownOrigin = (s: { origin: Origin; kind: SectionKind }): ShownOrigin => (s.origin === "assembled" ? ORIGIN_BY_KIND[s.kind] ?? "found" : s.origin);
 
 export type SectionKind = "text" | "passage" | "questions" | "words" | "crossrefs" | "people" | "views" | "structure";
 
@@ -239,7 +258,7 @@ export async function pickKeyWords(refs: string[], max = 5): Promise<KeyWord[]> 
 
 // ---------- Generator ----------
 
-const sec = (kind: SectionKind, heading: string, origin: Origin, extra: Partial<GuideSection> = {}): GuideSection => ({ id: newId(), kind, heading, origin, ...extra });
+const sec = (kind: SectionKind, heading: string, origin: Origin, extra: Partial<GuideSection> = {}): GuideSection => ({ id: newId(), kind, heading, origin: origin === "assembled" ? ORIGIN_BY_KIND[kind] : origin, ...extra });
 
 const ORD = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n.toLocaleString("en-US")} times`);
 
@@ -259,10 +278,30 @@ const LENS_NAMES: Record<LensId, string> = {
 };
 export const lensName = (l: LensId) => LENS_NAMES[l];
 
+// Which traditions have indexed sources for a passage: historic confessions that cite it, and writers in the
+// Writers collection grouped by tradition (writerTradition). Other lenses get questions only.
+const LENS_TRADITIONS: Partial<Record<LensId, string[]>> = {
+  reformed: ["Reformed"], covenant: ["Reformed"], baptist: ["Baptist"], lutheran: ["Lutheran"], anglican: ["Anglican"],
+  arminian: ["Methodist"], catholic: ["Latin West", "Medieval Catholic"], orthodox: ["Eastern", "Syriac"],
+};
+export interface LensSources { confessions: number; writers: number }
+export async function lensSources(reference: string): Promise<Partial<Record<LensId, LensSources>>> {
+  if (!parseReference(reference)) return {};
+  const [insights, excerpts] = await Promise.all([getInsights(reference), excerptsForPassage(reference).catch(() => [])]);
+  const out: Partial<Record<LensId, LensSources>> = {};
+  for (const [lens, traditions] of Object.entries(LENS_TRADITIONS) as [LensId, string[]][]) {
+    const confessions = new Set(insights.confessions.filter((c) => traditions.includes(c.tradition)).map((c) => `${c.doc} ${c.label}`)).size;
+    const writers = new Set(excerpts.filter((e) => traditions.includes(writerTradition(e.writer))).map((e) => e.writer.id)).size;
+    if (confessions || writers) out[lens] = { confessions, writers };
+  }
+  return out;
+}
+export const lensSourcesLine = (s: LensSources) => [s.confessions && `${s.confessions} confession ${s.confessions === 1 ? "citation" : "citations"}`, s.writers && `${s.writers} ${s.writers === 1 ? "writer" : "writers"}`].filter(Boolean).join(", ");
+
 /** Questions only. The app holds no written account of any tradition's position. */
 function viewPrompts(label: string, lens: LensId): GuideSection {
   const ids: LensId[] = lens === "all" ? LENS_IDS.filter((l) => l !== "all") : [lens];
-  return sec("views", `Reading ${label} across traditions`, "you", {
+  return sec("views", `Reading ${label} across traditions`, "prompt", {
     body: "Questions to take to each tradition's own teachers and writings, or to the AI assistant. Add what you find here.",
     items: ids.map((l) => ({ label: LENS_NAMES[l], text: `How do ${LENS_NAMES[l]} teachers read ${label}, and which doctrines do they connect it to?` })),
   });
@@ -427,7 +466,7 @@ export async function generateGuide(opts: GenerateOptions): Promise<Guide> {
       })
     : null;
   const xSec = (chosen || incX) && crossRefs.length
-    ? sec("crossrefs", "Related passages", chosen ? "you" : "assembled", {
+    ? sec("crossrefs", "Related passages", "found", {
         body: chosen ? "Chosen for this guide, in this order." : "From the Open Bible cross-reference data, strongest connections first.",
         items: crossRefs.map((ref) => ({ ref, text: "" })),
       })
@@ -446,7 +485,7 @@ export async function generateGuide(opts: GenerateOptions): Promise<Guide> {
   for (const ref of refs) insights.push(await getInsights(ref));
   const { linksSec, confessionSec, topicSec } = insightSections(insights);
   const askAi = sec("text", "Background to research", "you", { body: "Who wrote this, to whom, and in what situation? How would first hearers have understood it? Which idioms or customs might a modern reader miss? Use a commentary, or the Draft with AI button, and record what you find here." });
-  const qs = (heading: string, list: string[], extra: Partial<GuideSection> = {}) => sec("questions", heading, "assembled", { items: list.map((text) => ({ text })), ...extra });
+  const qs = (heading: string, list: string[], extra: Partial<GuideSection> = {}) => sec("questions", heading, "prompt", { items: list.map((text) => ({ text })), ...extra });
   const blank = (heading: string, body: string) => sec("text", heading, "you", { body });
 
   if (format === "inductive") {
@@ -519,7 +558,7 @@ export function sanitizeGuide(raw: unknown): Guide | null {
       id: str(o.id, 40) || newId(),
       kind: KINDS.includes(o.kind as SectionKind) ? (o.kind as SectionKind) : "text",
       heading: str(o.heading, 300) ?? "",
-      origin: o.origin === "assembled" || o.origin === "ai" ? o.origin : "you",
+      origin: o.origin === "assembled" ? ORIGIN_BY_KIND[(KINDS.includes(o.kind as SectionKind) ? o.kind : "text") as SectionKind] : (["quoted", "prompt", "found", "ai"] as unknown[]).includes(o.origin) ? (o.origin as Origin) : "you",
     };
     if (str(o.body, 50000) !== undefined) section.body = str(o.body, 50000);
     if (str(o.ref, 200)) section.ref = str(o.ref, 200);
@@ -579,7 +618,7 @@ export async function resolveGuide(guide: Guide): Promise<ResolvedGuide> {
 }
 
 const versesPlain = (verses: VerseLine[]) => verses.map((v) => `${v.verse} ${v.text || "(not in this translation)"}`).join(" ");
-const originNote = (o: Origin) => (o === "you" ? "" : ORIGIN_LABEL[o]);
+const originNote = (s: GuideSection) => { const o = shownOrigin(s); return o === "you" ? "" : ORIGIN_LABEL[o]; };
 
 export const DATA_CREDIT_TEXT = DATA_CREDIT;
 
@@ -588,7 +627,7 @@ export function guideToMarkdown(g: ResolvedGuide): string {
   if (g.subtitle) out.push(`*${g.subtitle}*`);
   for (const s of g.sections) {
     out.push(`\n## ${s.heading}`);
-    if (originNote(s.origin)) out.push(`*${originNote(s.origin)}*`);
+    if (originNote(s)) out.push(`*${originNote(s)}*`);
     if (s.body) out.push(s.body);
     if (s.verses) out.push(`> ${versesPlain(s.verses)}\n>\n> ${s.ref} (${g.translation})`);
     if (s.items) {
@@ -613,7 +652,7 @@ export function guideToText(g: ResolvedGuide): string {
   if (g.subtitle) out.push(g.subtitle);
   for (const s of g.sections) {
     out.push(`\n${s.heading.toUpperCase()}`);
-    if (originNote(s.origin)) out.push(`[${originNote(s.origin)}]`);
+    if (originNote(s)) out.push(`[${originNote(s)}]`);
     if (s.body) out.push(s.body);
     if (s.verses) out.push(`${versesPlain(s.verses)}\n(${s.ref}, ${g.translation})`);
     for (const [i, it] of (s.items ?? []).entries()) {
@@ -633,7 +672,7 @@ function guideBodyHtml(g: ResolvedGuide): string {
   if (g.subtitle) parts.push(`<p class="sub">${e(g.subtitle)}</p>`);
   for (const s of g.sections) {
     parts.push(`<section><h2>${e(s.heading)}</h2>`);
-    if (originNote(s.origin)) parts.push(`<p class="origin">${e(originNote(s.origin))}</p>`);
+    if (originNote(s)) parts.push(`<p class="origin">${e(originNote(s))}</p>`);
     if (s.body) parts.push(...s.body.split(/\n{2,}/).map((p) => `<p>${e(p).replace(/\n/g, "<br>")}</p>`));
     if (s.verses) parts.push(`<blockquote>${s.verses.map((v) => `<sup>${v.verse}</sup> ${e(v.text || "(not in this translation)")}`).join(" ")}<cite>${e(s.ref ?? "")} (${g.translation})</cite></blockquote>`);
     if (s.items?.length) {

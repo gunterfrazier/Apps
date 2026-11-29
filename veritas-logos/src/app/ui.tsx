@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { getPassage, GROUP_NAMES, OFFERED, translationInfo, type TranslationGroup, type TranslationId } from "../core/bible";
 import { LENS_IDS, type LensId } from "../core/content";
-import { lensName, ORIGIN_LABEL, type Origin } from "../core/guide";
+import { lensName, lensSources, lensSourcesLine, type LensSources, ORIGIN_LABEL, ORIGIN_MEANS, shownOrigin, type GuideSection, type Origin } from "../core/guide";
 import { findReferences } from "../core/references";
 import { hashForReference } from "./routes";
 import { navigate, openPeek, setPref, THEMES, useData, useUi } from "./store";
@@ -37,8 +37,34 @@ export function RefText({ text }: { text: string }) {
 
 export const Paras = ({ text }: { text: string }) => <>{text.split(/\n{2,}/).map((p, i) => <p key={i}><RefText text={p} /></p>)}</>;
 
-export const OriginTag = ({ origin }: { origin: Origin }) =>
-  origin === "you" ? null : <span className={`origin origin-${origin}`}>{ORIGIN_LABEL[origin]}</span>;
+/** What a section's label rests on: the sources or verses it names. */
+export function originBasis(s: GuideSection): string {
+  const o = shownOrigin(s);
+  if (o === "quoted") {
+    const names = [...new Set((s.items ?? []).map((it) => it.label).filter(Boolean))].slice(0, 4);
+    if (s.kind === "passage" && s.ref) return `${s.ref}, in the Bible translation chosen for this guide.`;
+    if (s.kind === "words") return "Strong's Hebrew and Greek dictionaries, with the occurrence counts in the guide's translation.";
+    return names.length ? `Named here: ${names.join("; ")}${(s.items?.length ?? 0) > names.length ? "; and others" : ""}.` : "";
+  }
+  if (o === "found") {
+    const refs = [...new Set((s.items ?? []).map((it) => it.ref).filter(Boolean))];
+    return s.kind === "crossrefs" && refs.length ? `${refs.length} ${refs.length === 1 ? "passage" : "passages"}, each linked so you can read it in context.` : "";
+  }
+  return "";
+}
+
+/** A section's source label. Tap it to read what the label means and what the section rests on. */
+export function OriginTag({ origin, section }: { origin: Origin; section?: GuideSection }) {
+  const o = section ? shownOrigin(section) : shownOrigin({ origin, kind: "text" });
+  if (o === "you") return null;
+  const basis = section ? originBasis(section) : "";
+  return (
+    <details className="origin-tag">
+      <summary className={`origin origin-${o}`}>{ORIGIN_LABEL[o]}</summary>
+      <div className="origin-note"><p>{ORIGIN_MEANS[o]}</p>{basis && <p><strong>Rests on:</strong> {basis}</p>}</div>
+    </details>
+  );
+}
 
 export function Tag({ children, tone }: { children: ReactNode; tone?: string }) {
   return <span className={`tag ${tone ? `tag-${tone}` : ""}`}>{children}</span>;
@@ -119,11 +145,26 @@ export function ThemeSelect({ id }: { id: string }) {
   );
 }
 
-export function LensSelect({ value, onChange, id = "lens" }: { value: LensId; onChange: (v: LensId) => void; id?: string }) {
+/** The lens picker. Given a passage, it marks the traditions that have indexed sources for it
+ *  (historic confessions citing it, or writers in the Writers collection); other lenses get questions only. */
+export function LensSelect({ value, onChange, id = "lens", reference }: { value: LensId; onChange: (v: LensId) => void; id?: string; reference?: string }) {
+  const { data: sources, loading } = useAsync(() => (reference ? lensSources(reference) : Promise.resolve({})), [reference ?? ""]);
+  const has: Partial<Record<LensId, LensSources>> = sources ?? {};
+  const marked = !!reference && !loading && sources !== undefined;
+  const chosen = value !== "all" ? has[value] : undefined;
   return (
-    <select id={id} aria-label="Theological lens" value={value} onChange={(e) => onChange(e.target.value as LensId)}>
-      {LENS_IDS.map((l) => <option key={l} value={l}>{lensName(l)}</option>)}
-    </select>
+    <>
+      <select id={id} aria-label="Theological lens" aria-describedby={marked ? `${id}-sources` : undefined} value={value} onChange={(e) => onChange(e.target.value as LensId)}>
+        {LENS_IDS.map((l) => <option key={l} value={l}>{lensName(l)}{marked && has[l] ? " ✓ has sources" : ""}</option>)}
+      </select>
+      {marked && (
+        <p className="fine lens-sources" id={`${id}-sources`}>
+          {value === "all"
+            ? Object.keys(has).length ? `✓ marks traditions with sources indexed for ${reference}.` : `No tradition has sources indexed for ${reference} yet; lenses add questions only.`
+            : chosen ? `${lensName(value)} for ${reference}: ${lensSourcesLine(chosen)}.` : `No ${lensName(value)} sources are indexed for ${reference}, so this lens adds questions only.`}
+        </p>
+      )}
+    </>
   );
 }
 
