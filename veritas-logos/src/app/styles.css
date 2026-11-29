@@ -1385,3 +1385,20 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .verse-study-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
 .verse-study-row .verse-words-action { padding-inline: 1.1rem; }
 .back-to-reading { display: inline-block; margin-bottom: .6rem; }
+
+/* ---------- Choose linking Scriptures (guides.tsx LinkPicker) ---------- */
+.link-picker section { margin-top: 1.4rem; }
+.links-chosen { padding-left: 1.4rem; display: grid; gap: .4rem; }
+.links-chosen li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+.links-chosen .ref { font-weight: 600; }
+.links-move { display: flex; gap: .3rem; }
+.links-add { display: flex; gap: .5rem; margin-top: .7rem; }
+.links-add .input { flex: 1; min-width: 0; }
+.links-list { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.link-row { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: start; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.link-row:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.link-row input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; }
+.link-text { display: block; margin-top: .25rem; color: var(--ink-2); font-family: var(--font-serif); }
+.links-go { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }
+.link-picker .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.link-picker h2.h3 { font-size: 1.15rem; margin: 0 0 .6rem; }

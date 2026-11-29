@@ -1,10 +1,11 @@
 import { flushSync } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getPassage, TRANSLATIONS, type TranslationId } from "../../core/bible";
+import { getPassage, refOf, TRANSLATIONS, type TranslationId } from "../../core/bible";
+import { parseReference, formatSegment } from "../../core/references";
 import { guideRequestPresets } from "../../core/ai";
 import type { LensId } from "../../core/content";
 import { ACCOUNTS_ON, IN_CLAUDE } from "../account";
-import { blankGuide, generateGuide, GUIDE_FORMATS, GuideInputError, guideToHtml, guideToMarkdown, guideToText, guideToWord, lensName, newId, ORIGIN_LABEL, resolveGuide, sanitizeGuide, type Guide, type GuideFormat, type GuideSection, type ResolvedGuide, type SectionItem } from "../../core/guide";
+import { blankGuide, generateGuide, suggestLinks, type LinkSuggestion, GUIDE_FORMATS, GuideInputError, guideToHtml, guideToMarkdown, guideToText, guideToWord, lensName, newId, ORIGIN_LABEL, resolveGuide, sanitizeGuide, type Guide, type GuideFormat, type GuideSection, type ResolvedGuide, type SectionItem } from "../../core/guide";
 import { peopleInPassage } from "../../core/people";
 import { aiDraft, detectAi, friendlyAiError, type AiMode } from "../ai-client";
 import { guideToDocx } from "../../core/docx";
@@ -96,13 +97,23 @@ export function NewGuidePage({ initial }: { initial?: string }) {
   const [error, setError] = useState("");
   const [wizard, setWizard] = useState<Guide | null>(null);
   const [step, setStep] = useState(0);
+  const [links, setLinks] = useState<{ label: string; suggestions: LinkSuggestion[] } | null>(null);
   useEffect(() => { if (initial) setInput(initial); }, [initial]);
 
-  const build = async () => {
+  // With related passages wanted, the teacher chooses them first (Choose linking Scriptures); skipping lets the app choose.
+  const next = async () => {
+    if (!inc.xrefs) return build();
+    setBusy(true);
+    setError("");
+    try { const s = await suggestLinks(input, translation); setLinks({ label: s.label, suggestions: s.suggestions }); scrollTo(0, 0); }
+    catch (e) { setError(e instanceof GuideInputError ? e.message : "Related passages couldn't be found. Check your connection and try again."); }
+    finally { setBusy(false); }
+  };
+  const build = async (chosen?: string[]) => {
     setBusy(true);
     setError("");
     try {
-      const guide = await generateGuide({ input, format, lens, translation, title, includeWords: inc.words, includeCrossRefs: inc.xrefs, includeViews: inc.views, peopleFor: peopleInPassage });
+      const guide = await generateGuide({ input, format, lens, translation, title, includeWords: inc.words, includeCrossRefs: inc.xrefs, includeViews: inc.views, peopleFor: peopleInPassage, links: chosen });
       if (mode === "auto") {
         saveGuide(guide);
         navigate(`guide-${guide.id}`);
@@ -122,6 +133,10 @@ export function NewGuidePage({ initial }: { initial?: string }) {
     navigate(`guide-${g.id}`);
   };
 
+  if (links && !(wizard && step > 0)) {
+    return <LinkPicker label={links.label} suggestions={links.suggestions} translation={translation} busy={busy} error={error}
+      onBack={() => setLinks(null)} onSkip={() => build()} onBuild={(chosen) => build(chosen)} building={mode === "auto" ? "Build guide" : "Continue"} />;
+  }
   if (wizard && step > 0) {
     return <Wizard guide={wizard} setGuide={setWizard} step={step} setStep={setStep} onFinish={() => { saveGuide(wizard); navigate(`guide-${wizard.id}`); }} />;
   }
@@ -133,7 +148,7 @@ export function NewGuidePage({ initial }: { initial?: string }) {
         <button type="button" role="tab" aria-selected={mode === "auto"} className={mode === "auto" ? "on" : ""} onClick={() => setMode("auto")}>Build it for me</button>
         <button type="button" role="tab" aria-selected={mode === "steps"} className={mode === "steps" ? "on" : ""} onClick={() => setMode("steps")}>Guide me in 6 steps</button>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); build(); }} className="form">
+      <form onSubmit={(e) => { e.preventDefault(); next(); }} className="form">
         <div>
           <label className="label" htmlFor="guide-input">Passage or topic</label>
           <input id="guide-input" className="input big" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Matthew 18:21-35, forgiveness, or Romans" required />
@@ -161,9 +176,94 @@ export function NewGuidePage({ initial }: { initial?: string }) {
           <label className="check"><input id="inc-views" type="checkbox" checked={inc.views} onChange={(e) => setInc({ ...inc, views: e.target.checked })} /> Questions on the theological lens</label>
         </fieldset>
         {error && <p className="note warn">{error}</p>}
-        <button type="submit" className="btn primary big" disabled={busy || !input.trim()}>{busy ? "Building…" : mode === "auto" ? "Build guide" : "Continue"}</button>
+        <button type="submit" className="btn primary big" disabled={busy || !input.trim()}>{busy ? (inc.xrefs ? "Finding related passages…" : "Building…") : inc.xrefs ? "Next: choose linking Scriptures" : mode === "auto" ? "Build guide" : "Continue"}</button>
         <button type="button" className="link-btn" onClick={blank}>Or start with a blank guide</button>
       </form>
+    </div>
+  );
+}
+
+// ---------- Choose linking Scriptures ----------
+// Before a guide is built, the teacher picks the passages that go with the main one: suggested ones show their text,
+// translation and why they're suggested; any can be ticked, put in order, or typed in. The chosen list, in that order,
+// is what the guide, its handout and its slides use as related passages. Skip lets the app choose as before.
+const savedRefs = (keys: string[]) => keys.slice(-6).reverse().flatMap((k) => {
+  const [b, c, v] = k.split(":"), [from, to] = (v ?? "").split("-").map(Number);
+  return b && c && from ? [refOf(Number(b), Number(c), from, to || undefined)] : [];
+});
+function LinkText({ refText, translation }: { refText: string; translation: TranslationId }) {
+  const { data } = useAsync(() => getPassage(translation, refText), [refText, translation]);
+  const words = data?.parts.flatMap((p) => p.verses.map((v) => v.text)).join(" ") ?? "";
+  return <span className="link-text">{words ? (words.length > 220 ? `${words.slice(0, 220).replace(/\s+\S*$/, "")}…` : words) : "…"}</span>;
+}
+function LinkPicker({ label, suggestions, translation, busy, error, onBack, onSkip, onBuild, building }: {
+  label: string; suggestions: LinkSuggestion[]; translation: TranslationId; busy: boolean; error: string;
+  onBack: () => void; onSkip: () => void; onBuild: (chosen: string[]) => void; building: string;
+}) {
+  const { bookmarks } = useData();
+  const saved = useMemo(() => savedRefs(bookmarks).filter((r) => !suggestions.some((s) => s.ref === r)), [bookmarks, suggestions]);
+  const [chosen, setChosen] = useState<string[]>(() => suggestions.filter((s) => s.reasons[0]?.startsWith("Cross-reference")).slice(0, 3).map((s) => s.ref));
+  const [typed, setTyped] = useState("");
+  const [bad, setBad] = useState("");
+  const toggle = (ref: string) => setChosen((c) => (c.includes(ref) ? c.filter((x) => x !== ref) : [...c, ref]));
+  const move = (i: number, by: number) => setChosen((c) => { const l = [...c], j = i + by; if (j < 0 || j >= l.length) return c; [l[i], l[j]] = [l[j], l[i]]; return l; });
+  const add = () => {
+    const segs = parseReference(typed.trim());
+    if (!segs) { setBad("That isn't a reference the app knows. Try something like Luke 15:3-7."); return; }
+    const ref = segs.map((s) => formatSegment(s)).join("; ");
+    setChosen((c) => (c.includes(ref) ? c : [...c, ref])); setTyped(""); setBad("");
+  };
+  const row = (ref: string, why: string[]) => (
+    <li key={ref}>
+      <label className="link-row">
+        <input type="checkbox" checked={chosen.includes(ref)} onChange={() => toggle(ref)} />
+        <span><strong>{ref}</strong> <span className="fine">{why.join(". ")}.</span><br /><LinkText refText={ref} translation={translation} /></span>
+      </label>
+    </li>
+  );
+  return (
+    <div className="page prose link-picker">
+      <button type="button" className="link-btn" onClick={onBack}>Back</button>
+      <h1 className="page-title">Choose linking Scriptures</h1>
+      <p className="muted">Passages to study alongside {label}, in the {translation} text. Tick the ones you want and put them in order; your guide, its handout and its slides will use exactly these.</p>
+      <section aria-labelledby="links-chosen">
+        <h2 id="links-chosen" className="h3">Your linking Scriptures ({chosen.length})</h2>
+        {chosen.length ? (
+          <ol className="links-chosen">
+            {chosen.map((ref, i) => (
+              <li key={ref}>
+                <span className="ref">{ref}</span>
+                <span className="links-move">
+                  <button type="button" className="btn small" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${ref} up`}>↑</button>
+                  <button type="button" className="btn small" onClick={() => move(i, 1)} disabled={i === chosen.length - 1} aria-label={`Move ${ref} down`}>↓</button>
+                  <button type="button" className="btn small" onClick={() => toggle(ref)} aria-label={`Remove ${ref}`}>Remove</button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="fine">None chosen yet. Tick some below or add your own.</p>}
+        <div className="links-add">
+          <label className="sr-only" htmlFor="link-add">Add a passage by reference</label>
+          <input id="link-add" className="input" value={typed} placeholder="Add a reference, such as Luke 15:3-7" onChange={(e) => { setTyped(e.target.value); setBad(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+          <button type="button" className="btn" onClick={add} disabled={!typed.trim()}>Add</button>
+        </div>
+        {bad && <p className="note warn">{bad}</p>}
+      </section>
+      <section aria-labelledby="links-suggested">
+        <h2 id="links-suggested" className="h3">Suggested</h2>
+        {suggestions.length ? <ul className="links-list">{suggestions.map((s) => row(s.ref, s.reasons))}</ul> : <p className="fine">No related passages were found for this one. Add your own above.</p>}
+      </section>
+      {saved.length > 0 && (
+        <section aria-labelledby="links-saved">
+          <h2 id="links-saved" className="h3">Verses you saved</h2>
+          <ul className="links-list">{saved.map((r) => row(r, ["You saved this"]))}</ul>
+        </section>
+      )}
+      {error && <p className="note warn">{error}</p>}
+      <div className="links-go">
+        <button type="button" className="btn primary big" disabled={busy || !chosen.length} onClick={() => onBuild(chosen)}>{busy ? "Building…" : `${building} with ${chosen.length} ${chosen.length === 1 ? "passage" : "passages"}`}</button>
+        <button type="button" className="btn" disabled={busy} onClick={onSkip}>Skip and let Veritas Logos choose</button>
+      </div>
     </div>
   );
 }
