@@ -46,6 +46,7 @@ const MESSAGES: Record<string, string> = {
 export function friendlyError(e: unknown): string {
   const err = e as Partial<AuthError> & { message?: string; hint?: string; code?: string };
   if (err?.hint === "veritas:too-many") return "Your account already holds 2,000 saved items. Delete some guides to save more.";
+  if (err?.hint === "veritas:too-many-shares") return "You already have 200 shared links. Stop sharing an old one first.";
   if (err?.hint === "veritas:too-big") return "Your account's saved data is over 25 MB. Delete some guides or notes to save more.";
   if (err?.code && MESSAGES[err.code]) return MESSAGES[err.code];
   const m = String(err?.message ?? "");
@@ -186,6 +187,23 @@ export function createAccount(config: AccountConfig): AccountApi {
     user: () => userOf(session),
     methods,
     collection,
+    shares: {
+      async create(code, title, guide, withNotes) {
+        if (!uid()) throw new Error("Sign in to make a short link.");
+        const { error } = await sb.from("shared_guides").insert({ code, title: title.slice(0, 300), guide, with_notes: withNotes });
+        if (error) fail(error);
+      },
+      async list() {
+        if (!uid()) return [];
+        const { data, error } = await sb.from("shared_guides").select("code,title,with_notes,created_at,guide->>id").order("created_at", { ascending: false });
+        if (error) fail(error);
+        return (data ?? []).map((r: any) => ({ code: r.code, title: r.title, guideId: r.id ?? "", withNotes: r.with_notes, createdAt: r.created_at }));
+      },
+      async remove(code) {
+        const { error } = await sb.from("shared_guides").delete().eq("code", code);
+        if (error) fail(error);
+      },
+    },
     family: {
       async list(owner) {
         const { data, error } = await familyTable(owner).select(FAMILY_COLUMNS).eq("owner_id", owner).order("created_at").order("id");

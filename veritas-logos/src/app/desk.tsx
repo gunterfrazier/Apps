@@ -59,7 +59,7 @@ const NAV: { title: string; items: Item[] }[] = [
     { hash: "ask", label: "Ask", icon: "ask", heads: ["ask", "ai"] },
   ] },
   { title: "Guides", items: [
-    { hash: "guides", label: "Study guides", icon: "guides", heads: ["guides", "guide", "shared"] },
+    { hash: "guides", label: "Study guides", icon: "guides", heads: ["guides", "guide", "shared", "s"] },
     { hash: "new", label: "New guide", icon: "plus", heads: ["new"] },
   ] },
   { title: "Library", items: [

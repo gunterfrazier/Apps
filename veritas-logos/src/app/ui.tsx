@@ -120,16 +120,22 @@ export function Sheet({ title, onClose, children, wide, manageFocus }: { title: 
 /** Picks a translation, grouped. `localOnly` leaves out the licensed ones, for features that work on the built-in
  * text (search, AI, guides). */
 export function TranslationSelect({ value, onChange, id = "translation", label = "Bible translation", allowNone, short, localOnly }: { value: TranslationId | ""; onChange: (v: any) => void; id?: string; label?: string; allowNone?: boolean; short?: boolean; localOnly?: boolean }) {
-  const groups = (Object.keys(GROUP_NAMES) as TranslationGroup[]).filter((g) => !(localOnly && g === "online"));
+  const groups = Object.keys(GROUP_NAMES) as TranslationGroup[];
   return (
-    <select id={id} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-      {allowNone && <option value="">None</option>}
-      {groups.map((g) => (
-        <optgroup key={g} label={GROUP_NAMES[g]}>
-          {OFFERED.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{short ? t.id : `${t.id} · ${t.name}`}</option>)}
-        </optgroup>
-      ))}
-    </select>
+    <>
+      <select id={id} aria-label={label} aria-describedby={localOnly ? `${id}-why` : undefined} value={value} onChange={(e) => onChange(e.target.value)}>
+        {allowNone && <option value="">None</option>}
+        {groups.map((g) => (
+          <optgroup key={g} label={localOnly && g === "online" ? `${GROUP_NAMES[g]} (read in the app only)` : GROUP_NAMES[g]}>
+            {OFFERED.filter((t) => t.group === g).map((t) => {
+              const off = localOnly && g === "online";
+              return <option key={t.id} value={t.id} disabled={off}>{short ? t.id : `${t.id} · ${t.name}`}{off ? " (read only)" : ""}</option>;
+            })}
+          </optgroup>
+        ))}
+      </select>
+      {localOnly && <p className="fine" id={`${id}-why`}>{OFFERED.filter((t) => t.group === "online").map((t) => t.id).join(", ")}: read in the app only. Their licenses don't allow copying them into guides, handouts or study tools. <a href="#library-about">Compare translations</a></p>}
+    </>
   );
 }
 

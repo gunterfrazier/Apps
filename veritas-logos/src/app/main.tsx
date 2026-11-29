@@ -7,7 +7,7 @@ import { hashForReference, parseReadParts, readHash } from "./routes";
 import { refOf } from "../core/bible";
 import { ReadPage } from "./pages/read";
 import { BookPage, BooksPage, ExplorePage, LettersPage, LexiconPage, TopicPage, TopicsPage, WordPage } from "./pages/explore";
-import { decodeTopic, GuidePage, GuidesPage, NewGuidePage, SharedGuidePage } from "./pages/guides";
+import { decodeTopic, GuidePage, GuidesPage, NewGuidePage, SharedGuidePage, ShortGuidePage } from "./pages/guides";
 import { PathsPage, PeopleDataPage, PeoplePage, PersonPage, TreePage } from "./pages/people";
 import { GlossaryPage, TermPage } from "./pages/glossary";
 import { ChurchHistoryPage, DatingPage, TimelinePage } from "./pages/timeline";
@@ -89,6 +89,7 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
     case "new": return { node: <NewGuidePage key={tail} initial={tail ? decodeTopic(tail) : undefined} />, tab: "library" };
     case "guide": return { node: <GuidePage key={tail} id={tail} />, tab: "library" };
     case "shared": return { node: <SharedGuidePage code={tail} />, tab: "library" };
+    case "s": return { node: <ShortGuidePage key={tail} code={tail} />, tab: "library" };
     case "people": return { node: tail === "data" ? <PeopleDataPage /> : <PeoplePage />, tab: "study" };
     case "person": return { node: <PersonPage key={tail} id={tail} />, tab: "study" };
     case "tree": return { node: <TreePage id={tail || undefined} />, tab: "study" };

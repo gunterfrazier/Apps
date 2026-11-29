@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { GROUP_NAMES, OFFERED, TRANSLATIONS, localTranslation, type TranslationGroup } from "../../core/bible";
+import { GROUP_NAMES, GUIDE_USE_NOTE, OFFERED, TRANSLATIONS, localTranslation, usableInGuides, type TranslationGroup } from "../../core/bible";
 import { CONNECTOR } from "../online-bible";
 import { getFigure } from "../../core/figure-graph";
 import { ensureFigures } from "../../core/people";
@@ -194,6 +194,7 @@ function About() {
         <dt>Your writing</dt><dd>What you add yourself.</dd>
         <dd className="fine">Tap any label in a guide to see what it means and what that section rests on.</dd>
       </dl>
+      <TranslationChart />
       <h3>Sources and licenses</h3>
       <ul className="fine-list">
         <li><strong>Bible text:</strong> BSB (CC0), NHEB, KJV (Crown rights apply in the UK), ASV and YLT (public domain), and the LEB (© 2012 Logos Bible Software, free to share with its notice) with 17 more public-domain Bibles, via scrollmapper/bible_databases. The {ONLINE_OFFERED} aren't stored: the reader shows them a chapter at a time through the owner's connector, with each publisher's notice, under their free non-commercial terms.{WAITING_NOTE} “About the translations” below lists every notice.</li>
@@ -232,6 +233,31 @@ function About() {
           <p className="fine">Link to any screen by copying its address. Developers can use the REST API described at <code>/v1/openapi.json</code> on the API server.</p>
         </>
       )}
+    </>
+  );
+}
+
+/** One chart of every translation: what it covers, whether it works offline, and whether guides can use it. */
+function TranslationChart() {
+  return (
+    <>
+      <h3 id="translations">Translations at a glance</h3>
+      <p className="fine">{GUIDE_USE_NOTE}</p>
+      <div className="table-scroll">
+        <table className="translation-chart">
+          <thead><tr><th scope="col">Translation</th><th scope="col">Covers</th><th scope="col">Offline</th><th scope="col">Guides and exports</th></tr></thead>
+          <tbody>
+            {OFFERED.map((t) => (
+              <tr key={t.id}>
+                <th scope="row"><strong>{t.id}</strong> {t.name} <span className="fine">({t.year})</span></th>
+                <td>{t.covers ? t.covers[0].toUpperCase() + t.covers.slice(1) : "Whole Bible"}</td>
+                <td>{usableInGuides(t.id) ? "Yes" : "No, read online"}</td>
+                <td>{usableInGuides(t.id) ? "Yes" : "No, license"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
