@@ -18,7 +18,7 @@ import { CommandPalette, HistoryHub, StudyHome, rememberPlace } from "./pages/hu
 import { PassageWritersPage, WriterExcerptPage, WriterPage, WritersPage } from "./pages/writers";
 import { parseTimelineRoute } from "../core/timeline";
 import { TyndaleDictionaryPage } from "./pages/tyndale-dictionary";
-import { PlacesPage } from "./pages/study-resources";
+import { PlacesPage, PlacePage } from "./pages/study-resources";
 import { PicturePage } from "./pages/picture";
 import { LibraryPage } from "./pages/library";
 import { AccountPage } from "./pages/account";
@@ -111,6 +111,7 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
     }
     case "ai": return { node: <AiWorkPage />, tab: "study" };
     case "picture": return { node: <PicturePage key={tail} tail={tail} />, tab: "read" };
+    case "place": return { node: <PlacePage key={tail} id={tail} />, tab: "study" };
     case "places": {
       const selection = parseReadParts(tail);
       const r = selection ?? getData().lastRead;

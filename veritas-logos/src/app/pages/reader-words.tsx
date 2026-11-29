@@ -5,11 +5,15 @@ import { readingWords, readingWordTag, yltWordTag, type ReadingWord } from "../.
 import { taggedVerse } from "../../core/scholar";
 import { readHash } from "../routes";
 import { ErrorNote, LexText, Loading, useAsync } from "../ui";
+import { matchName, nameHint, type NameRef, type VerseNames } from "../../core/names";
+import { NameOverview } from "./name-overview";
 
-export function ReaderWords({ text, words, differences, onWord }: {
+export function ReaderWords({ text, words, differences, onWord, names }: {
   text: string;
   words: ReadingWord[];
   differences?: Set<number>;
+  /** The people and places this verse names, so their words get a mark of their own. */
+  names?: VerseNames;
   onWord?: (index: number, trigger: HTMLButtonElement) => void;
 }) {
   if (!onWord && !differences?.size) return text;
@@ -21,7 +25,7 @@ export function ReaderWords({ text, words, differences, onWord }: {
           <Fragment key={word.start}>
             {text.slice(words[index - 1]?.end ?? 0, word.start)}
             {onWord
-              ? <button type="button" className="reader-word" aria-haspopup="dialog" onClick={(e) => onWord(index, e.currentTarget)}>{content}</button>
+              ? <button type="button" className={`reader-word${names && matchName(word.text, names).length ? " is-name" : ""}`} aria-haspopup="dialog" onClick={(e) => onWord(index, e.currentTarget)}>{content}</button>
               : content}
           </Fragment>
         );
@@ -80,12 +84,15 @@ function Lemma({ id, book, chapter, verse }: { id: string; book: number; chapter
   );
 }
 
-export function ReaderLexicon({ book, chapter, selection, onClose, onStudy }: {
+export function ReaderLexicon({ book, chapter, selection, onClose, onStudy, names, onOpenName }: {
   book: number;
   chapter: number;
   selection: WordSelection;
   onClose: (restoreFocus?: boolean) => void;
   onStudy: () => void;
+  names?: VerseNames;
+  /** On a computer: open the person or place beside the text instead of in this card. */
+  onOpenName?: (name: NameRef) => void;
 }) {
   const { verse, words, index, translation, trigger } = selection;
   const panel = useRef<HTMLElement>(null);
@@ -147,6 +154,10 @@ export function ReaderLexicon({ book, chapter, selection, onClose, onStudy }: {
   }, [trigger]);
 
   const id = picked || data?.id;
+  const matches = matchName(words[index].text, names);
+  // A word that is also a name offers a small choice first: the Hebrew or Greek word, or the person or place.
+  const [choice, setChoice] = useState<"" | "word" | NameRef>(matches.length ? "" : "word");
+  const pickName = (m: NameRef) => { if (onOpenName) { onOpenName(m); close.current(false); } else setChoice(m); };
   return (
     <section className="reader-lexicon" ref={panel} role="dialog" aria-labelledby="reader-lexicon-title" tabIndex={-1}
       onBlur={(e) => {
@@ -161,6 +172,26 @@ export function ReaderLexicon({ book, chapter, selection, onClose, onStudy }: {
         <div><h3 id="reader-lexicon-title">{words[index].text}</h3><p className="fine">{refOf(book, chapter, verse)} · {translation}</p></div>
         <button className="icon-btn" type="button" aria-label="Close word lookup" onClick={() => close.current()}>×</button>
       </div>
+      {matches.length > 0 && choice === "" && (
+        <div className="name-choice" role="group" aria-label="Open">
+          <p className="fine">{words[index].text} is a name here. Open:</p>
+          {matches.map((m) => (
+            <button type="button" key={`${m.kind}-${m.id}`} className="name-option" onClick={() => pickName(m)}>
+              <strong>{m.name}</strong><span className="fine">{nameHint(m, names)}</span>
+            </button>
+          ))}
+          <button type="button" className="name-option" onClick={() => setChoice("word")}><strong>Word study</strong><span className="fine">The {book <= 39 ? "Hebrew" : "Greek"} word and its meaning</span></button>
+        </div>
+      )}
+      {typeof choice === "object" && (
+        <>
+          {matches.length > 0 && <button type="button" className="link-btn fine" onClick={() => setChoice("")}>‹ Other choices</button>}
+          <h4 className="name-title">{choice.name}</h4>
+          <NameOverview name={choice} onOpen={() => close.current(false)} />
+        </>
+      )}
+      {choice === "word" && <>
+      {matches.length > 0 && <button type="button" className="link-btn fine" onClick={() => setChoice("")}>‹ Other choices</button>}
       {loading && <Loading label="Looking up word" />}
       <ErrorNote error={error} />
       {id && <Lemma key={id} id={id} book={book} chapter={chapter} verse={verse} />}
@@ -177,6 +208,7 @@ export function ReaderLexicon({ book, chapter, selection, onClose, onStudy }: {
           })}
         </div>
       )}
+      </>}
       <button type="button" className="link-btn" onClick={onStudy}>Study this verse</button>
     </section>
   );
