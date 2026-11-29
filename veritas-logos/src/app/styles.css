@@ -1410,3 +1410,15 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .links-go { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }
 .link-picker .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .link-picker h2.h3 { font-size: 1.15rem; margin: 0 0 .6rem; }
+
+.short-links { margin: .4rem 0 1rem; }
+.short-list { list-style: none; padding: 0; margin: .6rem 0 0; }
+.short-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+.short-list code { word-break: break-all; font-size: .82rem; }
+.report-box { margin: 2rem 0 1rem; }
+
+.table-scroll { overflow-x: auto; }
+.translation-chart { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.translation-chart th, .translation-chart td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.translation-chart thead th { font-size: .78rem; color: var(--ink-2); }
+.translation-chart tbody th { font-weight: 400; }

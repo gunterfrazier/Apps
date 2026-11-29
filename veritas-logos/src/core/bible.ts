@@ -68,6 +68,10 @@ export const TRANSLATIONS: readonly TranslationInfo[] = [
 export const DEFAULT_TRANSLATION: TranslationId = "BSB";
 export const isTranslationId = (v: unknown): v is TranslationId => TRANSLATIONS.some((t) => t.id === v);
 /** The translations readers can choose: all but those still waiting (the ESV, until Crossway approves its key). */
+/** Why a translation can or can't go into guides, handouts and exports. Licensed text is read online only, a chapter
+ *  at a time, under its publisher's terms for display; those terms don't cover copying it into documents people keep. */
+export const GUIDE_USE_NOTE = "Licensed for reading in the app only. Its publisher's terms don't cover copying it into guides, handouts or exports, so guides use a free translation instead.";
+export const usableInGuides = (id: TranslationId) => !isOnline(id);
 export const OFFERED: readonly TranslationInfo[] = TRANSLATIONS.filter((t) => !t.waiting);
 export const isOffered = (v: unknown): v is TranslationId => OFFERED.some((t) => t.id === v);
 export const translationInfo = (id: TranslationId) => TRANSLATIONS.find((t) => t.id === id) ?? TRANSLATIONS[0];

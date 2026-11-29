@@ -4,7 +4,8 @@ import { getPassage, refOf, TRANSLATIONS, type TranslationId } from "../../core/
 import { parseReference, formatSegment } from "../../core/references";
 import { guideRequestPresets } from "../../core/ai";
 import type { LensId } from "../../core/content";
-import { ACCOUNTS_ON, IN_CLAUDE } from "../account";
+import { ACCOUNTS_ON, IN_CLAUDE, account, useAccount } from "../account";
+import { createShortLink, isLeaderNote, openShortLink, reportShortLink, SHORT_LINKS_ON, shortLinkUrl, withoutLeaderNotes } from "../short-links";
 import { blankGuide, generateGuide, suggestLinks, type LinkSuggestion, GUIDE_FORMATS, GuideInputError, guideToHtml, guideToMarkdown, guideToText, guideToWord, lensName, newId, ORIGIN_LABEL, shownOrigin, resolveGuide, sanitizeGuide, type Guide, type GuideFormat, type GuideSection, type ResolvedGuide, type SectionItem } from "../../core/guide";
 import { peopleInPassage } from "../../core/people";
 import { aiDraft, detectAi, friendlyAiError, type AiMode } from "../ai-client";
@@ -585,10 +586,13 @@ function ResolvedGuideDocument({ data }: { data: ResolvedGuide }) {
 const GuideReader = ({ guide }: { guide: Guide }) => <GuideDocument guide={guide} />;
 
 function GuideShare({ guide }: { guide: Guide }) {
+  const hasNotes = guide.sections.some((s) => isLeaderNote(s.heading));
+  const [withNotes, setWithNotes] = useState(true);
+  const shared = useMemo(() => (withNotes ? guide : withoutLeaderNotes(guide)), [guide, withNotes]);
   const [link, setLink] = useState("");
   const [printGuide, setPrintGuide] = useState<ResolvedGuide | null>(null);
   const slug = useMemo(() => guide.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "study-guide", [guide.title]);
-  useEffect(() => { let live = true; encodeForLink(guide).then((code) => live && setLink(`${appBase()}#shared-${code}`)).catch(() => live && setLink("")); return () => { live = false; }; }, [guide]);
+  useEffect(() => { let live = true; encodeForLink(shared).then((code) => live && setLink(`${appBase()}#shared-${code}`)).catch(() => live && setLink("")); return () => { live = false; }; }, [shared]);
   const embed = useMemo(() => (link ? `<iframe src="${appBase()}embed.html#${link.split("#")[1].replace("shared-", "guide-")}" title="${guide.title.replace(/"/g, "&quot;")}" style="width:100%;height:600px;border:0" loading="lazy"></iframe>` : ""), [link, guide.title]);
   const doExport = async (kind: "md" | "html" | "txt" | "doc" | "json" | "copy" | "pdf") => {
     const r = await resolveGuide(guide).catch(() => null);
@@ -620,7 +624,10 @@ function GuideShare({ guide }: { guide: Guide }) {
       </div>
       {IS_ARTIFACT && <p className="fine">Printing works once the app is on your own website.</p>}
       <h3>Share a link</h3>
-      <p>The whole guide travels inside the link, so anyone who opens it gets a copy they can read and save.</p>
+      {hasNotes && <label className="check"><input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} /> Include leader notes</label>}
+      {SHORT_LINKS_ON && <ShortLinks guide={guide} withNotes={withNotes} />}
+      <h4>{SHORT_LINKS_ON ? "Or a link that holds the whole guide" : "Link"}</h4>
+      <p>The whole guide travels inside the link, so it works without the Veritas Logos server, but it's long.</p>
       {link ? <><textarea id="share-link" aria-label="Share link" className="input mono" rows={3} readOnly value={link} onFocus={(e) => e.currentTarget.select()} /><button type="button" className="btn small" onClick={() => copyText(link, "Link copied")}>Copy link</button>{link.length > 8000 && <p className="fine">This link is long, and some apps may cut it off. For a long guide, share the guide file instead.</p>}</> : <Loading />}
       <h3>Embed on another site</h3>
       {IS_ARTIFACT ? <p className="fine">Embedding works once the app is on your own website. Other websites can't frame this preview.</p> : (
@@ -630,6 +637,78 @@ function GuideShare({ guide }: { guide: Guide }) {
           <button type="button" className="btn small" onClick={() => copyText(embed, "Embed code copied")}>Copy embed code</button>
         </>
       )}
+    </div>
+  );
+}
+
+/** Short links for one guide: make one, copy it, or stop sharing. Needs an account so the owner can take it down. */
+function ShortLinks({ guide, withNotes }: { guide: Guide; withNotes: boolean }) {
+  const acct = useAccount();
+  const [mine, setMine] = useState<{ code: string; withNotes: boolean; createdAt: string }[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const signedIn = acct.status === "signed-in";
+  const refresh = () => account().shares.list().then((rows) => setMine(rows.filter((r) => r.guideId === guide.id))).catch(() => setMine([]));
+  useEffect(() => { if (signedIn) refresh(); }, [signedIn, guide.id]);
+  if (acct.status === "loading") return <Loading label="Checking sign-in" />;
+  if (!signedIn) return <p className="note">Sign in to make a short link you can take down later. <a href="#account">Sign in</a></p>;
+  const make = async () => {
+    setBusy(true);
+    try { const code = await createShortLink(guide, withNotes); await copyText(shortLinkUrl(code), "Short link made and copied"); await refresh(); }
+    catch (e) { toast((e as Error).message || "Couldn't make the link."); }
+    finally { setBusy(false); }
+  };
+  const stop = async (code: string) => {
+    if (!confirm("Stop sharing? Anyone with this link won't be able to open it again.")) return;
+    try { await account().shares.remove(code); toast("Link taken down"); await refresh(); } catch (e) { toast((e as Error).message || "Couldn't take the link down."); }
+  };
+  return (
+    <div className="short-links">
+      <p>A short link opens a read-only copy of the guide as it is now. Anyone with the link can open it. Later edits aren't included; make a new link to share them.</p>
+      <button type="button" className="btn small primary" disabled={busy} onClick={make}>{busy ? "Making link…" : `Make a short link${withNotes ? "" : " without leader notes"}`}</button>
+      {mine && mine.length > 0 && (
+        <ul className="short-list">
+          {mine.map((m) => (
+            <li key={m.code}>
+              <code>{shortLinkUrl(m.code)}</code>
+              <span className="fine"> {new Date(m.createdAt).toLocaleDateString()}{m.withNotes ? "" : ", without leader notes"}</span>
+              <span className="action-row"><button type="button" className="btn small" onClick={() => copyText(shortLinkUrl(m.code), "Link copied")}>Copy</button><button type="button" className="btn small" onClick={() => stop(m.code)}>Stop sharing</button></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** A guide opened from a short link: read-only, with a way to save a copy or report it. */
+export function ShortGuidePage({ code }: { code: string }) {
+  const { data, loading, error } = useAsync(async () => { const r = await openShortLink(code); return r ? { ...r, guide: sanitizeGuide(r.guide) } : null; }, [code]);
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reported, setReported] = useState(false);
+  if (loading) return <div className="page"><Loading label="Opening shared guide" /></div>;
+  if (error) return <div className="page"><ErrorNote error={error} /></div>;
+  if (!data?.guide) return <div className="page"><p className="note warn">This shared guide isn't available. Its author may have stopped sharing it, or it was reported and is being reviewed.</p></div>;
+  const guide = data.guide;
+  const send = async () => {
+    try { await reportShortLink(code, reason); setReported(true); } catch (e) { toast((e as Error).message); }
+  };
+  return (
+    <div className="page guide">
+      <div className="note">
+        <p>Someone shared this study guide with you. It was written by its author; Veritas Logos didn't write or review it. The labels on each section show where its parts came from.</p>
+        <button type="button" className="btn small primary" onClick={() => { const copy = { ...guide, id: newId("g") }; saveGuide(copy); navigate(`guide-${copy.id}`); }}>Save a copy to edit</button>
+      </div>
+      <GuideDocument guide={guide} />
+      <div className="report-box">
+        {reported ? <p className="note">Thanks. The link is hidden while it's reviewed.</p> : reporting ? (
+          <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <label className="label" htmlFor="report-reason">What's wrong with this guide?</label>
+            <textarea id="report-reason" className="input" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <div className="action-row"><button type="submit" className="btn small primary">Report and hide this link</button><button type="button" className="btn small" onClick={() => setReporting(false)}>Cancel</button></div>
+          </form>
+        ) : <button type="button" className="link-btn fine" onClick={() => setReporting(true)}>Report this guide</button>}
+      </div>
     </div>
   );
 }

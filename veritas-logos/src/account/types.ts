@@ -14,6 +14,8 @@ export interface AccountConfig { url: string; key: string; redirectTo: string }
 export interface AccountUser { id: string; email: string; providers: string[]; createdAt?: string }
 /** Which ways of signing in the site has switched on, read from the account service's public settings. */
 export interface SignInMethods { google: boolean; email: boolean; signup: boolean; confirmEmail: boolean; passkeys: boolean }
+/** A guide shared by short link. */
+export interface SharedGuideRow { code: string; title: string; guideId: string; withNotes: boolean; createdAt: string }
 export interface AccountPasskey { id: string; friendly_name?: string; created_at: string }
 
 export interface AccountApi {
@@ -28,6 +30,12 @@ export interface AccountApi {
     get(owner: string, id: string): Promise<FamilyProfile | null>;
     save(owner: string, settings: FamilySettings, id?: string): Promise<FamilyProfile>;
     remove(owner: string, id: string): Promise<void>;
+  };
+  /** Short share links: copies of guides kept on the server under a short code, readable by anyone with it. */
+  shares: {
+    create(code: string, title: string, guide: unknown, withNotes: boolean): Promise<void>;
+    list(): Promise<SharedGuideRow[]>;
+    remove(code: string): Promise<void>;
   };
   sendCode(email: string, create?: boolean): Promise<void>;
   verifyCode(email: string, code: string, purpose?: "signin" | "signup" | "reset"): Promise<AccountUser | null>;
