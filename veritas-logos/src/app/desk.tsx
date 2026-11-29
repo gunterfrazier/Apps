@@ -1,0 +1,237 @@
+// ---------- On a computer: the sidebar, and the reader's desk tools ----------
+// From 1,100 px wide, the four tabs along the bottom become a sidebar with every part of the app by name, grouped
+// the way people study (Read, Study, Guides, Library), with recent places under them. It folds down to icons.
+// The reader uses the width for columns beside the text (a second and third translation, and the Hebrew or Greek of
+// each verse), a study panel you can widen by dragging its edge, keyboard shortcuts, and a right-click menu on verses.
+// Phones are unchanged.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { getVerseIn, refOf, type TranslationId } from "../core/bible";
+import { getVerseWords, normalizeStrongs, type WordTuple } from "../core/lexicon";
+import { copyText } from "./files";
+import { HIGHLIGHT_COLORS, update, useData, type HighlightColor } from "./store";
+import { readHash } from "./routes";
+import { pushHighlights } from "./youversion";
+import { Sheet, useAsync } from "./ui";
+
+/* ---------- Things kept on this computer only ---------- */
+const local = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+
+/* ---------- The sidebar ---------- */
+const I: Record<string, ReactNode> = {
+  read: <path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5V5.5ZM12 6v13.5" />,
+  study: <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" />,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  word: <path d="M4 19 9 5l5 14M6 14h6M15 9h5M17.5 9v10" />,
+  people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.7-3.4 3-5.2 6-5.2s5.3 1.8 6 5.2M16 4.8a3 3 0 0 1 0 6M18 14.6c1.6.6 2.6 2.4 3 5.4" /></>,
+  timeline: <path d="M3 12h18M7 8v8M12 6v12M17 9v6" />,
+  church: <path d="M12 2v4M10 4h4M5 21V11l7-5 7 5v10M9 21v-5a3 3 0 0 1 6 0v5" />,
+  creed: <path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6" />,
+  writer: <path d="M4 20c4-1 9-6 14-14l2 2C14 14 9 18 4 20Zm0 0 3-5" />,
+  term: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11" />,
+  ask: <path d="M4 5h16v11H9l-5 4V5Zm5 5h.01M12 10h.01M15 10h.01" />,
+  guides: <path d="M6 3h9l4 4v14H6zM9 9h7M9 13h7M9 17h4" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  library: <path d="M4 4h4v16H4zM9 4h4v16H9zM15 5l3-1 4 15-4 1z" />,
+  note: <path d="M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5" />,
+  memory: <path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z" />,
+  progress: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  sources: <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />,
+  family: <><circle cx="8" cy="7" r="2.6" /><circle cx="16.5" cy="9" r="2" /><path d="M3.5 20c.5-4 2.3-6 4.5-6s4 2 4.5 6M13 20c.4-3 1.8-4.6 3.5-4.6S19.6 17 20 20" /></>,
+  recent: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+};
+type Item = { hash: string; label: string; icon: keyof typeof I; heads: string[] };
+const NAV: { title: string; items: Item[] }[] = [
+  { title: "Read", items: [{ hash: "read", label: "Reader", icon: "read", heads: ["", "read"] }] },
+  { title: "Study", items: [
+    { hash: "study", label: "Study this passage", icon: "study", heads: ["study", "compare", "synopsis", "textual", "dc", "originals", "af", "josephus", "symbols", "places"] },
+    { hash: "explore", label: "Search", icon: "search", heads: ["explore", "search", "books", "book", "topics", "topic", "letters"] },
+    { hash: "lexicon", label: "Hebrew and Greek", icon: "word", heads: ["lexicon", "word", "morph"] },
+    { hash: "people", label: "People", icon: "people", heads: ["people", "person", "tree", "paths"] },
+    { hash: "timeline", label: "Bible timeline", icon: "timeline", heads: ["timeline", "dating"] },
+    { hash: "church", label: "Church history", icon: "church", heads: ["church", "event", "history"] },
+    { hash: "creeds", label: "Creeds", icon: "creed", heads: ["creeds", "creed"] },
+    { hash: "writers", label: "Writers", icon: "writer", heads: ["writers", "writer", "excerpt", "on"] },
+    { hash: "glossary", label: "Theological terms", icon: "term", heads: ["glossary", "term", "dictionary"] },
+    { hash: "ask", label: "Ask", icon: "ask", heads: ["ask", "ai"] },
+  ] },
+  { title: "Guides", items: [
+    { hash: "guides", label: "Study guides", icon: "guides", heads: ["guides", "guide", "shared"] },
+    { hash: "new", label: "New guide", icon: "plus", heads: ["new"] },
+  ] },
+  { title: "Library", items: [
+    { hash: "notebook", label: "Notebook", icon: "note", heads: ["notebook", "note"] },
+    { hash: "memorize", label: "Memory verses", icon: "memory", heads: ["memorize"] },
+    { hash: "reading", label: "Reading progress", icon: "progress", heads: ["reading"] },
+    { hash: "sources", label: "My sources", icon: "sources", heads: ["sources"] },
+    { hash: "library", label: "Everything else", icon: "library", heads: ["library", "account"] },
+  ] },
+  { title: "Family", items: [{ hash: "family", label: "Family library", icon: "family", heads: ["family"] }] },
+];
+const svg = (d: ReactNode) => <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+
+export function useMini() {
+  const [mini, setMini] = useState(() => local.get("vl.nav.mini") === "1");
+  useEffect(() => { document.documentElement.classList.toggle("nav-mini", mini); local.set("vl.nav.mini", mini ? "1" : "0"); }, [mini]);
+  return [mini, setMini] as const;
+}
+
+export function DeskNav({ route }: { route: string }) {
+  const { recent } = useData();
+  const [mini, setMini] = useMini();
+  const head = route.split("-")[0];
+  const recents = recent.filter((r) => r.hash !== route && r.label.trim()).slice(0, 5);
+  return (
+    <nav className="desk-nav" aria-label="Main">
+      <div className="desk-nav-scroll">
+        {NAV.map((group) => (
+          <div className="desk-nav-group" key={group.title}>
+            <p className="desk-nav-title">{group.title}</p>
+            {group.items.map((it) => {
+              const on = it.heads.includes(head);
+              return <a key={it.hash} href={`#${it.hash}`} className={on ? "on" : ""} aria-current={on ? "page" : undefined} title={mini ? it.label : undefined}>{svg(I[it.icon])}<span>{it.label}</span></a>;
+            })}
+          </div>
+        ))}
+        {recents.length > 0 && (
+          <div className="desk-nav-group desk-nav-recent">
+            <p className="desk-nav-title">Recent</p>
+            {recents.map((r) => <a key={r.hash} href={`#${r.hash}`} title={r.label}>{svg(I.recent)}<span>{r.label}</span></a>)}
+          </div>
+        )}
+      </div>
+      <button type="button" className="desk-nav-fold" onClick={() => setMini(!mini)} aria-pressed={mini} aria-label={mini ? "Show the sidebar's names" : "Fold the sidebar to icons"} title={mini ? "Show names" : "Icons only"}>
+        {svg(<path d={mini ? "m10 7 5 5-5 5" : "m14 7-5 5 5 5"} />)}<span>Icons only</span>
+      </button>
+    </nav>
+  );
+}
+
+/* ---------- The study panel's width ---------- */
+const DOCK_MIN = 340, DOCK_MAX = 820;
+const setDock = (w: number) => document.documentElement.style.setProperty("--dock-w", `${Math.round(w)}px`);
+{ const saved = Number(local.get("vl.dock.w")); if (saved >= DOCK_MIN && saved <= DOCK_MAX) setDock(saved); }
+
+/** The study panel's left edge: drag it to widen or narrow the panel, or use the arrow keys on it. Double-click resets. */
+export function DockHandle() {
+  const start = useRef<{ x: number; w: number } | null>(null);
+  const width = () => (document.querySelector(".study-dock") as HTMLElement | null)?.offsetWidth ?? 480;
+  const clamp = (w: number) => Math.max(DOCK_MIN, Math.min(DOCK_MAX, w, innerWidth - 520));
+  const save = (w: number) => { setDock(w); local.set("vl.dock.w", String(Math.round(w))); };
+  return (
+    <div className="dock-resize" role="separator" aria-orientation="vertical" aria-label="Study panel width" tabIndex={0} title="Drag to resize. Double-click to reset."
+      aria-valuemin={DOCK_MIN} aria-valuemax={DOCK_MAX}
+      onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); start.current = { x: e.clientX, w: width() }; document.documentElement.classList.add("dock-dragging"); }}
+      onPointerMove={(e) => { if (start.current) setDock(clamp(start.current.w + (start.current.x - e.clientX))); }}
+      onPointerUp={() => { if (start.current) save(width()); start.current = null; document.documentElement.classList.remove("dock-dragging"); }}
+      onDoubleClick={() => { document.documentElement.style.removeProperty("--dock-w"); local.set("vl.dock.w", ""); }}
+      onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? 32 : e.key === "ArrowRight" ? -32 : 0; if (d) { e.preventDefault(); save(clamp(width() + d)); } }} />
+  );
+}
+
+/* ---------- The Hebrew or Greek beside each verse ---------- */
+export function useChapterWords(book: number, chapter: number, count: number, on: boolean) {
+  const { data } = useAsync(async () => {
+    if (!on || !count) return null;
+    const verses = await Promise.all(Array.from({ length: count }, (_, i) => getVerseWords(book, chapter, i + 1)));
+    return { key: `${book}:${chapter}`, verses };
+  }, [book, chapter, count, on]);
+  return data?.key === `${book}:${chapter}` ? data.verses : null;
+}
+export function OriginalCell({ words, hebrew }: { words: WordTuple[] | undefined; hebrew: boolean }) {
+  if (!words) return <div className="orig-cell" aria-hidden="true" />;
+  if (!words.length) return <div className="orig-cell"><span className="fine">No original-language words here.</span></div>;
+  return (
+    <div className={`orig-cell ${hebrew ? "rtl" : ""}`} dir={hebrew ? "rtl" : "ltr"} lang={hebrew ? "he" : "grc"} onClick={(e) => e.stopPropagation()}>
+      {words.map((w, i) => {
+        const id = normalizeStrongs(w[3]);
+        const inner = <><b className={hebrew ? "hebrew" : "greek"}>{w[0]}</b><small dir="ltr" lang="en">{w[2]}</small></>;
+        return id ? <a key={i} className="ow" href={`#word-${id.toLowerCase()}`} title={`${w[1]}: ${w[2]}`}>{inner}</a> : <span key={i} className="ow">{inner}</span>;
+      })}
+    </div>
+  );
+}
+
+/* ---------- Right-click on a verse ---------- */
+export function setHighlight(book: number, chapter: number, from: number, to: number, color: HighlightColor | null) {
+  const keys = Array.from({ length: to - from + 1 }, (_, i) => `${book}:${chapter}:${from + i}`);
+  update((d) => {
+    const h = { ...d.highlights };
+    for (const k of keys) { if (color) h[k] = color; else delete h[k]; }
+    return { ...d, highlights: h };
+  });
+  pushHighlights(book, chapter, keys.map((_, i) => from + i), color);
+}
+export interface VerseMenuAt { x: number; y: number; verse: number; end: number }
+export function VerseMenu({ at, book, chapter, translation, onStudy, onNote, onClose }: {
+  at: VerseMenuAt; book: number; chapter: number; translation: TranslationId;
+  onStudy: () => void; onNote: () => void; onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const { highlights, bookmarks } = useData();
+  const { verse, end } = at, reference = refOf(book, chapter, verse, end > verse ? end : undefined);
+  const key = `${book}:${chapter}:${verse}${end > verse ? `-${end}` : ""}`;
+  const current = highlights[`${book}:${chapter}:${verse}`];
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>("button")?.focus();
+    const out = (e: Event) => { if (!box.current?.contains(e.target as Node)) onClose(); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); onClose(); }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const items = [...(box.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+        const i = items.indexOf(document.activeElement as HTMLElement);
+        items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+      }
+    };
+    setTimeout(() => document.addEventListener("pointerdown", out), 0);
+    document.addEventListener("keydown", esc, true); addEventListener("scroll", onClose, { passive: true }); addEventListener("blur", onClose);
+    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc, true); removeEventListener("scroll", onClose); removeEventListener("blur", onClose); };
+  }, []);
+  const copy = async () => {
+    const parts: string[] = []; let from: TranslationId = translation;
+    for (let v = verse; v <= end; v++) { const r = await getVerseIn(translation, book, chapter, v); from = r.translation; if (r.text) parts.push(r.text); }
+    copyText(`${parts.join(" ")} (${reference}, ${from})`, `${reference} copied`); onClose();
+  };
+  const x = Math.min(at.x, innerWidth - 250), y = Math.min(at.y, innerHeight - 330);
+  const item = (label: string, act: () => void, hint?: string) => <button type="button" role="menuitem" onClick={act}><span>{label}</span>{hint && <kbd>{hint}</kbd>}</button>;
+  return (
+    <div className="verse-menu" role="menu" aria-label={`${reference} actions`} ref={box} style={{ left: x, top: y }}>
+      <p className="verse-menu-head">{reference}</p>
+      {item("Study", () => { onStudy(); onClose(); }, "Enter")}
+      {item("Add a note", () => { onNote(); onClose(); }, "N")}
+      {item("Copy with the reference", copy)}
+      {item(bookmarks.includes(key) ? "Remove from saved" : "Save", () => { update((d) => ({ ...d, bookmarks: d.bookmarks.includes(key) ? d.bookmarks.filter((k) => k !== key) : [key, ...d.bookmarks] })); onClose(); })}
+      <div className="verse-menu-colors" role="group" aria-label="Highlight">
+        {HIGHLIGHT_COLORS.map((c) => <button type="button" role="menuitem" key={c} className={`swatch hl-${c} ${current === c ? "on" : ""}`} aria-label={`Highlight ${c}`} aria-pressed={current === c}
+          onClick={() => { setHighlight(book, chapter, verse, end, current === c ? null : c); onClose(); }} />)}
+      </div>
+      {item("Ask about it", () => { location.hash = `#ask-${refToHash(book, chapter, verse, end)}`; onClose(); })}
+      {item("What the Fathers said", () => { location.hash = `#on-${refToHash(book, chapter, verse, end)}`; onClose(); })}
+    </div>
+  );
+}
+/** The part of a reader link after "read-": what #ask- and #on- take. */
+const refToHash = (book: number, chapter: number, verse: number, end: number) => readHash({ book, chapter, verse, verseEnd: end > verse ? end : undefined }).slice(5);
+
+/* ---------- The reader's keyboard ---------- */
+export const READER_KEYS: [string, string][] = [
+  ["J  K", "Next or previous verse, with its study panel"],
+  ["[  ]", "Previous or next chapter"],
+  ["Enter", "Study the verse you're on"],
+  ["N", "Add a note to the verse you're on"],
+  ["O", "Show or hide the Hebrew or Greek column"],
+  ["Esc", "Close the study panel"],
+  ["Ctrl K  or  /", "Go anywhere"],
+  ["?", "These shortcuts"],
+];
+export function ShortcutsSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet title="Keyboard shortcuts" onClose={onClose} manageFocus>
+      <p className="fine">In the reader, on a computer. Right-click a verse for its actions.</p>
+      <dl className="keys-list">{READER_KEYS.map(([k, d]) => <div key={k}><dt>{k.split("  ").map((x, i) => <kbd key={i}>{x}</kbd>)}</dt><dd>{d}</dd></div>)}</dl>
+    </Sheet>
+  );
+}

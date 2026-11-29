@@ -20,6 +20,7 @@ import { HistoryOfInterpretation, passageWritersHash } from "./writers";
 import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
 import { Backlinks, ScholarshipLinks, useMedia } from "./scholar-ui";
 import { creedsCiting } from "../../core/scholar";
+import { DockHandle, OriginalCell, ShortcutsSheet, useChapterWords, VerseMenu, type VerseMenuAt } from "../desk";
 
 const vKey = (b: number, c: number, v: number) => `${b}:${c}:${v}`;
 const passageKey = (book: number, chapter: number, verse: number, end = verse) =>
@@ -446,6 +447,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
   if (docked) {
     return (
       <aside className="study-dock" aria-label={`Study ${reference}`}>
+        <DockHandle />
         <div className="dock-head"><strong>{reference}</strong><button type="button" className="icon-btn" aria-label="Close study panel" onClick={onClose}>×</button></div>
         <div className="dock-body">{body}</div>
       </aside>
@@ -521,12 +523,16 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   const speaking = listeningHere && player.status === "playing" ? player.verse : null;
   const info = translationInfo(translation);
   const wide = useMedia("(min-width: 1100px)");
-  // On a wide screen the study panel sits beside the text and follows the verse you pick.
+  // On a wide screen the study panel sits beside the text and follows the verse you pick, and the keyboard moves
+  // through the text (desk.tsx lists the keys; ? shows them).
+  const [menu, setMenu] = useState<VerseMenuAt | null>(null);
+  const [keysHelp, setKeysHelp] = useState(false);
   useEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector(".sheet-wrap, .verse-menu")) return;
       if (e.key === "j" || e.key === "k") {
         setSheet((s) => {
           const v = (s?.verse ?? 0) + (e.key === "j" ? 1 : -1);
@@ -534,7 +540,11 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
           document.getElementById(`v${v}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
           return { verse: v };
         });
-      }
+      } else if (e.key === "[" || e.key === "]") { e.preventDefault(); if (e.key === "[") prev(); else next(); }
+      else if (e.key === "n" || e.key === "N") { const v = sheet?.verse ?? route?.verse; if (v) { e.preventDefault(); setSheet({ verse: v, end: sheet?.end, panel: "note" }); } }
+      else if (e.key === "o" || e.key === "O") { e.preventDefault(); setPref("showOriginal", !getData().prefs.showOriginal); }
+      else if (e.key === "?") { e.preventDefault(); setKeysHelp(true); }
+      else if (e.key === "Escape" && sheet) { setSheet(null); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -562,12 +572,21 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     ? { book, chapter, translation: compareTranslation, lines: await getChapter(compareTranslation, book, chapter) }
     : null), [compareTranslation, book, chapter]);
   const compare = parallel?.book === book && parallel.chapter === chapter && parallel.translation === compareTranslation ? parallel.lines : undefined;
+  // On a computer: a third translation, and the Hebrew or Greek, each in its own column.
+  const compare2Translation = wide && prefs.compare2 && prefs.compare2 !== compareTranslation ? prefs.compare2 : "";
+  const { data: parallel2 } = useAsync(async () => (compare2Translation
+    ? { book, chapter, translation: compare2Translation, lines: await getChapter(compare2Translation, book, chapter) }
+    : null), [compare2Translation, book, chapter]);
+  const compare2 = parallel2?.book === book && parallel2.chapter === chapter && parallel2.translation === compare2Translation ? parallel2.lines : undefined;
+  const showOriginal = wide && prefs.showOriginal;
+  const original = useChapterWords(book, chapter, passage?.lines.length ?? 0, showOriginal);
+  const deskCols = wide ? 1 + (compareTranslation ? 1 : 0) + (compare2Translation ? 1 : 0) + (showOriginal ? 1 : 0) : 1;
   const showHeadings = translation === "BSB" && !prefs.hideSectionHeadings;
   const { data: chapterHeadings } = useAsync(async () => (
     showHeadings ? { book, chapter, byVerse: await getSectionHeadings(book, chapter) } : null
   ), [showHeadings, book, chapter]);
   const headings = showHeadings && chapterHeadings?.book === book && chapterHeadings.chapter === chapter ? chapterHeadings.byVerse : undefined;
-  const continuous = prefs.hideVerseNumbers && !compareTranslation;
+  const continuous = prefs.hideVerseNumbers && !compareTranslation && deskCols === 1;
   const chapterKey = `${translation}:${book}:${chapter}`;
   const { data: chapters } = useAsync(() => chapterCount(book), [book]);
 
@@ -697,7 +716,22 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
           <button type="button" className="reader-control reading-options-toggle" aria-label="Reading options"
             aria-expanded={readingOptions} aria-controls="reading-options" onClick={toggleOptions}>Aa</button>
         </div>
+        {deskCols > 1 && (
+          <div className="col-heads" aria-hidden="true" style={{ "--cols": deskCols } as React.CSSProperties}>
+            <span>{translation}</span>{compareTranslation && <span>{compareTranslation}</span>}{compare2Translation && <span>{compare2Translation}</span>}{showOriginal && <span>{book <= 39 ? "Hebrew" : "Greek"}</span>}
+          </div>
+        )}
       </div>
+
+      {wide && (
+        <div className="desk-bar" role="group" aria-label="Beside the text">
+          <span className="desk-bar-label">Beside the text</span>
+          <TranslationSelect id="desk-compare" label="Second translation" value={prefs.compare} allowNone onChange={(t) => setPref("compare", t)} />
+          {compareTranslation && <TranslationSelect id="desk-compare2" label="Third translation" value={prefs.compare2} allowNone onChange={(t) => setPref("compare2", t)} />}
+          <label className="reader-check"><input type="checkbox" checked={prefs.showOriginal} onChange={(e) => setPref("showOriginal", e.target.checked)} /> {book <= 39 ? "Hebrew" : "Greek"}</label>
+          <button type="button" className="link-btn desk-keys" onClick={() => setKeysHelp(true)}>Shortcuts <kbd>?</kbd></button>
+        </div>
+      )}
 
       <section id="reading-options" className="reading-options" aria-label="Reading options" ref={optionsPanel} hidden={!readingOptions}>
         <button type="button" className="icon-btn" aria-label="Close options" onClick={() => closeOptions(true)}>×</button>
@@ -766,8 +800,9 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
         </div>
       )}
       {verses && verses.some((v) => v.text) && (
-        <div className={`scripture${continuous ? " continuous" : ""}`} style={{ fontSize: `${prefs.textSize}px` }}>
+        <div className={`scripture${continuous ? " continuous" : ""}${deskCols > 1 ? " desk-cols" : ""}`} style={{ fontSize: `${prefs.textSize}px`, ...(deskCols > 1 ? { "--cols": deskCols } as React.CSSProperties : {}) }}>
           <h2 className="chapter-title"><span>{bookName(book)}</span> {chapter}</h2>
+
           {verses.map((v) => {
             const hl = highlights[vKey(book, chapter, v.verse)];
             const hasNote = Boolean(notes[vKey(book, chapter, v.verse)]);
@@ -797,16 +832,24 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                 {headings?.[v.verse]?.map((heading, i) => <h3 className="section-heading" key={i}>{heading}</h3>)}
                 <div id={`v${v.verse}`} className={`verse ${hl ? `hl-${hl}` : ""} ${speaking === v.verse ? "speaking" : ""} ${selected ? "picked" : ""} ${route?.verse === v.verse && selected ? "target" : ""} ${arrived === v.verse ? "arrive" : ""} ${prefs.wordStudy ? "word-study" : ""}`}
                   role={prefs.wordStudy ? undefined : "button"} tabIndex={prefs.wordStudy ? undefined : 0} aria-pressed={prefs.wordStudy ? undefined : selected}
+                  onContextMenu={wide ? (event) => {
+                    event.preventDefault();
+                    verseTrigger.current = event.currentTarget;
+                    const range = selected && selection ? { verse: selection.verse, end: selection.end ?? selection.verse } : { verse: v.verse, end: v.verse };
+                    setMenu({ x: event.clientX, y: event.clientY, ...range });
+                  } : undefined}
                   onClick={prefs.wordStudy ? undefined : (event) => studyVerse(event.currentTarget)} onKeyDown={prefs.wordStudy ? undefined : (e) => {
                     if (e.key !== "Enter" && e.key !== " ") return;
                     e.preventDefault();
                     focusVerseActions(e.currentTarget);
                   }}>
+                  <span className="verse-main">
                   {number}
                   {v.text
                     ? <span className="verse-text"><ReaderWords text={v.text} words={primaryWords} differences={primaryDiff} onWord={onWord(translation, primaryWords)} /></span>
                     : <em className="missing">This verse isn't in the {translation} text. Some manuscripts include it, so it's kept as a footnote in many Bibles.</em>}
                   {hasNote && <Tag tone="note">Note</Tag>}
+                  </span>
                   {comparedText !== undefined && compareTranslation && (
                     <div className="compare"><strong>{compareTranslation}</strong>{" "}
                       {comparedText
@@ -814,6 +857,11 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                         : <em className="missing">Verse absent in this translation.</em>}
                     </div>
                   )}
+                  {deskCols > 1 && compareTranslation && comparedText === undefined && <div className="compare" />}
+                  {compare2Translation && (
+                    <div className="compare">{compare2?.[v.verse - 1]?.text ?? (compare2 ? <em className="missing">Verse absent in this translation.</em> : "")}</div>
+                  )}
+                  {showOriginal && <OriginalCell words={original?.[v.verse - 1]} hebrew={book <= 39} />}
                 </div>
                 {continuous && " "}
               </Fragment>
@@ -841,6 +889,10 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end}
         onStudy={() => setSheet({ ...sheet, panel: "study" })} onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} />}
       {!wide && verseSheet}
+      {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => setMenu(null)}
+        onStudy={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined })}
+        onNote={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined, panel: "note" })} />}
+      {keysHelp && <ShortcutsSheet onClose={() => setKeysHelp(false)} />}
     </div>
     {wide && verseSheet}
     </div>
