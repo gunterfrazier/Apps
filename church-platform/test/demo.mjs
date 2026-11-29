@@ -1,0 +1,83 @@
+// The demo church: opens with the newest features already showing something, and each of their pages draws without errors.
+// Run: node build.mjs && node test/demo.mjs   (needs Playwright)
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { readFileSync, existsSync } from "node:fs";
+import { join, dirname, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+let playwright;
+try { playwright = require("playwright"); } catch { playwright = require(join(process.env.PLAYWRIGHT_DIR || "/opt/npm-tools/node_modules", "playwright")); }
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
+const server = createServer((req, res) => {
+  const p = join(root, decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/\/$/, "/index.html"));
+  if (!p.startsWith(root) || !existsSync(p) || p.endsWith("config.js")) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "content-type": types[extname(p)] || "application/octet-stream" }); res.end(readFileSync(p));
+}).listen(0);
+const base = `http://localhost:${server.address().port}/app/`;
+const browser = await playwright.chromium.launch({ executablePath: process.env.CHROME || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined) });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+page.setDefaultTimeout(8000);
+const errors = [], failed = [];
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("console", (m) => { if (m.type() === "error" && !/fonts\.g|Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
+await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+const check = async (name, fn) => { try { await fn(); console.log("ok  ", name); } catch (e) { failed.push(name); console.log("FAIL", name, "-", e.message.split("\n")[0]); } };
+const must = (ok, msg) => { if (!ok) throw new Error(msg); };
+const open = async (hash, sel) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForSelector(sel); };
+
+await page.goto(base + "?demo&debug");
+await page.waitForFunction(() => window.__app?.S?.state?.gameNights?.length && __app.S.state.gameNights.every((p) => !p.games.some((g) => g.prepPending)));
+await page.evaluate(() => { const S = __app.S; S.membership().roleId = "admin"; S.save(); });
+
+await check("the demo is built from the newest sample data", async () => {
+  const v = await page.evaluate(() => __app.S.state.seedVersion);
+  const want = +readFileSync(join(root, "..", "src", "js", "13-seed-showcase.js"), "utf8").match(/SEED_VERSION = (\d+)/)[1];
+  must(v === want, `seed version ${v}, expected ${want}`);
+});
+await check("What's new lists game night, the booth and the offering count", async () => {
+  await open("home", ".whats-new, h2");
+  const rows = await page.evaluate(() => __app.whatsNewFor().map((x) => x[0]));
+  for (const k of ["guides", "games", "booth", "offering", "computers"]) must(rows.includes(k), `no ${k} row: ${rows}`);
+});
+await check("game night: the church's own questions and two planned nights", async () => {
+  await open("games", ".rows");
+  must(await page.locator("text=Fall family game night").count(), "the family night isn't listed");
+  must(await page.locator("text=Sermon review: The true vine").count(), "the sermon review isn't listed");
+  await open("gameqs", "text=The true vine");
+});
+await check("the family night's quiz is prepared, with one question flagged", async () => {
+  await open("gameplan-riverside-night-family", ".gp-review");
+  const quiz = await page.evaluate(() => __app.S.get("gameNights", "riverside-night-family").games[0].items);
+  must(quiz.length === 5, `5 prepared questions, got ${quiz.length}`);
+  must(quiz.filter((i) => i.flag).length === 1 && quiz.filter((i) => i.ok).length === 4, "four approved and one flagged");
+  must(await page.locator("text=4 of 5 approved").count(), "the review says 4 of 5 approved");
+});
+await check("Booth mode is on, with cues on Sunday's service", async () => {
+  await open("present-service-riverside-svc-1", ".booth-op");
+  must(await page.locator(".cue-badge.has").count() >= 5, "cue badges on the service's parts");
+});
+await check("the screen wall shows the booth's screens and the shared computers", async () => {
+  await open("wall", ".wall-grid");
+  for (const n of ["Sanctuary projector", "Side TVs", "Stage display", "Church office computer"]) must(await page.locator(`.wall-grid :text("${n}")`).count(), `no tile for ${n}`);
+});
+await check("offering batches at each step", async () => {
+  await open("offering", ".rows");
+  for (const t of ["Waiting to be verified", "Ready to deposit", "Deposited"]) must(await page.locator(`.tag:text("${t}")`).count(), `nothing ${t}`);
+});
+await check("a shared builder layout, the pastors' default", async () => {
+  await open("admin-layouts", "section.layout-shared .row .t:text('Sunday prep')");
+  must(await page.inputValue("select[name=role-pastor]") === "clay-sunday-prep", "pastors default to Sunday prep");
+});
+await check("workstation PINs for the office staff", async () => {
+  const n = await page.evaluate(() => Object.keys(__app.S.state.wsPins?.riverside || {}).length);
+  must(n === 3, `3 PINs, got ${n}`);
+});
+await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
+
+await browser.close(); server.close();
+if (failed.length) { console.log(`FAILED (${failed.length})`); process.exit(1); }
+console.log("The demo church shows every newest feature.");

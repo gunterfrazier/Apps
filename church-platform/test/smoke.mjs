@@ -2355,7 +2355,7 @@ await step("desktop layouts: role defaults, saved layouts", async () => {
     await d.reload(); await d.waitForSelector(".desk .pane[data-pane=study]");
   } finally { await d.close(); }
   // The shared layout shows on the admin page and can be a role's default.
-  await goTo("home"); await goTo("admin-layouts"); await page.waitForSelector("section.card .row .t:text('My study')");
+  await goTo("home"); await goTo("admin-layouts"); await page.waitForSelector("section.layout-shared .row .t:text('My study')");
   await page.selectOption(`select[name="role-${me.role}"]`, ""); await page.click("form[data-form=desk-layout-roles] button.btn");
 });
 await step("desktop people: list beside details", async () => {

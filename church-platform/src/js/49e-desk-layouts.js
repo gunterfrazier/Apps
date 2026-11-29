@@ -107,10 +107,10 @@ Screens["admin-layouts"] = () => {
   return {
     title: "Desktop layouts", back: "admin",
     body: html`<p class="muted">On a computer, the sermon, lesson and study builders open with panes side by side. Pick how each role's builder is arranged the first time they open it. Anyone can change theirs afterwards and save their own.</p>
-      <form data-form="desk-layout-roles" class="card" novalidate><h3>Default for each role</h3>
-        <div class="rows">${c.roles.map((r) => html`<label class="row"><span class="body"><span class="t">${r.name}</span></span><select name="role-${r.id}" aria-label="${r.name}'s default layout">${options(dl.roles?.[r.id] || "")}</select></label>`)}</div>
+      <form data-form="desk-layout-roles" class="sec layout-roles-form" novalidate><div class="sec-head"><h2>Default for each role</h2></div>
+        <div class="rows layout-roles">${c.roles.map((r) => html`<label class="row"><span class="body"><span class="t">${r.name}</span></span><select name="role-${r.id}" aria-label="${r.name}'s default layout">${options(dl.roles?.[r.id] || "")}</select></label>`)}</div>
         <div class="btns"><button class="btn">Save defaults</button></div></form>
-      <section class="card"><h3>${c.name} layouts</h3>
+      <section class="sec layout-shared"><div class="sec-head"><h2>${c.name} layouts</h2></div>
         ${shared.length ? html`<div class="rows">${shared.map((l) => html`<div class="row"><div class="body"><span class="t">${l.name}</span><span class="s">${layoutSummary(l)}</span></div><button class="icon-btn" data-act="desk-layout-church-delete" data-id="${l.id}" aria-label="Delete ${l.name}">${icon("trash")}</button></div>`)}</div>`
           : html`<p class="muted">None yet. In a builder on a computer, arrange the panes, then choose Layout, Save this layout, and Share with ${c.name}.</p>`}</section>`,
   };
