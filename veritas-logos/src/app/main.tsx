@@ -36,6 +36,7 @@ import { initJobs } from "./ai-jobs";
 import { initOnlineBible } from "./online-bible";
 import { finishYouVersionReturn } from "./youversion";
 import { DeskNav, SPLIT_LISTS, SplitView } from "./desk";
+import { TeachScreen } from "./teach";
 import { useMedia } from "./pages/scholar-ui";
 
 class Boundary extends Component<{ children: ReactNode; route: string }, { failed: boolean }> {
@@ -235,6 +236,7 @@ function App() {
   }, [route.startsWith("kids-")]);
   // The Kids pages have no tabs along the bottom, so the mini player sits lower there.
   useEffect(() => { document.documentElement.classList.toggle("no-tabbar", route.startsWith("kids-")); }, [route.startsWith("kids-")]);
+  if (route.startsWith("teach-")) return <Boundary route={route}><TeachScreen route={route.slice(6)} /></Boundary>;
   if (route.startsWith("kids-")) return <><Boundary route={route}><KidsPage route={route.slice(5)} /></Boundary><Player /></>;
   const { node, tab } = pageFor(route, askDraft, () => setAskDraft(null));
   const split = wide ? splitList(route) : null;

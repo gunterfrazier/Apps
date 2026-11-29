@@ -1327,3 +1327,41 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .verse-colors .link-btn { margin-left: auto; }
 .guide-pick { display: grid; gap: .5rem; }
 .guide-pick .btn { justify-content: flex-start; text-align: left; }
+
+/* ---------- The notebook as a table (notebook-collection.tsx) ---------- */
+@media (min-width: 1100px) {
+  .page.notebook-page { max-width: 1180px; }
+  .nb-bar { position: sticky; top: var(--header-height, 58px); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; min-height: 48px; padding: .4rem 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .nb-bar select { min-height: 34px; font-size: .85rem; }
+  .nb-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .3rem; }
+  .nb-table th { text-align: left; font: 600 .75rem var(--font-sans); color: var(--ink-3); padding: .55rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .nb-table th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+  .nb-table th button:hover { color: var(--ink); }
+  .nb-table td { padding: .55rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .nb-table tr.on td { background: var(--accent-soft); }
+  .nb-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+  .nb-check { width: 32px; } .nb-check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .nb-title { font-weight: 600; min-width: 160px; } .nb-kind { white-space: nowrap; color: var(--ink-2); }
+  .nb-body { color: var(--ink-2); max-width: 420px; } .nb-tags { color: var(--accent-strong); font-size: .82rem; } .nb-when { white-space: nowrap; color: var(--ink-3); }
+}
+
+/* ---------- The second screen (teach.tsx) ---------- */
+.teach { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 6vh 8vw; background: #0b0d12; color: #f4f1ea; overflow: hidden; }
+.teach.blank { background: #000; cursor: none; }
+.teach-text { font: 400 clamp(1.6rem, 4.2vw, 4.4rem)/1.32 var(--font-serif); text-wrap: pretty; }
+.teach-text.long { font-size: clamp(1.3rem, 2.7vw, 2.8rem); }
+.teach-text sup { font: 600 .42em var(--font-sans); color: #9aa7c7; margin-right: .2em; vertical-align: super; }
+.teach-ref { margin-top: 4vh; font: 600 clamp(1rem, 2vw, 2rem) var(--font-sans); color: #c9d3ff; }
+.teach-ref span { margin-left: .6em; color: #8892ad; font-weight: 500; font-size: .7em; }
+.teach-sec h1 { margin: 0 0 3vh; font: 600 clamp(2rem, 4.6vw, 4.6rem)/1.1 var(--font-serif); color: #fff; }
+.teach-body { font: 400 clamp(1.3rem, 2.6vw, 2.6rem)/1.4 var(--font-serif); white-space: pre-line; }
+.teach-items { margin: 0; padding-left: 1.2em; font: 400 clamp(1.2rem, 2.4vw, 2.4rem)/1.4 var(--font-serif); list-style: disc; }
+.teach-items.numbered { list-style: decimal; }
+.teach-items li { margin: .35em 0; }
+.teach-foot { position: absolute; left: 8vw; bottom: 3vh; margin: 0; font: 500 .95rem var(--font-sans); color: #6b7390; }
+.teach-wait { text-align: center; font: 500 1.4rem var(--font-sans); color: #8892ad; }
+.teaching .ai-pill, .teaching #now-playing, .teaching .mini-player { display: none !important; }
+.teach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; margin: .4rem 0 .8rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.teach-bar .fine { flex: 1 1 200px; }
+.desk-teach { margin-left: .4rem; }
+.teach-title { margin: 0 0 3vh; text-align: center; font: 600 clamp(2.4rem, 6vw, 6rem)/1.1 var(--font-serif); color: #fff; }

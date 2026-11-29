@@ -19,6 +19,7 @@ import { HistoryOfInterpretation, passageWritersHash } from "./writers";
 import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
 import { Backlinks, ScholarshipLinks, useMedia } from "./scholar-ui";
 import { creedsCiting } from "../../core/scholar";
+import { openTeach, teachBlank, teachHashFor, teachVerse, useTeachState } from "../teach";
 import { canShare, DockHandle, OriginalCell, setHighlight, sharePassage, ShortcutsSheet, useChapterWords, VerseMenu, type VerseMenuAt } from "../desk";
 
 const vKey = (b: number, c: number, v: number) => `${b}:${c}:${v}`;
@@ -584,6 +585,9 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   // through the text (desk.tsx lists the keys; ? shows them).
   const [menu, setMenu] = useState<VerseMenuAt | null>(null);
   const [keysHelp, setKeysHelp] = useState(false);
+  // The second screen (teach.tsx) shows the verse you pick here.
+  const teach = useTeachState();
+  const [blanked, setBlanked] = useState(false);
   useEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
@@ -720,6 +724,9 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   // A note on one verse, or on a passage or the chapter (shown by its first verse).
   const notePrefix = `${book}:${chapter}:`;
   const noteStarts = new Set(Object.keys(notes).filter((k) => k.startsWith(notePrefix)).map((k) => Number(k.slice(notePrefix.length).split("-")[0])));
+  useEffect(() => {
+    if (selection) teachVerse({ book, chapter, verse: selection.verse, end: selection.end ?? selection.verse, translation });
+  }, [book, chapter, selection?.verse, selection?.end, translation]);
   const inRange = (v: number) => Boolean(selection && v >= selection.verse && v <= (selection.end ?? selection.verse));
   const showTray = Boolean(sheet && !wide && !sheet.panel && !picker);
   useLayoutEffect(() => {
@@ -789,6 +796,10 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
           <TranslationSelect id="desk-compare" label="Second translation" value={prefs.compare} allowNone onChange={(t) => setPref("compare", t)} />
           {compareTranslation && <TranslationSelect id="desk-compare2" label="Third translation" value={prefs.compare2} allowNone onChange={(t) => setPref("compare2", t)} />}
           <label className="reader-check"><input type="checkbox" checked={prefs.showOriginal} onChange={(e) => setPref("showOriginal", e.target.checked)} /> {book <= 39 ? "Hebrew" : "Greek"}</label>
+          <button type="button" className="btn small desk-teach" onClick={() => { const sel = sheet ?? (route?.verse ? { verse: route.verse, end: route.verseEnd } : null);
+            if (openTeach(teachHashFor(book, chapter, sel?.verse, sel?.end))) toast("Drag the new window onto the projector or TV. Press F there for full screen. Pick a verse here to show it."); }}
+            title="Open a window for a projector or TV that shows the verse you pick">Second screen</button>
+          {teach.open && <button type="button" className="btn small" aria-pressed={blanked} onClick={() => { teachBlank(!blanked); setBlanked(!blanked); }}>{blanked ? "Show the screen" : "Blank the screen"}</button>}
           <button type="button" className="link-btn desk-keys" onClick={() => setKeysHelp(true)}>Shortcuts <kbd>?</kbd></button>
         </div>
       )}
