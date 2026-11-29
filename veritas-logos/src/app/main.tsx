@@ -35,7 +35,7 @@ import { localTranslation } from "../core/bible";
 import { initJobs } from "./ai-jobs";
 import { initOnlineBible } from "./online-bible";
 import { finishYouVersionReturn } from "./youversion";
-import { DeskNav } from "./desk";
+import { DeskNav, SPLIT_LISTS, SplitView } from "./desk";
 import { useMedia } from "./pages/scholar-ui";
 
 class Boundary extends Component<{ children: ReactNode; route: string }, { failed: boolean }> {
@@ -132,6 +132,17 @@ const TABS: { id: MainTab; hash: string; label: string; icon: ReactNode }[] = [
 ];
 
 const ROOTS = new Set(["", "read", "study", "explore", "library"]);
+/** On a computer, the list a detail page sits beside (desk.tsx). */
+function splitList(route: string): ReactNode | null {
+  const [head, ...rest] = route.split("-"), tail = rest.join("-");
+  const list = SPLIT_LISTS[head]?.list;
+  if (!list || (head === "people" && tail)) return null;
+  if (list === "people") return <PeoplePage />;
+  if (list === "writers") return <WritersPage initialSearch={head === "writers" && tail.startsWith("q-") ? decodeURIComponent(tail.slice(2)).replace(/-/g, " ") : undefined} />;
+  if (list === "creeds") return <CreedsPage />;
+  if (list === "glossary") return <GlossaryPage />;
+  return <LexiconPage />;
+}
 /** Routes that show the same page stay mounted, so opening a church event keeps the chart as it was. */
 const pageKey = (route: string) => { const head = route.split("-")[0]; return head === "event" ? "church" : head; };
 const LABELS: Record<string, string> = { memorize: "Memory verses", reading: "Reading progress", church: "Church history", timeline: "Bible timeline", creeds: "Creeds", writers: "Writers", glossary: "Theological terms", notebook: "Notebook", places: "Bible places", dictionary: "Tyndale Bible Dictionary", compare: "Compare texts", synopsis: "Gospel synopsis", dc: "Deuterocanon", morph: "Search by grammar", textual: "Textual notes", originals: "Primary texts", people: "People" };
@@ -226,6 +237,7 @@ function App() {
   useEffect(() => { document.documentElement.classList.toggle("no-tabbar", route.startsWith("kids-")); }, [route.startsWith("kids-")]);
   if (route.startsWith("kids-")) return <><Boundary route={route}><KidsPage route={route.slice(5)} /></Boundary><Player /></>;
   const { node, tab } = pageFor(route, askDraft, () => setAskDraft(null));
+  const split = wide ? splitList(route) : null;
   return (
     <div className={`app${wide ? " desk" : ""}`}>
       <header ref={header} className="top">
@@ -247,7 +259,9 @@ function App() {
           {ACCOUNTS_ON && <AccountButton on={route === "account"} />}
         </div>
       </header>
-      <main key={pageKey(route)} className="route-fade"><Boundary route={route}>{node}</Boundary></main>
+      <main key={split ? `split-${SPLIT_LISTS[route.split("-")[0]].list}` : pageKey(route)} className={`route-fade${split ? " split-main" : ""}`}>
+        <Boundary route={route}>{split ? <SplitView route={route} list={split} detail={node} /> : node}</Boundary>
+      </main>
       {wide && <DeskNav route={route} />}
       <nav className="tabbar" aria-label="Main" hidden={wide}>
         {TABS.map((t) => (

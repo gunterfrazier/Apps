@@ -1291,3 +1291,17 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
   .section-card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
   .guide-desk .section-card { scroll-margin-top: calc(var(--header-height, 58px) + 12px); }
 }
+
+/* ---------- A list with the item beside it (desk.tsx SplitView) ---------- */
+@media (min-width: 1100px) {
+  .split { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); align-items: start; }
+  .split-list, .split-detail { position: sticky; top: var(--header-height, 58px); height: calc(100dvh - var(--header-height, 58px)); overflow-y: auto; overscroll-behavior: contain; }
+  .split-list { border-right: 1px solid var(--line); }
+  .split-list > .page { max-width: none; padding-inline: 1rem; }
+  .split-detail > .page { max-width: 820px; padding-inline: 2rem; }
+  .split-list a.split-on, .split-list a.chip.split-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+  .split-list .tool-row.split-on { box-shadow: inset 3px 0 0 var(--accent); }
+  .split-empty { display: grid; place-items: center; min-height: 60%; text-align: center; color: var(--ink-3); }
+  .split-empty p { max-width: 32ch; }
+  .split-detail .back { display: none; }
+}
