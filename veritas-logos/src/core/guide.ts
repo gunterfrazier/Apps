@@ -1,6 +1,6 @@
 import { getPassage, isTranslationId, DEFAULT_TRANSLATION, localTranslation, translationInfo, type TranslationId, type VerseLine, getVerse, decodeVerseCode } from "./bible";
 import { getBookMeta, getTopic, LENS_IDS, searchTopics, type LensId, type TopicItem } from "./content";
-import { getCrossRefs, getLexEntry, getLexIndex, getVerseWords, normalizeStrongs, type LexIndexRow } from "./lexicon";
+import { getConcordance, getCrossRefs, getLexEntry, getLexIndex, getVerseWords, normalizeStrongs, type LexIndexRow } from "./lexicon";
 import { BOOKS, bookName, formatSegment, parseReference, type RefSegment } from "./references";
 import { searchText } from "./bible";
 import { getInsights, type PassageInsights } from "./insights";
@@ -70,6 +70,9 @@ export interface GenerateOptions {
   includeViews?: boolean;
   /** Optional hook used to list the people named in a passage. */
   peopleFor?: (reference: string) => Promise<{ id: string; name: string; title: string }[]>;
+  /** The linking Scriptures the teacher chose, in their order. When given, these and only these are the guide's
+   *  related passages, in the guide, the handout and the slides. */
+  links?: string[];
 }
 
 export class GuideInputError extends Error {}
@@ -326,6 +329,63 @@ function insightSections(all: PassageInsights[]) {
   return { linksSec, confessionSec, topicSec };
 }
 
+const insidePassage = (refs: string[], d: { book: number; chapter: number; verse: number }) =>
+  (parseReference(refs.join("; ")) ?? []).some(
+    (s) => s.book === d.book && d.chapter >= s.chapter && d.chapter <= s.chapterEnd && (s.verseStart === undefined || (d.verse >= s.verseStart && d.verse <= (s.verseEnd ?? s.verseStart))),
+  );
+/** Cross-references from the passage's verses (the first 12 of a whole chapter), with their votes added up,
+ *  leaving out verses already inside the passage. */
+async function scoreCrossRefs(refs: string[]): Promise<Map<string, number>> {
+  const xScores = new Map<string, number>();
+  for (const ref of refs) {
+    for (const seg of parseReference(ref) ?? []) {
+      const start = seg.verseStart ?? 1;
+      const end = seg.verseStart ? (seg.chapterEnd === seg.chapter ? seg.verseEnd ?? start : start + 12) : 12;
+      for (let v = start; v <= end; v++) {
+        for (const x of await getCrossRefs(seg.book, seg.chapter, v, bookName)) {
+          if (!insidePassage(refs, decodeVerseCode(x.code))) xScores.set(x.ref, (xScores.get(x.ref) ?? 0) + x.votes);
+        }
+      }
+    }
+  }
+  return xScores;
+}
+
+export interface LinkSuggestion {
+  ref: string;
+  /** Why it's suggested, in plain words: a cross-reference, a shared Hebrew or Greek word. */
+  reasons: string[];
+  /** Cross-reference votes, for ordering. */
+  votes: number;
+}
+/** Passages a teacher might link to the main one, each with why: the strongest cross-references, then a few verses
+ *  that use the passage's key Hebrew or Greek words. Only real verses; the teacher chooses. */
+export async function suggestLinks(input: string, translation: TranslationId, max = 12): Promise<{ label: string; refs: string[]; suggestions: LinkSuggestion[] }> {
+  const { refs, label } = await resolveInput(input, translation);
+  const scores = await scoreCrossRefs(refs);
+  const byRef = new Map<string, LinkSuggestion>();
+  for (const [ref, votes] of [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, max)) {
+    byRef.set(ref, { ref, votes, reasons: [`Cross-reference${votes > 1 ? `, ${votes} votes in the Open Bible data` : ""}`] });
+  }
+  const books = new Set((parseReference(refs.join("; ")) ?? []).map((s) => s.book));
+  for (const w of await pickKeyWords(refs, 3).catch(() => [] as KeyWord[])) {
+    const lang = w.id.startsWith("H") ? "Hebrew" : "Greek";
+    const why = `Also uses the ${lang} word ${w.translit} ("${w.gloss}")`;
+    let added = 0;
+    for (const code of await getConcordance(w.id).catch(() => [] as number[])) {
+      if (added >= 2) break;
+      const d = decodeVerseCode(code);
+      if (books.has(d.book)) continue;   // another book shows the word at work elsewhere
+      const ref = `${bookName(d.book)} ${d.chapter}:${d.verse}`;
+      const have = byRef.get(ref);
+      if (have) { if (!have.reasons.includes(why)) have.reasons.push(why); continue; }
+      byRef.set(ref, { ref, votes: scores.get(ref) ?? 0, reasons: [why] });
+      added++;
+    }
+  }
+  return { label, refs, suggestions: [...byRef.values()] };
+}
+
 /** Builds a complete, editable guide from a passage or topic. Only real verses are ever cited. */
 export async function generateGuide(opts: GenerateOptions): Promise<Guide> {
   const format = opts.format ?? "inductive";
@@ -342,26 +402,10 @@ export async function generateGuide(opts: GenerateOptions): Promise<Guide> {
 
   const words = incWords ? await pickKeyWords(refs, format === "exegetical" ? 6 : format === "teaching" ? 4 : 3) : [];
 
-  // Cross-references, strongest first, excluding verses already inside the passage.
-  const xScores = new Map<string, number>();
-  for (const ref of refs) {
-    for (const seg of parseReference(ref) ?? []) {
-      const start = seg.verseStart ?? 1;
-      const end = seg.verseStart ? (seg.chapterEnd === seg.chapter ? seg.verseEnd ?? start : start + 12) : 12;
-      for (let v = start; v <= end; v++) {
-        for (const x of await getCrossRefs(seg.book, seg.chapter, v, bookName)) {
-          const d = decodeVerseCode(x.code);
-          const inside = (parseReference(refs.join("; ")) ?? []).some(
-            (s) => s.book === d.book && d.chapter >= s.chapter && d.chapter <= s.chapterEnd && (s.verseStart === undefined || (d.verse >= s.verseStart && d.verse <= (s.verseEnd ?? s.verseStart))),
-          );
-          if (!inside) xScores.set(x.ref, (xScores.get(x.ref) ?? 0) + x.votes);
-        }
-      }
-    }
-  }
-  const xList = [...xScores.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  // The related passages: the teacher's own choice when they made one, otherwise the strongest cross-references.
+  const chosen = opts.links?.filter((r) => parseReference(r)) ?? null;
   const xCount = format === "exegetical" ? 8 : format === "smallgroup" ? 4 : 5;
-  const crossRefs = xList.slice(0, xCount);
+  const crossRefs = chosen ?? (incX ? [...(await scoreCrossRefs(refs)).entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, xCount) : []);
 
   const q = questionsFor(format, label, words, crossRefs);
   const passagesSec = refs.map((ref) => sec("passage", ref, "assembled", { ref }));
@@ -382,9 +426,9 @@ export async function generateGuide(opts: GenerateOptions): Promise<Guide> {
         items: words.map((w) => ({ label: `${w.lemma} (${w.translit})`, wordId: w.id, text: `${w.id}: "${w.gloss}". Occurs ${ORD(w.occurrences)} in Scripture. ${w.definition}`.trim() })),
       })
     : null;
-  const xSec = incX && crossRefs.length
-    ? sec("crossrefs", "Related passages", "assembled", {
-        body: "From the Open Bible cross-reference data, strongest connections first.",
+  const xSec = (chosen || incX) && crossRefs.length
+    ? sec("crossrefs", "Related passages", chosen ? "you" : "assembled", {
+        body: chosen ? "Chosen for this guide, in this order." : "From the Open Bible cross-reference data, strongest connections first.",
         items: crossRefs.map((ref) => ({ ref, text: "" })),
       })
     : null;
