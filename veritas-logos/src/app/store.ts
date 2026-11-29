@@ -26,6 +26,10 @@ export interface SavedSearch { id: string; label: string; q: string; scopes: str
 export interface Prefs {
   translation: TranslationId;
   compare: TranslationId | "";
+  /** On a computer: a second translation beside the first two. */
+  compare2: TranslationId | "";
+  /** On a computer: the Hebrew or Greek of each verse in a column beside the text. */
+  showOriginal: boolean;
   highlightDifferences: boolean;
   wordStudy: boolean;
   hideVerseNumbers: boolean;
@@ -67,7 +71,7 @@ export interface UserData {
 
 const KEY = "veritas.logos.v2";
 const defaults: UserData = {
-  prefs: { translation: DEFAULT_TRANSLATION, compare: "", highlightDifferences: false, wordStudy: false, hideVerseNumbers: false, hideSectionHeadings: false, hideStudyPrompt: false, lens: "all", theme: "system", textSize: 19, voice: "", readVoice: "device", rate: 1, listenContinue: true, apiBase: "", apiKey: "" },
+  prefs: { translation: DEFAULT_TRANSLATION, compare: "", compare2: "", showOriginal: false, highlightDifferences: false, wordStudy: false, hideVerseNumbers: false, hideSectionHeadings: false, hideStudyPrompt: false, lens: "all", theme: "system", textSize: 19, voice: "", readVoice: "device", rate: 1, listenContinue: true, apiBase: "", apiKey: "" },
   guides: [],
   highlights: {},
   bookmarks: [],
@@ -101,6 +105,8 @@ export function mergeData(raw: any): UserData {
     prefs: {
       translation: isOffered(p.translation) ? p.translation : DEFAULT_TRANSLATION,
       compare: isOffered(p.compare) ? p.compare : "",
+      compare2: isOffered(p.compare2) ? p.compare2 : "",
+      showOriginal: p.showOriginal === true,
       highlightDifferences: p.highlightDifferences === true,
       wordStudy: p.wordStudy === true,
       hideVerseNumbers: p.hideVerseNumbers === true,

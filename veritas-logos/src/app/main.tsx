@@ -35,6 +35,8 @@ import { localTranslation } from "../core/bible";
 import { initJobs } from "./ai-jobs";
 import { initOnlineBible } from "./online-bible";
 import { finishYouVersionReturn } from "./youversion";
+import { DeskNav } from "./desk";
+import { useMedia } from "./pages/scholar-ui";
 
 class Boundary extends Component<{ children: ReactNode; route: string }, { failed: boolean }> {
   state = { failed: false };
@@ -192,6 +194,8 @@ function App() {
     if (label.trim()) rememberPlace(route, label);
   }, [route]);
   const { prefs } = useData();
+  // From 1,100 px wide: the sidebar instead of the tabs (desk.tsx).
+  const wide = useMedia("(min-width: 1100px)");
   useEffect(() => prepareOffline(localTranslation(prefs.translation)), [prefs.translation]);
   useEffect(() => {
     const el = document.documentElement;
@@ -223,7 +227,7 @@ function App() {
   if (route.startsWith("kids-")) return <><Boundary route={route}><KidsPage route={route.slice(5)} /></Boundary><Player /></>;
   const { node, tab } = pageFor(route, askDraft, () => setAskDraft(null));
   return (
-    <div className="app">
+    <div className={`app${wide ? " desk" : ""}`}>
       <header ref={header} className="top">
         <div className="top-left">
           {!ROOTS.has(route.split("-")[0]) && <button type="button" className="back-btn" aria-label="Back" onClick={() => history.back()}>‹</button>}
@@ -244,7 +248,8 @@ function App() {
         </div>
       </header>
       <main key={pageKey(route)} className="route-fade"><Boundary route={route}>{node}</Boundary></main>
-      <nav className="tabbar" aria-label="Main">
+      {wide && <DeskNav route={route} />}
+      <nav className="tabbar" aria-label="Main" hidden={wide}>
         {TABS.map((t) => (
           <a key={t.id} href={`#${t.hash}`} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
