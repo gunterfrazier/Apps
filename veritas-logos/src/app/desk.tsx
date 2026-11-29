@@ -273,3 +273,31 @@ export function SplitView({ route, list, detail }: { route: string; list: ReactN
     </div>
   );
 }
+
+/* ---------- Details beside a chart ---------- */
+// The Bible timeline, church history and the family tree open what you pick in a panel on the right, so the chart
+// stays in view and keeps its place. On a phone it's the usual sheet.
+export function ChartPanel({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  const wide = useWide();
+  const close = useRef(onClose); close.current = onClose;
+  useEffect(() => {
+    if (!wide) return;
+    document.documentElement.classList.add("chart-panel-open");
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".sheet-wrap")) close.current(); };
+    addEventListener("keydown", esc);
+    return () => { document.documentElement.classList.remove("chart-panel-open"); removeEventListener("keydown", esc); };
+  }, [wide]);
+  if (!wide) return <Sheet title={title} onClose={onClose}>{children}</Sheet>;
+  return (
+    <aside className="chart-panel" aria-label={typeof title === "string" ? title : "Details"}>
+      <div className="dock-head"><strong>{title}</strong><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>×</button></div>
+      <div className="dock-body">{children}</div>
+    </aside>
+  );
+}
+function useWide() {
+  const q = "(min-width: 1100px)";
+  const [on, setOn] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q); const f = () => setOn(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  return on;
+}
