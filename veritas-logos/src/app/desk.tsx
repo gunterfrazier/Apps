@@ -235,3 +235,41 @@ export function ShortcutsSheet({ onClose }: { onClose: () => void }) {
     </Sheet>
   );
 }
+
+/* ---------- A list with the item beside it ---------- */
+// People, writers, creeds, theological terms and the lexicon: on a computer the list stays on the left and the item
+// you pick opens on the right, so you can go down the list without losing your place or your search.
+export const SPLIT_LISTS: Record<string, { list: string; empty: string }> = {
+  people: { list: "people", empty: "Pick someone in the list to see their family, their verses and their place in the story." },
+  person: { list: "people", empty: "" },
+  writers: { list: "writers", empty: "Pick a writer to read what they wrote and which passages they wrote on." },
+  writer: { list: "writers", empty: "" },
+  creeds: { list: "creeds", empty: "Pick a creed or confession to read it." },
+  creed: { list: "creeds", empty: "" },
+  glossary: { list: "glossary", empty: "Pick a term to see how it's defined and used." },
+  term: { list: "glossary", empty: "" },
+  lexicon: { list: "lexicon", empty: "Search above, then pick a word to see its meaning, forms and every place it's used." },
+  word: { list: "lexicon", empty: "" },
+};
+export function SplitView({ route, list, detail }: { route: string; list: ReactNode; detail: ReactNode }) {
+  const listBox = useRef<HTMLDivElement>(null), detailBox = useRef<HTMLDivElement>(null);
+  const head = route.split("-")[0], isList = SPLIT_LISTS[head]?.list === head;
+  useEffect(() => {
+    // Mark the item that's open, and keep it in view in the list.
+    const box = listBox.current; if (!box) return;
+    box.querySelectorAll("a.split-on").forEach((a) => a.classList.remove("split-on"));
+    if (isList) return;
+    const hit = [...box.querySelectorAll<HTMLAnchorElement>(`a[href="#${CSS.escape(route)}"]`)];
+    hit.forEach((a) => a.classList.add("split-on"));
+    hit[0]?.scrollIntoView({ block: "nearest" });
+    detailBox.current?.scrollTo({ top: 0 });
+  }, [route]);
+  return (
+    <div className="split">
+      <div className="split-list" ref={listBox}>{list}</div>
+      <div className="split-detail" ref={detailBox} aria-live="polite">
+        {isList ? <div className="page split-empty"><p>{SPLIT_LISTS[head].empty}</p></div> : detail}
+      </div>
+    </div>
+  );
+}
