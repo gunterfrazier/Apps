@@ -57,3 +57,21 @@ Actions["vpic-add"] = async (el) => {
     toast(e.message || "The slide couldn't be added. Try again.");
   }
 };
+
+// ----- The demo church: the sample sermon already has one, so the slide shows what arrives -----
+function vpicDemoSlide() {
+  if (!(SANDBOX || IN_PREVIEW) || S.state.vpicDemo) return;
+  const d = S.get("docs", "riverside-doc-vine"); if (!d?.blocks) return;
+  S.state.vpicDemo = true;
+  const art = { text: "I am the vine; you are the branches. The one who remains in Me, and I in him, will bear much fruit. For apart from Me you can do nothing.", reference: "John 15:5", translation: "BSB", design: "hills", size: "slide" };
+  verseArtFonts().then(() => {
+    const image = drawVerseArt(document.createElement("canvas"), { ...art, scale: 0.5 }).toDataURL("image/jpeg", 0.85);
+    const at = d.blocks.findIndex((b) => b.type === "scripture");
+    d.blocks.splice(at >= 0 ? at + 1 : d.blocks.length, 0, { id: uid(), type: "media", show: true, notes: "Made in Veritas Logos.", image, url: "", caption: "John 15:5 (BSB)", from: "veritas" });
+    S.save();
+  });
+}
+{
+  const after = sandboxAfterRender;
+  sandboxAfterRender = (head) => { after(head); try { if (S.church()) vpicDemoSlide(); } catch (e) { console.error(e); } };
+}
