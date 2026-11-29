@@ -242,3 +242,31 @@ p { margin: 0; }
 .graphics-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: center; }
 .graphics-in p { margin-top: 16px; color: var(--ink-2); max-width: 52ch; }
 @media (max-width: 900px) { .graphics-in { grid-template-columns: 1fr; gap: 32px; } }
+
+/* ---------- Kids ministry: four tabs, each a picture, a few lines and a way into the demo ---------- */
+.feature.kids { background: var(--white); border-block: 1px solid var(--line); }
+.kids-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+.kids-tabs button { min-height: 44px; padding: 9px 18px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font: 600 .975rem/1.2 var(--body); cursor: pointer; }
+.kids-tabs button:hover { border-color: var(--branch); }
+.kids-tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.kids-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 56px; align-items: center; }
+.kids-panel + .kids-panel { margin-top: 64px; }   /* only without the script, when every panel shows */
+.kids-panel[hidden] { display: none; }
+.kids-shots { position: relative; padding-bottom: 40px; }
+.kids-shots .shot img { width: 100%; }
+.kids-shots .phone { position: absolute; right: -12px; bottom: 0; width: 32%; max-width: 200px; border-width: 7px; border-radius: 30px; }
+.kids-shots.two-phones { display: flex; gap: 28px; justify-content: center; align-items: flex-start; padding-bottom: 0; }
+.kids-shots.two-phones .phone { position: static; width: 46%; max-width: 270px; }
+.kids-shots.two-phones .phone:last-child { margin-top: 56px; }
+.kids-text h3 { font-size: 1.6rem; font-weight: 800; }
+.kids-text p { margin-top: 14px; color: var(--ink-2); }
+.kids-text ul { margin: 18px 0 26px; padding-left: 1.1em; color: var(--ink-2); display: grid; gap: 6px; }
+.kids-all { margin-top: 44px; color: var(--ink-2); }
+@media (max-width: 900px) {
+  .kids-panel { grid-template-columns: 1fr; gap: 32px; }
+  .kids-shots .phone { right: 8px; width: 34%; }
+}
+@media (max-width: 520px) {
+  .kids-tabs button { flex: 1 1 calc(50% - 8px); padding-inline: 10px; }
+  .kids-shots.two-phones { gap: 16px; }
+}

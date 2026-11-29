@@ -96,6 +96,20 @@ await check("sample screens stay online while the demo is open", async () => {
 await check("the demo's visitor has no security role (administrators don't by default)", async () => {
   must(!(await page.evaluate(() => (__app.S.state.securityAccessAssignments || []).some((a) => a.userId === __app.S.me().id))), "the visitor has a security role");
 });
+await check("kids ministry demo: lesson, kiosk, check-out and the parent portal", async () => {
+  const card = () => page.textContent(".kids-tour");
+  await open("kidsdemo", ".kt-steps");
+  await open("kidsdemo-lesson", ".kids-tour"); must(/lost sheep/i.test(await card()), "no lesson card");
+  await open("kidsdemo-kiosk", ".keypad"); must(!!(await page.$(".kids-tour")), "no kiosk card");
+  for (const k of "0142") await page.click(`[data-act=kiosk-key][data-k="${k}"]`);
+  await page.click("#kiosk-results button"); await page.click("[data-act=kiosk-checkin]"); await page.waitForSelector(".kiosk-done");
+  const code = (await page.textContent(".kiosk-done .code")).trim();
+  await open("kidsdemo-pickup", "form[data-form=checkout]"); must((await card()).includes(code), `the pickup card doesn't give the code ${code}`);
+  await page.fill("form[data-form=checkout] input[name=code]", code); await page.click("form[data-form=checkout] button");
+  await page.click("#scrim [data-act=release] >> nth=0"); await page.waitForFunction(() => /picked up/i.test(document.querySelector(".kids-tour")?.textContent || ""));
+  await open("kidsdemo-parents", ".child"); must(/Checked in/.test(await page.textContent("#main")) && /The lost sheep/.test(await page.textContent("#main")), "the parent portal has no checked-in child or lesson");
+  await page.click("[data-act=kids-tour-close]"); await open("home", "#main"); await open("parents", ".child"); must(!(await page.$(".kids-tour")), "the card came back after Close");
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();

@@ -3135,3 +3135,15 @@ th.num .dt-sort { justify-content: flex-end; }
 .vtn-find select { flex: 0 1 auto; width: auto; max-width: 45%; }
 .vtn-find input { flex: 1 1 140px; }
 .study .study-tabs { border-radius: 16px; }
+
+/* ---------- Kids ministry demo (98x-kids-demo.js) ---------- */
+.kt-steps { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; counter-reset: kt; }
+.kt-step { display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--ink); }
+.kt-step .body { flex: 1; display: grid; gap: 2px; }
+.kt-step .s { color: var(--ink-2); font-size: .92rem; }
+.kids-tour { margin: 14px 0 6px; padding: 14px 16px; border-radius: var(--r-l, 16px); background: var(--brand-soft, #eef2ff); color: var(--ink); border: 1px solid color-mix(in srgb, var(--brand, #254ffe) 30%, transparent); }
+.kids-tour p { margin: 0 0 10px; line-height: 1.45; }
+.kids-tour .btns { margin: 0 0 10px; }
+.kt-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kt-count { font-size: .85rem; color: var(--ink-2); margin-right: auto; }
+.kiosk-main .kids-tour { max-width: 760px; margin: 0 auto 18px; text-align: left; font-size: 1rem; }

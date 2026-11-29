@@ -90,7 +90,7 @@ Screens.kiosk = () => {
         <label class="field"><span>Label size</span><select name="size">${Object.entries(LABEL_SIZES).map(([k, [l]]) => html`<option value="${k}" ${attr(k === kiosk.size, "selected")}>${l}</option>`)}</select><small>Tags print to the label printer connected to this tablet or computer.</small></label>
         <label class="field"><span>Exit code (optional)</span><input type="text" name="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 to 6 digits"><small>Asked for before anyone can leave the kiosk.</small></label>
         <button class="btn block" ${attr(!services.length, "disabled")}>Start the kiosk</button></form>
-        ${IN_PREVIEW ? demoNote("Try it with the last four digits 0142 (the Bell family) or the last name Alvarez.") : ""}`,
+        ${IN_PREVIEW || SANDBOX ? demoNote("Try it with the last four digits 0142 (the Bell family) or the last name Alvarez.") : ""}`,
     };
   }
   const already = (fid) => S.list("checkins").filter((x) => x.by === fid && x.serviceKey === kiosk.serviceKey && !x.out);
@@ -140,7 +140,7 @@ Screens.kiosk = () => {
     after() {
       kiosk.touched = Date.now();
       if (kiosk.step === "find") $("#kq")?.focus({ preventScroll: true });
-      if (kiosk.step === "done" && !kiosk.printed) { kiosk.printed = true; if (!IN_PREVIEW) setTimeout(() => printLabels(kiosk.records), 300); }
+      if (kiosk.step === "done" && !kiosk.printed) { kiosk.printed = true; if (!IN_PREVIEW && SANDBOX !== "demo") setTimeout(() => printLabels(kiosk.records), 300); }
     },
   };
 };

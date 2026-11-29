@@ -43,7 +43,7 @@
 <header class="top">
   <div class="wrap top-in">
     <a class="logo" href="./?home" aria-label="Our Faithful Church App home"><svg class="ofc-mark" viewBox="-3 14 100 64" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><g class="ofc-bird"><path d="M30 55 C40 69 57 70 69.03 62.5 A24.3 24.3 0 0 1 68.75 57 C60.5 49 50 42.6 38.5 40.5 A15.5 15.5 0 0 1 30 55 Z"/><path d="M43.3 38.3 C46.5 31 52 25 61 20 C71 18 80 18 88 19 C82 23 76 25 68 27 C74 28 80 30 84 32 C76 36 66 37 59 38 C58.2 39.5 57.3 40.7 55.9 43.4 L55.4 43.1 L54.8 42.8 L54.3 42.5 L53.7 42.3 L53.2 42.0 L52.6 41.7 L52.0 41.5 L51.5 41.2 L50.9 41.0 L50.4 40.7 L49.8 40.5 L49.2 40.2 L48.6 40.0 L48.1 39.8 L47.5 39.6 L46.9 39.4 L46.3 39.2 L45.7 39.0 L45.1 38.8 L44.5 38.6 L43.9 38.4 L43.3 38.3 Z"/><path d="M93 45 C81 45 72 51 72 58.5 C72 66 81 72 93 72 C85 68 79 64 79 58.5 C79 53 85 49 93 45 Z"/><path d="M11 39 L1 42.5 L11 46 Z"/><circle cx="23" cy="42" r="9" fill="none" stroke-width="6.5"/></g><g class="ofc-branch"><path d="M4 45 C4 54 7 62 14 70" fill="none" stroke-width="2.2"/><path d="M0 0 C3 -3.2 8 -3.2 10 0 C8 3.2 3 3.2 0 0 Z" transform="translate(4 51) rotate(-150)"/><path d="M0 0 C3 -3.2 8 -3.2 10 0 C8 3.2 3 3.2 0 0 Z" transform="translate(5.5 56) rotate(-20)"/><path d="M0 0 C3 -3.2 8 -3.2 10 0 C8 3.2 3 3.2 0 0 Z" transform="translate(7.5 62) rotate(-160)"/><path d="M0 0 C3 -3.2 8 -3.2 10 0 C8 3.2 3 3.2 0 0 Z" transform="translate(10.5 66) rotate(-25)"/><circle cx="14.5" cy="71" r="2.3"/></g></g></svg><span>Our Faithful</span></a>
-    <nav aria-label="Sections"><a href="#week">The week</a><a href="#teams">Your teams</a><a href="#booth">The booth</a><a href="#music">The band</a><a href="#games">Game night</a><a href="#desktop">The office</a><a href="#safety">Safety</a><a href="#faq">Questions</a></nav>
+    <nav aria-label="Sections"><a href="#week">The week</a><a href="#teams">Your teams</a><a href="#kids">Kids</a><a href="#booth">The booth</a><a href="#music">The band</a><a href="#games">Game night</a><a href="#desktop">The office</a><a href="#safety">Safety</a><a href="#faq">Questions</a></nav>
     <div class="top-actions"><a class="btn quiet" href="app/#signin">Sign in</a><a class="btn" href="app/#start">Register your church</a></div>
   </div>
 </header>
@@ -91,7 +91,7 @@
     </div>
 
     <ul class="team-list">
-      <li><h3>Kids ministry</h3><p>Check-in stations print name tags with allergies and pickup codes. Classes have rosters and attendance. Coloring pages stay private in class, and parents get the take-home page.</p></li>
+      <li><h3>Kids ministry</h3><p>Check-in stations print name tags with allergies and pickup codes. Classes have rosters and attendance. Coloring pages stay private in class, and parents get the take-home page. <a href="#kids">See it work</a>.</p></li>
       <li><h3>Church office</h3><p>Online giving with funds and campaigns, an offering count that two people check before the deposit, budgets, reports you can sort and download, and year-end giving statements. Each church connects its own Stripe, PayPal or Square account, so gifts go straight to the church.</p></li>
       <li><h3>Welcome team</h3><p>A Plan your visit page, a campus map with directions from wherever someone is standing, first-visit cards, and NFC tags people can tap at the welcome desk.</p></li>
       <li><h3>Production and tech</h3><p>Service plans, songs with CCLI details, a booth view with Preview and Program, cues for OBS, a phone remote, a set list for the band, a stage display, a livestream overlay and captions. Lobby screens run playlists on a schedule and keep playing if the internet drops.</p></li>
@@ -100,6 +100,61 @@
       <li><h3>Communications</h3><p>Social posts, slides, lobby screens and flyers, filled in with your service times, events and logo. Move and lock every piece, take colors from your photo, then send it to the media library or a screen. Link your Canva account to keep designing there and bring finished designs back.</p></li>
       <li><h3>Everyone else</h3><p>Sermons and the livestream, events, small groups, the prayer wall, the directory, chat, reading plans and giving, on their own phone.</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="feature kids" id="kids" aria-labelledby="kids-h">
+  <div class="wrap">
+    <div class="feature-head">
+      <h2 id="kids-h">Kids ministry, from drop-off to the drive home</h2>
+      <p class="section-lede">The lesson on the classroom screen, a kiosk that prints name tags, pickup only to the right grown-up, and a portal where parents see all of it. Each one opens in the demo church, ready to try.</p>
+    </div>
+    <div class="kids-tabs" role="tablist" aria-label="Kids ministry">
+      <button type="button" role="tab" id="kt-lesson" aria-selected="true" aria-controls="kp-lesson">Sunday school lessons</button><button type="button" role="tab" id="kt-kiosk" aria-selected="false" tabindex="-1" aria-controls="kp-kiosk">Check-in kiosk</button><button type="button" role="tab" id="kt-pickup" aria-selected="false" tabindex="-1" aria-controls="kp-pickup">Check-out</button><button type="button" role="tab" id="kt-parents" aria-selected="false" tabindex="-1" aria-controls="kp-parents">Parent portal</button>
+    </div>
+
+    <div class="kids-panel" role="tabpanel" id="kp-lesson" aria-labelledby="kt-lesson">
+      <div class="kids-shots"><figure class="shot wide"><img src="img/app-kids-lesson.webp" width="1400" height="875" loading="lazy" alt="The lesson builder with The Lost Sheep for the Elementary class: an outline of the lesson's parts, the editor, the passage from Luke 15 and a row of slides, the first with cartoon children and the title."></figure></div>
+      <div class="kids-text">
+        <h3>A lesson ready by Sunday</h3>
+        <p>Pick the class and the Sunday, then start from a Bible story. The Family Library writes it for the class's age, with the story, questions, a craft, a game and a coloring page, timed to 45 or 60 minutes. Change any part, then present it on the classroom screen.</p>
+        <ul><li>Stories for ages 5 to 8, 9 to 12 and 13 to 17</li><li>Or start from Lessons.church, a layout or a blank page</li><li>The teacher chooses what goes home to parents</li></ul>
+        <a class="btn" href="app/?demo#kidsdemo-lesson">Open the lesson in the demo</a>
+      </div>
+    </div>
+
+    <div class="kids-panel" role="tabpanel" id="kp-kiosk" aria-labelledby="kt-kiosk">
+      <div class="kids-shots"><figure class="shot wide"><img src="img/app-kids-kiosk.webp" width="1400" height="736" loading="lazy" alt="The check-in kiosk on a tablet asking Who's here today? for Marcus Bell's family: Eli, Elementary, age 6, and Nora, Preschool, age 3, with a peanut allergy. Both are chosen, with a button to check in 2 children."></figure></div>
+      <div class="kids-text">
+        <h3>Families check themselves in</h3>
+        <p>Set a tablet by the kids area. Parents type the last four digits of their phone or their last name, tap who's here and get name tags: one for each child, with their room and any allergy, and a pickup tag for the parent.</p>
+        <ul><li>Prints to a Dymo or Brother label printer</li><li>First-time families check in as guests in a minute</li><li>Allergies go to the classroom as the kids arrive</li></ul>
+        <a class="btn" href="app/?demo#kidsdemo-kiosk">Try the kiosk in the demo</a>
+      </div>
+    </div>
+
+    <div class="kids-panel" role="tabpanel" id="kp-pickup" aria-labelledby="kt-pickup">
+      <div class="kids-shots"><figure class="shot wide"><img src="img/app-kids-tags.webp" width="1400" height="973" loading="lazy" alt="The name tags after check-in: Eli Bell for Elementary, Nora Bell for Preschool with Allergy: Peanuts, and a pickup tag for Marcus Bell. Every tag carries the same code, L3V."></figure>
+        <div class="phone"><img src="img/app-kids-pickup-phone.webp" width="600" height="1298" loading="lazy" alt="A volunteer's phone after typing the pickup code: Pick up Eli and Nora, Nora's peanut allergy, and the three people allowed to pick them up, each with a Release button."></div></div>
+      <div class="kids-text">
+        <h3>Only to the right grown-up</h3>
+        <p>At the door, a volunteer types the code from the parent's tag. The app shows who may pick those children up, with photos, and records who took them and when. Parents can also check out from their own phone if your church allows it.</p>
+        <ul><li>A roster of every room, with allergy alerts</li><li>Grandparents and sitters on the family's list</li><li>Someone not on the list? Don't release, call the parent</li></ul>
+        <a class="btn" href="app/?demo#kidsdemo-pickup">Try check-out in the demo</a>
+      </div>
+    </div>
+
+    <div class="kids-panel" role="tabpanel" id="kp-parents" aria-labelledby="kt-parents">
+      <div class="kids-shots two-phones"><div class="phone"><img src="img/app-kids-parent-phone.webp" width="600" height="1298" loading="lazy" alt="The parent portal for Lily, age 7: checked in to Elementary with pickup code R3C and a Check out Lily button, her class with its room and teacher, and what her class is learning, The lost sheep."></div>
+        <div class="phone"><img src="img/app-kids-family-phone.webp" width="600" height="1298" loading="lazy" alt="The family page for The lost sheep: what the class learned, the big idea, questions to ask your child, and a button to print the coloring page."></div></div>
+      <div class="kids-text">
+        <h3>Parents see it all on their phone</h3>
+        <p>Who's checked in and their pickup code, each child's classes with the teacher and room, and the class's lesson: what they learned, questions for the drive home, a project and a coloring page to print.</p>
+        <ul><li>Check in from the car, before you reach the door</li><li>Message the teachers of your child's class</li><li>Classes suggested for each child's age</li></ul>
+        <a class="btn" href="app/?demo#kidsdemo-parents">Open the parent portal in the demo</a>
+      </div>
+    </div>
+    <p class="kids-all">Or <a href="app/?demo#kidsdemo">walk through all four in order</a>, the way a Sunday morning goes.</p>
   </div>
 </section>
 
@@ -327,6 +382,26 @@
   // Fetch the other games' pictures once the page is idle, so switching is instant.
   var warm = function () { Object.keys(games).forEach(function (k) { new Image().src = "img/app-game-" + k + "-tv.webp"; new Image().src = "img/app-game-" + k + "-phone.webp"; }); };
   if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { warm(); io.disconnect(); } }, { rootMargin: "600px" }); io.observe(view); } else warm();
+})();
+</script>
+<script>
+// Kids ministry: four tabs, one panel each. Without this script every panel shows, one after another.
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll(".kids-tabs [role=tab]"));
+  if (!tabs.length) return;
+  function show(tab, focus) {
+    tabs.forEach(function (t) { var on = t === tab; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; document.getElementById(t.getAttribute("aria-controls")).hidden = !on; });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { show(t); });
+    t.addEventListener("keydown", function (e) {
+      var j = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault(); show(tabs[(j + tabs.length) % tabs.length], true);
+    });
+  });
+  show(tabs[0]);
 })();
 </script>
 </body>
