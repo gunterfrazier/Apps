@@ -1380,3 +1380,8 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .art-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .4rem; }
 .art-photo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .art-photo .fine { flex: 1 1 240px; }
+
+/* Study and Words side by side at the top of the verse menu (read.tsx VerseActions). */
+.verse-study-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.verse-study-row .verse-words-action { padding-inline: 1.1rem; }
+.back-to-reading { display: inline-block; margin-bottom: .6rem; }

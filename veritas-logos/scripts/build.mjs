@@ -114,7 +114,7 @@ const secretKey = (k) => k.startsWith("sb_secret_") || (k.split(".").length === 
 if (accounts && secretKey(accounts.key)) throw new Error("site.config.json: accounts.key must be the publishable key, never a secret one");
 const browserConfig = JSON.stringify({ bibleTextsUrl: site.bibleTextsUrl || undefined, claudeUrl: site.claudeUrl || undefined, accounts }).replaceAll("<", "\\u003c");
 const siteConfig = `<script>window.VERITAS_CONFIG = ${browserConfig};</script>`;
-fs.writeFileSync("dist/index.html", shell("Veritas Logos", "app", siteConfig));
+fs.writeFileSync("dist/index.html", shell("Veritas Logos: Free Bible Study &amp; Teaching Guides", "app", siteConfig));
 fs.writeFileSync("dist/embed.html", shell("Veritas Logos", "embed"));
 
 const options = {

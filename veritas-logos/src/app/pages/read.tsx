@@ -9,7 +9,7 @@ import { peopleInPassage } from "../../core/people";
 import { BOOKS, bookName, parseReference } from "../../core/references";
 import { BUILT_IN, builtInSaved, canReadAloud, mb, NO_SPEECH, usesBuiltIn } from "../speech";
 import { openPlayer, playChapter, resumeVerse, usePlayer } from "../player";
-import { readHash, type ReadRoute } from "../routes";
+import { readHash, rememberReadingSpot, type ReadRoute } from "../routes";
 import { getData, HIGHLIGHT_COLORS, navigate, setPref, toast, update, useData, type HighlightColor } from "../store";
 import { ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
 import { NotebookPicker } from "./notebook-collection";
@@ -359,9 +359,9 @@ function ShareButtons({ book, chapter, verse, end, whole, small }: { book: numbe
 
 // The menu for what you've picked: one verse, a passage (tap another verse, or choose where it ends) or the whole
 // chapter (Study this chapter). Each choice opens its own page or does its job right here.
-function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onNote, onClose }: {
+function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onWords, onNote, onClose }: {
   book: number; chapter: number; verse: number; end?: number; total: number;
-  onEndChange: (end: number) => void; onStudy: () => void; onNote: () => void; onClose: () => void;
+  onEndChange: (end: number) => void; onStudy: () => void; onWords: () => void; onNote: () => void; onClose: () => void;
 }) {
   const { bookmarks, highlights } = useData();
   const last = end ?? verse;
@@ -386,7 +386,10 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
           </select></label>
         )}
       </div>
-      <button type="button" className="btn primary verse-study-action" onClick={onStudy}>{whole ? "Study chapter" : last > verse ? "Study passage" : "Study verse"}</button>
+      <div className="verse-study-row">
+        <button type="button" className="btn primary verse-study-action" onClick={onStudy}>{whole ? "Study chapter" : last > verse ? "Study passage" : "Study verse"}</button>
+        <button type="button" className="btn verse-words-action" onClick={onWords} aria-label={`Hebrew and Greek words in ${reference}`}>Words</button>
+      </div>
       <div className="verse-colors" role="group" aria-label="Highlight">
         <span className="fine">Highlight</span>
         {HIGHLIGHT_COLORS.map((c) => <button type="button" key={c} className={`swatch hl-${c} ${color === c ? "on" : ""}`} aria-label={`Highlight ${c}`} aria-pressed={color === c}
@@ -406,12 +409,12 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
   );
 }
 
-function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, initialNotes }: {
+function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, initialNotes, initialTab }: {
   book: number; chapter: number; verse: number; end: number;
-  onEndChange: (end: number) => void; onClose: () => void; docked: boolean; initialNotes: boolean;
+  onEndChange: (end: number) => void; onClose: () => void; docked: boolean; initialNotes: boolean; initialTab?: StudyTab;
 }) {
   const { prefs, highlights, bookmarks } = useData();
-  const [tab, setTab] = useState<StudyTab>("context");
+  const [tab, setTab] = useState<StudyTab>(initialTab ?? "context");
   const [showNote, setShowNote] = useState(initialNotes);
   const { data: total } = useAsync(() => verseCount(book, chapter), [book, chapter]);
   const reference = refOf(book, chapter, verse, end);
@@ -576,7 +579,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       document.removeEventListener("keydown", onEscape);
     };
   }, [readingOptions]);
-  const [sheet, setSheet] = useState<{ verse: number; end?: number; panel?: "study" | "note" } | null>(null);
+  const [sheet, setSheet] = useState<{ verse: number; end?: number; panel?: "study" | "note"; tab?: StudyTab } | null>(null);
   const verseTrigger = useRef<HTMLElement>(null);
   const [wordSelection, setWordSelection] = useState<WordSelection | null>(null);
   const closeWord = (restoreFocus = true) => {
@@ -737,6 +740,10 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     if (selection) teachVerse({ book, chapter, verse: selection.verse, end: selection.end ?? selection.verse, translation });
   }, [book, chapter, selection?.verse, selection?.end, translation]);
   const inRange = (v: number) => Boolean(selection && v >= selection.verse && v <= (selection.end ?? selection.verse));
+  useEffect(() => {
+    const v = selection?.verse, e = selection?.end;
+    rememberReadingSpot(readHash({ book, chapter, verse: v, verseEnd: e, translation: route?.translation }), v ? refOf(book, chapter, v, e && e > v ? e : undefined) : `${bookName(book)} ${chapter}`);
+  }, [book, chapter, selection?.verse, selection?.end]);
   const showTray = Boolean(sheet && !wide && !sheet.panel && !picker);
   useLayoutEffect(() => {
     const wrap = readerWrap.current;
@@ -762,10 +769,10 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     return () => window.removeEventListener("keydown", onEscape);
   }, [showTray, sheet?.verse, wordSelection, readingOptions]);
   const verseSheet = sheet && (wide || sheet.panel) && (
-    <VerseSheet key={sheet.panel} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end ?? sheet.verse} docked={wide}
+    <VerseSheet key={`${sheet.panel}-${sheet.tab ?? ""}`} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end ?? sheet.verse} docked={wide} initialTab={sheet.tab}
       initialNotes={sheet.panel === "note"} onEndChange={(end) => setSheet({ ...sheet, end })}
       onClose={() => {
-        setSheet(wide ? null : { ...sheet, panel: undefined });
+        setSheet(wide ? null : { ...sheet, panel: undefined, tab: undefined });
         requestAnimationFrame(() => {
           if (wide) verseTrigger.current?.focus({ preventScroll: true });
           else readerWrap.current?.querySelector<HTMLButtonElement>(".verse-study-action")?.focus({ preventScroll: true });
@@ -980,7 +987,8 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       )}
       {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end} total={verses?.length ?? sheet.end ?? sheet.verse}
         onEndChange={(end) => setSheet({ ...sheet, end: end > sheet.verse ? end : undefined })}
-        onStudy={() => setSheet({ ...sheet, panel: "study" })} onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} />}
+        onStudy={() => setSheet({ ...sheet, panel: "study" })} onWords={() => setSheet({ ...sheet, panel: "study", tab: "words" })}
+        onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} />}
       {!wide && verseSheet}
       {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => setMenu(null)}
         onStudy={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined })}

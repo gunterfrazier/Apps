@@ -119,7 +119,7 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
       const r = tail ? parseReadParts(tail) : null;
       return { node: <SymbolsPage key={tail} initial={r ? refOf(r.book, r.chapter, r.verse, r.verseEnd) : undefined} />, tab: "study" };
     }
-    case "library": return { node: <LibraryPage />, tab: "library" };
+    case "library": return { node: <LibraryPage key={tail} initialTab={tail} />, tab: "library" };
     case "memorize": return { node: <MemorizePage />, tab: "library" };
     case "reading": return { node: <ReadingPage />, tab: "library" };
     case "account": return { node: <AccountPage />, tab: "library" };

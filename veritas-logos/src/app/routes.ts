@@ -4,6 +4,13 @@ import { BOOKS, parseReference } from "../core/references";
 export const bookSlug = (book: number) => BOOKS[book - 1].name.toLowerCase().replace(/\s+/g, "");
 const bySlug = new Map(BOOKS.map((b) => [b.name.toLowerCase().replace(/\s+/g, ""), b.number]));
 
+/** Where you were reading, so a word or lexicon page opened from there can take you back (kept for this tab). */
+const SPOT = "vl.readingSpot";
+export function rememberReadingSpot(hash: string, label: string) { try { sessionStorage.setItem(SPOT, JSON.stringify({ hash, label, at: Date.now() })); } catch { /* storage off */ } }
+export function readingSpot(): { hash: string; label: string } | null {
+  try { const s = JSON.parse(sessionStorage.getItem(SPOT) || "null"); return s && Date.now() - s.at < 4 * 3600e3 ? s : null; } catch { return null; }
+}
+
 export interface ReadRoute { book: number; chapter: number; verse?: number; verseEnd?: number; translation?: TranslationId }
 
 export function readHash(r: ReadRoute): string {
