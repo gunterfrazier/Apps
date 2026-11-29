@@ -922,3 +922,56 @@ body.dash-dragging, body.dash-dragging * { cursor: grabbing !important; user-sel
 @container (max-width: 860px) { .dash-grid .dash-cell { grid-column: span 12 !important; } }
 .dash-cell-head { flex-wrap: wrap; }
 .dash-tools { flex-shrink: 0; }
+
+/* ---------- Canva (89d-canva.js) ---------- */
+.canva-panel { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.canva-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(135deg, #00c4cc, #7d2ae8); color: #fff; }
+.canva-text { flex: 1 1 260px; display: grid; gap: 2px; min-width: 0; }
+.canva-text .muted { font-size: .9rem; }
+.canva-panel .btns { margin: 0; }
+.canva-search { display: flex; gap: 8px; align-items: end; margin-bottom: 14px; }
+.canva-search .field { flex: 1; margin: 0; }
+.canva-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.canva-design { display: grid; gap: 4px; text-align: left; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; font: inherit; color: inherit; }
+.canva-design:hover, .canva-design:focus-visible { border-color: var(--brand-line); box-shadow: var(--sh-1); }
+.canva-design.busy { opacity: .6; cursor: progress; }
+.canva-design b { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canva-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--sunken); color: var(--ink-3); }
+.canva-thumb img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ---------- Cameras (98w-cameras.js) ---------- */
+.cam-bar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 14px 0 12px; }
+.cam-bar .sec-head { margin-right: auto !important; }
+.cam-cols { display: inline-flex; gap: 4px; }
+.cam-cols .chip { padding: 4px 10px; font-size: .8rem; min-height: 0; }
+.cam-grid { display: grid; grid-template-columns: repeat(var(--cam-cols, 2), minmax(0, 1fr)); gap: 12px; }
+.cam-grid.mini { gap: 8px; }
+.cam-tile { margin: 0; min-width: 0; }
+.cam-view { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0d1117; }
+.cam-media, .cam-el { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; display: block; background: #0d1117; }
+.cam-dot { position: absolute; top: 8px; left: 8px; width: 9px; height: 9px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+.cam-tile.down .cam-dot { background: #e5484d; }
+.cam-tile.down .cam-view::after { content: "Can't reach this camera"; position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 10px;
+  background: rgba(0,0,0,.7); color: #fff; font-size: .8rem; }
+.cam-off { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; padding: 14px; text-align: center; color: #c9d1d9; font-size: .85rem; }
+.cam-off svg { justify-self: center; }
+.cam-tile figcaption { display: flex; align-items: center; gap: 8px; padding: 6px 2px 0; min-width: 0; }
+.cam-tile figcaption b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-tile figcaption .faint { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-tile.mini figcaption { font-size: .85rem; padding-top: 4px; }
+.cam-tools { margin-left: auto; display: inline-flex; gap: 2px; flex-shrink: 0; }
+.cam-focus { margin-bottom: 14px; }
+.cam-focus .cam-view { aspect-ratio: 16 / 9; max-height: 72vh; }
+.cam-form .cam-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.cam-test:not(:empty) { max-width: 360px; margin: 4px 0 12px; }
+.cam-help h3 { font-size: 1rem; margin: 18px 0 6px; }
+.cam-help ul { padding-left: 1.2em; } .cam-help li { margin: 4px 0; }
+.cam-help code { font-size: .85em; background: var(--sunken); padding: 1px 4px; border-radius: 4px; word-break: break-all; }
+.sec-desk-cams .cam-grid { margin-top: 6px; }
+.pop-cams { min-height: 100vh; background: #05070a; color: #e6edf3; padding: 12px; box-sizing: border-box; }
+.pop-cams .pop-dash-head .faint { color: #8b949e; }
+.pop-cams .cam-grid.wall { gap: 8px; }
+.pop-cams .cam-tile figcaption { color: #e6edf3; }
+@media (max-width: 700px) { .cam-grid:not(.mini) { grid-template-columns: 1fr; } .cam-cols { display: none; } }
+.sec-desk-cams .cam-tile.mini figcaption .faint { display: none; }

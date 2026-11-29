@@ -52,6 +52,7 @@ function securitySections() {
     medical: canSuperviseSecurity(),
     protocols: canLeadSecurity(),
     access: isSecurityMember() || securityAdmin(),
+    cameras: isSecurityMember(),
   };
 }
 
@@ -1060,6 +1061,7 @@ function securitySeg(active) {
     ["security-doors", canSuperviseSecurity() ? "Doors & Entryways" : "My Door Checks", access.doors],
     ["security-rollcall", `Roll Call${unacc ? ` (${unacc})` : ""}`, access.rollcall],
     ["security-reunify", "Child Reunification", access.reunify],
+    ["security-cameras", "Cameras", access.cameras],
     ["security-medical", "Medical & AED", access.medical],
     ["security-protocols", "5-Level Protocols", access.protocols],
     ["security-access", "Access & approvals", access.access],
@@ -1071,7 +1073,7 @@ Screens.security = (tail = "") => {
   if (tail.startsWith("message-")) return renderRadioMessage(tail.slice(8));
   const incidentRoute = tail.startsWith("incidents-") ? tail.slice("incidents-".length) : "";
   const accessRoute = ["access", "access-roles", "access-roster", "access-assign"].includes(tail);
-  const sub = incidentRoute ? "incidents" : accessRoute ? "access" : ["drill", "incidents", "doors", "rollcall", "reunify", "medical", "protocols"].includes(tail) ? tail : "";
+  const sub = incidentRoute ? "incidents" : accessRoute ? "access" : ["drill", "incidents", "doors", "rollcall", "reunify", "medical", "protocols", "cameras"].includes(tail) ? tail : "";
   if (!sub && !isSecurityMember()) return { redirect: securityAdmin() ? "security-access" : "safety-status" };
   if (sub && !securitySections()[sub]) return { redirect: isSecurityMember() ? "security" : securityAdmin() ? "security-access" : "home" };
   if (tail === "access-assign" && !securityAdmin()) return { redirect: "security-access-roster" };
@@ -1092,6 +1094,7 @@ Screens.security = (tail = "") => {
   else if (sub === "rollcall") bodyContent = renderSecurityRollCall(c);
   else if (sub === "reunify") bodyContent = renderSecurityReunification(c);
   else if (sub === "medical") bodyContent = renderSecurityMedical(c);
+  else if (sub === "cameras") bodyContent = renderSecurityCameras(c);
   else if (sub === "protocols") bodyContent = renderSecurityProtocolGenerator(c);
   else if (sub === "access") bodyContent = renderSecurityAccess(c, `security-${tail}`);
 

@@ -74,3 +74,6 @@ verify_jwt = false
 
 [functions.veritas]
 verify_jwt = false
+
+[functions.canva]
+verify_jwt = false
