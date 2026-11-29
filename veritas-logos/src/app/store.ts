@@ -167,6 +167,13 @@ const flush = () => { if (saveTimer) { clearTimeout(saveTimer); writeNow(); } };
 window.addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
 
+// Another window or tab in this browser saved (the second screen, a second tab): take its copy, unless this window
+// has a save of its own waiting to go out.
+window.addEventListener("storage", (e) => {
+  if (e.key !== KEY || !e.newValue || saveTimer) return;
+  try { state = mergeData(JSON.parse(e.newValue)); listeners.forEach((l) => l()); } catch { /* not ours to fix */ }
+});
+
 export function update(fn: (d: UserData) => UserData) {
   state = fn(state);
   persist();

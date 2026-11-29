@@ -14,6 +14,7 @@ import { ExegesisBlock, ExploreSheet, JobError, JobProgress, sectionText, useAiM
 import { PassageSearchBlock } from "./passage-search";
 import { symbolsHash } from "./symbols-link";
 import { GuideOutline, ResearchPane } from "./guide-desk";
+import { openTeach, teachBlank, teachGuide, teachStep, useTeachState } from "../teach";
 import { useMedia } from "./scholar-ui";
 import { draftKey, enqueueJob, exploreKey, markSeen, removeJob, useJob } from "../ai-jobs";
 import { appBase, copyText, decodeFromLink, encodeForLink, IS_ARTIFACT, saveFile } from "../files";
@@ -336,6 +337,7 @@ export function GuidePage({ id }: { id: string }) {
         <div><label className="label" htmlFor="gt">Translation</label><TranslationSelect localOnly id="gt" value={guide.translation} onChange={(t) => set({ ...guide, translation: t })} /></div>
         <div><label className="label" htmlFor="gl">Lens</label><LensSelect id="gl" value={guide.lens} onChange={(l) => set({ ...guide, lens: l, subtitle: `${GUIDE_FORMATS.find((f) => f.id === guide.format)?.name} · ${lensName(l)}` })} /></div>
       </div>
+      {wide && <TeachBar guide={guide} current={current} />}
       <div className="segmented" role="tablist">
         {(["edit", "read", "share"] as const).map((v) => <button type="button" key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v === "edit" ? "Edit" : v === "read" ? "Read" : "Share and export"}</button>)}
       </div>
@@ -547,3 +549,25 @@ export function SharedGuidePage({ code }: { code: string }) {
   );
 }
 export { TRANSLATIONS };
+
+/** On a computer: show the guide on a second screen, a section at a time, and move it along from here. */
+function TeachBar({ guide, current }: { guide: Guide; current: string }) {
+  const { at, open } = useTeachState();
+  const [blank, setBlank] = useState(false);
+  const start = () => {
+    const i = Math.max(0, guide.sections.findIndex((s) => s.id === current));
+    if (openTeach(`teach-guide-${guide.id}`)) { setTimeout(() => teachGuide(guide.id, i), 900); toast("Drag the new window onto the projector or TV. Press F there for full screen."); }
+  };
+  return (
+    <div className="teach-bar" role="group" aria-label="Second screen">
+      <button type="button" className="btn small" onClick={start} title="Open a window for a projector or TV that shows the guide a section at a time">Second screen</button>
+      {open && at && <>
+        <button type="button" className="btn small" onClick={() => teachStep(-1)} disabled={at.index === 0} aria-label="Previous section">‹ Previous</button>
+        <span className="fine">Showing {at.index + 1} of {at.total}: <b>{guide.sections[at.index]?.heading}</b></span>
+        <button type="button" className="btn small primary" onClick={() => teachStep(1)} disabled={at.index >= at.total - 1} aria-label="Next section">Next ›</button>
+        <button type="button" className="btn small" onClick={() => { const id = current || guide.sections[0]?.id; const i = guide.sections.findIndex((s) => s.id === id); if (i >= 0) teachGuide(guide.id, i); }} disabled={!current}>Show the section I'm on</button>
+        <button type="button" className="btn small" aria-pressed={blank} onClick={() => { teachBlank(!blank); setBlank(!blank); }}>{blank ? "Show" : "Blank"}</button>
+      </>}
+    </div>
+  );
+}
