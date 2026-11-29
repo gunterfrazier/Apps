@@ -881,3 +881,44 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .td-funds .btns { margin: 0 0 0 auto; }
   .td-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(180px, 1fr); }
 }
+
+/* ---------- The dashboard on a computer (79c-dashboard-desk.js) ---------- */
+.dash-hint { margin: 6px 0 0; font-size: .85rem; }
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; margin-top: 14px; align-items: start; }
+.dash-cell { min-width: 0; position: relative; }
+.dash-cell-head { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 8px; }
+.dash-cell-head h2 { flex: 1; margin: 0; font-size: 1.05rem; min-width: 0; }
+.dash-cell .panel { margin: 0; }
+.dash-cell .stat-tiles { margin: 0; }
+.dash-handle { display: grid; place-items: center; width: 28px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink-3); cursor: grab; touch-action: none; }
+.dash-handle:hover, .dash-handle:focus-visible { background: var(--sunken); color: var(--ink); }
+.dash-handle:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.dash-tools { display: flex; align-items: center; gap: 6px; opacity: 0; transition: opacity .15s; }
+.dash-cell:hover .dash-tools, .dash-cell:focus-within .dash-tools { opacity: 1; }
+.dash-tools .chip { padding: 4px 10px; font-size: .78rem; min-height: 0; }
+.dash-tools .chip[data-act=dash-compare][aria-pressed=true] { opacity: 1; }
+.dash-cell:has(.dash-tools .chip[data-act=dash-compare][aria-pressed=true]) .dash-tools { opacity: 1; }
+.dash-sizes { display: inline-flex; gap: 4px; }
+@media (hover: none) { .dash-tools { opacity: 1; } }
+.dash-cell.dragging { opacity: .45; }
+body.dash-dragging, body.dash-dragging * { cursor: grabbing !important; user-select: none; }
+.dash-cell.drop-before::before, .dash-cell.drop-after::after { content: ""; position: absolute; z-index: 2; background: var(--brand); border-radius: 3px; }
+.dash-cell.drop-before::before { left: -11px; top: 0; bottom: 0; width: 4px; }
+.dash-cell.drop-after::after { right: -11px; top: 0; bottom: 0; width: 4px; }
+.dash-cell[style*="span 12"].drop-before::before { left: 0; right: 0; top: -11px; bottom: auto; width: auto; height: 4px; }
+.dash-cell[style*="span 12"].drop-after::after { left: 0; right: 0; bottom: -11px; top: auto; width: auto; height: 4px; }
+.stat-tile.drill { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.stat-tile.drill:hover { border-color: var(--brand-line); box-shadow: var(--sh-1); }
+.stat-tile.drill:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.viz-pair { display: flex; align-items: flex-end; gap: 2px; height: 100%; width: 72%; }
+.viz-pair i { flex: 1; min-height: 1px; border-radius: 3px 3px 0 0; }
+.viz-compare { margin: 8px 0 0; font-size: .9rem; color: var(--ink-2); }
+.viz-compare .delta.up { color: var(--ok); } .viz-compare .delta.down { color: var(--warn, #b7791f); }
+.dash-drill .report-filters { margin-top: 0; }
+/* On the wall screen the grid stays; the controls don't show. */
+.pop-dash .dash-grid { gap: 22px; }
+/* Beside an open drawer, or on a narrower window, the widgets stack. */
+.dash-wrap { container-type: inline-size; }
+@container (max-width: 860px) { .dash-grid .dash-cell { grid-column: span 12 !important; } }
+.dash-cell-head { flex-wrap: wrap; }
+.dash-tools { flex-shrink: 0; }

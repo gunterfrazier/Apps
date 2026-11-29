@@ -128,6 +128,7 @@ setTimeout(() => { try { preparePendingGameNights(); } catch { /* keep the plan 
 function addDesignSamples(st) {
   const R = "riverside", c = st.churches[R];
   if (!c) return;
+  addLastYear(st);
   const now = Date.now(), ago = (d, h = 0) => new Date(now - d * DAY - h * 3600e3).toISOString();
   const here = (k) => (st[k] ||= []);
   const web = c.handle ? `ourfaithfulchurch.com/${c.handle}` : c.name;
@@ -161,4 +162,23 @@ function sandboxHeartbeat() {
   if (typeof SANDBOX === "undefined" || !SANDBOX || !S.state?.devices) return;
   const t = new Date().toISOString();
   for (const d of S.state.devices) if (d.settings?.sampleLive) d.lastSeen = t;
+}
+
+/** Riverside's history reaches a full year back past the last 8 weeks and 6 months, so the dashboard's "Last year" comparison has both sides. */
+function addLastYear(st) {
+  const att = (st.attendance ||= []), gifts = (st.gifts ||= []);
+  if (att.some((a) => a.id?.startsWith("riverside-ly-"))) return;
+  const t = today(), sunday = (w) => isoAdd(t, -(isoDow(t) || 7) - 7 * (w - 1)), rnd = (n) => { const x = Math.sin(n * 91.7 + 12.3) * 43758.5453; return x - Math.floor(x); };
+  const sizes = { "riverside-main@09:00": [150, 34, 70], "riverside-main@11:00": [205, 46, 95], "riverside-east@10:00": [72, 18, 0] };
+  for (let w = 53; w <= 64; w++) Object.entries(sizes).forEach(([k, [a, kd, o]], j) => {
+    const [locationId, time] = k.split("@"), date = sunday(w), r = (n) => 0.86 + 0.16 * rnd(w * 17 + j * 5 + n);
+    if (att.some((x) => x.serviceKey === `${date}T${time}@${locationId}`)) return;
+    att.push({ id: `riverside-ly-${w}-${j}`, churchId: "riverside", serviceKey: `${date}T${time}@${locationId}`, date, time, locationId,
+      adults: Math.round(a * 0.9 * r(1)), kids: Math.round(kd * 0.9 * r(2)), online: Math.round(o * 0.8 * r(3)), by: "sample" });
+  });
+  // Gifts from a year and a half ago, following the same givers' pattern a little lower.
+  const now = Date.now(), cut = (d) => now - d * DAY;
+  gifts.filter((g) => g.churchId === "riverside" && /^riverside-hist/.test(g.id) && Date.parse(g.at) < cut(190) && Date.parse(g.at) > cut(380)).forEach((g, i) => {
+    gifts.push({ ...g, id: `riverside-ly-${g.id}`, at: new Date(Date.parse(g.at) - 185 * DAY).toISOString(), amount: Math.max(10, Math.round((g.amount * (0.7 + 0.2 * rnd(i))) / 5) * 5) });
+  });
 }
