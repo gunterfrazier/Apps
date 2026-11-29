@@ -2435,6 +2435,64 @@ await step("desktop reports: real tables", async () => {
     await d.goto(base + "#home"); await d.evaluate(() => localStorage.removeItem("ofc-dt"));
   } finally { await d.close(); }
 });
+await step("treasurer's desk: keyboard entry, the ledger, approving, correcting and removing", async () => {
+  const was = await page.evaluate(() => { const S = __app.S, m = S.membership(), r = m.roleId; m.roleId = "admin"; S.save(); S.flush?.(); return r; });
+  const t = await tab(1440, 900);
+  try {
+    await openWhenThere(t, base + "?debug#treasurer", ".td");
+    const st = () => t.evaluate(() => __app.S.state);
+    // A gift from the keyboard: Enter adds it, the name field is ready for the next, and the date and fund stay.
+    await t.selectOption(".td-entry select[name=fundId]", { label: "Missions" });
+    await t.fill(".td-entry [name=name]", "Ruth Hollis"); await t.fill(".td-entry [name=amount]", "75"); await t.press(".td-entry [name=amount]", "Enter");
+    await t.waitForSelector(".td-table tr:has-text('Ruth Hollis'):has-text('$75')");
+    if (!(await t.evaluate(() => document.activeElement?.matches(".td-entry [data-td-first]")))) throw new Error("after Enter, the name field should be ready for the next line");
+    if ((await t.inputValue(".td-entry select[name=fundId]")) !== "missions") throw new Error("the fund should carry over to the next line");
+    const gift = (await st()).gifts.find((g) => g.name === "Ruth Hollis" && g.amount === 75 && g.fundId === "missions");
+    if (!gift?.recordedBy) throw new Error("the gift should be recorded by hand, in your name");
+    // An expense: the line changes to Paid to and Department.
+    await t.selectOption(".td-entry select[name=kind]", "out"); await t.waitForSelector(".td-entry .e-name span:text('Paid to')");
+    await t.fill(".td-entry [name=name]", "Home Depot"); await t.fill(".td-entry [name=amount]", "42.10"); await t.press(".td-entry [name=amount]", "Enter");
+    await t.waitForSelector(".td-table tr:has-text('Home Depot'):has-text('$42.10')");
+    if (!(await st()).expenses.some((e) => e.payee === "Home Depot" && e.amount === 42.1 && e.status === "paid")) throw new Error("the expense should be saved as paid");
+    // Picking a fund narrows the ledger to it.
+    await t.click(".td-funds [data-fund=missions]"); await t.waitForSelector(".td-funds [data-fund=missions].on");
+    const funds = await t.evaluate(() => [...document.querySelectorAll(".td-table tr[data-key]")].map((r) => r.dataset.key));
+    const lines = await t.evaluate((keys) => keys.map((k) => { const [kind, id] = k.split(":"); return __app.S.get(kind === "g" ? "gifts" : "expenses", id)?.fundId; }), funds);
+    if (!lines.length || lines.some((f) => f !== "missions")) throw new Error(`only Missions lines should show, got ${[...new Set(lines)]}`);
+    await t.click(".td-funds [data-fund=all]");
+    // An expense someone submitted: approve it from the line's panel.
+    const pending = await t.evaluate(() => { const e = __app.S.list("expenses").find((x) => x.status === "pending-approval") || __app.S.add("expenses", { date: __app.isoDay(new Date()), payee: "Party City", amount: 31.5, fundId: "general", department: "youth", method: "card", status: "pending-approval", by: "u-linda" }); __app.S.save(); return e.id; });
+    await t.click("[data-act=td-kind][data-kind=wait]"); await t.click(`.td-table tr[data-key="e:${pending}"]`);
+    await t.click(".td-detail [data-act=td-approve]");
+    await t.waitForFunction((id) => __app.S.get("expenses", id)?.status === "paid", pending);
+    if (await t.$(`.td-table tr[data-key="e:${pending}"]`)) throw new Error("an approved expense shouldn't stay under To approve");
+    await t.click("[data-act=td-kind][data-kind=all]");
+    // A gift from the payment processor opens read-only.
+    const online = await t.evaluate(() => __app.S.list("gifts").find((g) => !g.recordedBy && g.status === "paid" && g.at.slice(0, 4) === String(new Date().getFullYear()))?.id);
+    if (online) {
+      await t.fill("[data-td-search]", ""); await t.evaluate((id) => { location.hash = "treasurer"; }, online);
+      await t.evaluate((id) => { const el = document.querySelector(`.td-table tr[data-key="g:${id}"]`); el ? el.click() : null; }, online);
+      if (await t.$(`.td-table tr[data-key="g:${online}"]`)) { await t.waitForSelector(".td-detail :text(\"can't be changed here\")"); if (await t.$(".td-detail form[data-form=td-save]")) throw new Error("a processor's gift shouldn't be editable"); }
+    }
+    // Correct the hand-entered gift, then remove it.
+    await t.fill("[data-td-search]", "Ruth Hollis"); await t.waitForTimeout(400); await t.waitForSelector(`.td-table tr[data-key="g:${gift.id}"]`);
+    if (await t.locator(".td-table tr[data-key]").count() < 1) throw new Error("the search should find the gift");
+    await t.click(`.td-table tr[data-key="g:${gift.id}"]`);
+    await t.fill(".td-detail [name=amount]", "80"); await t.click(".td-detail form[data-form=td-save] button:not([type])");
+    await t.waitForFunction((id) => __app.S.get("gifts", id)?.amount === 80, gift.id);
+    await t.click(".td-detail [data-act=td-delete]"); await t.click("#scrim [data-act=td-delete-yes]");
+    await t.waitForFunction((id) => !__app.S.get("gifts", id), gift.id);
+    // Arrow keys move through the ledger.
+    await t.fill("[data-td-search]", ""); await t.waitForTimeout(400);
+    await t.focus(".td-table tbody tr[data-key]"); const first = await t.getAttribute(".td-table tbody tr[data-key]", "data-key");
+    await t.keyboard.press("ArrowDown");
+    await t.waitForFunction((k) => { const on = document.querySelector(".td-table tr.on"); return on && on.dataset.key !== k && document.activeElement === on; }, first);
+    await t.screenshot({ path: join(shots, "treasurer-desk.png") });
+  } finally { await t.close(); await page.evaluate((r) => { const S = __app.S, m = S.membership(); m.roleId = r; S.save(); }, was); }
+  // A phone keeps the phone layout.
+  await goTo("treasurer"); if (await page.$(".td")) throw new Error("a phone should keep the treasurer's phone layout");
+});
+
 await step("offering count: counters, a second counter, and the depositor", async () => {
   if (!(await page.evaluate(() => __app.S.can("manage.roles")))) { await goTo("me"); await page.click("[data-act=demo-role]"); await page.click('#scrim [data-act=demo-role-set][data-id="admin"]'); await sheetGone(); }
   // The primary account holder keeps every permission whatever their role: hand that to someone else for this step.
