@@ -1,3 +1,5 @@
+import { ChartPanel } from "../desk";
+import { useMedia } from "./scholar-ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { newId } from "../../core/guide";
 import { buildSubgraph, describeRelationshipStep, findShortestPath, formatGenerations, getFigure, getSiblings, lineageFromAdam, parentLink, resolveFigures, stepLink, summarizePath } from "../../core/figure-graph";
@@ -287,6 +289,8 @@ function Tree({ id }: { id: string }) {
   }, [layout, onPath]);
 
   const sel = selected ? getFigure(selected) : null;
+  // On a computer, the person you click opens beside the tree (desk.tsx ChartPanel).
+  const wide = useMedia("(min-width: 1100px)");
   return (
     <div className="page tree-page">
       <h1 className="page-title">Family tree</h1>
@@ -326,7 +330,11 @@ function Tree({ id }: { id: string }) {
           <button type="button" aria-label="Zoom out" onClick={() => zoom(0.8)}>−</button>
         </div>
       </div>
-      {sel && (
+      {sel && wide && sel.id !== id && <ChartPanel title={sel.name} onClose={() => setSelected(null)}>
+        <p className="action-row"><a className="btn small primary" href={`#tree-${sel.id}`}>Center the tree here</a><a className="btn small" href={`#person-${sel.id}`}>Open the full page</a></p>
+        <PersonPage key={sel.id} id={sel.id} />
+      </ChartPanel>}
+      {sel && !wide && (
         <div className="tree-detail">
           <div><strong>{sel.name}</strong><span className="fine"> {sel.title}</span></div>
           <div className="action-row">

@@ -8,6 +8,7 @@ import { navigate } from "../store";
 import { CiteButton, Actions } from "./scholar-ui";
 import { useData } from "../store";
 import { ErrorNote, Loading, RefLink, RefText, Sheet, useAsync } from "../ui";
+import { ChartPanel } from "../desk";
 import { addSectionsToGuide } from "./insights";
 import { SubNav } from "./people";
 
@@ -454,7 +455,7 @@ function Detail({ it, items, onPick, onClose, chron }: { it: TimeItem; items: Ti
     it.label, guides, activeGuideId, prefs.translation, prefs.lens,
   );
   return (
-    <Sheet title={it.label} onClose={onClose}>
+    <ChartPanel title={it.label} onClose={onClose}>
       <p className="tl-date">{dateLine(it)}{it.estimated && it.ah && it.band !== "nt" && it.band !== "writer" ? ". Estimated in the source." : ""}</p>
       {it.ah && <p className="fine">Year {it.ah[0]}{it.ah[1] !== it.ah[0] ? ` to ${it.ah[1]}` : ""} counted from creation in BibleData.{it.ussherBc ? ` Ussher's Annals (1650) put this at ${it.ussherBc} BC.` : ""}</p>}
       {it.note && <p className="fine">{it.note}</p>}
@@ -473,7 +474,7 @@ function Detail({ it, items, onPick, onClose, chron }: { it: TimeItem; items: Ti
           <div className="chips">{alongside.map((o) => <button type="button" key={o.key} className="chip" onClick={() => onPick(o)}>{o.label}</button>)}</div>
         </>
       )}
-    </Sheet>
+    </ChartPanel>
   );
 }
 
@@ -652,7 +653,7 @@ export function ChurchHistoryPage({ eventId }: { eventId?: string }) {
           )}
           {view === "chart" && <p className="fine">Pick a period or step through them with the arrows. Drag to move and pinch to zoom. Names appear as you zoom in. Landmarks repeat a few major events so the zoomed-out chart has names on it.</p>}
           <p className="fine">{events.length} events. Older events are checked against Schaff's History of the Christian Church or The Creeds of Christendom, and later ones against the web page each names. The list is a selection, and Schaff wrote from a Protestant point of view, so compare other histories for contested events.</p>
-          {pick && <Sheet title={pick.title} onClose={close}><EventDetail e={pick} all={events} onPick={(e) => navigate(eventHash(e.id))} /></Sheet>}
+          {pick && <ChartPanel title={pick.title} onClose={close}><EventDetail e={pick} all={events} onPick={(e) => navigate(eventHash(e.id))} /></ChartPanel>}
         </>
       )}
     </div>

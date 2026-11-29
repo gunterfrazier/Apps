@@ -1305,3 +1305,13 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
   .split-empty p { max-width: 32ch; }
   .split-detail .back { display: none; }
 }
+
+/* ---------- Details beside a chart (desk.tsx ChartPanel) ---------- */
+@media (min-width: 1100px) {
+  .chart-panel { position: fixed; z-index: 22; right: 0; top: var(--header-height, 58px); bottom: 0; width: 440px; display: flex; flex-direction: column;
+    background: var(--bg); border-left: 1px solid var(--line); box-shadow: -18px 0 40px -30px rgba(0, 0, 0, .35); }
+  .chart-panel .dock-body .page { padding: 0; max-width: none; }
+  .chart-panel .dock-body .page-title { font-size: 1.6rem; }
+  .chart-panel-open .app.desk main { padding-right: 440px; }
+  .chart-panel-open .app.desk .ai-pill { right: 452px; }
+}
