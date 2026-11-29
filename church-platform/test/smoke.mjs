@@ -2587,6 +2587,8 @@ await step("game night: host a room, phones join and play all three games with t
     await a.reload(); await a.waitForSelector(`.pl-center h1:has-text("You're in, Ana!")`);
     if (await host.locator(".gm-chip").count() !== 2) throw new Error("a reload shouldn't add a second Ana");
     await host.screenshot({ path: join(shots, "99g-game-lobby.png") });
+    // The security radio never sits over the big screen or a player's phone.
+    for (const p of [host, a]) if (await p.isVisible("#security-radio-dock")) throw new Error("the security radio dock covers a game screen");
     await host.evaluate(() => { __app.game().GH.games.forEach((g) => { g.rounds = 1; }); });
     const space = async () => { await host.keyboard.press("Space"); await host.waitForTimeout(120); };
     // Teams are split evenly at the start.
@@ -4801,10 +4803,14 @@ await step("nfc tags", async () => {
   await page.screenshot({ path: join(shots, "nfc-suppliers.png"), fullPage: true });
   // Tap Tag's ready-made signs: pick a tag link to paste at checkout.
   await page.click('[data-act=nfc-order-start][data-id="taptag-chairs"]'); await page.waitForSelector(".nfc-pick");
+  // The demo church has tag links of its own, so pick the one this test made.
+  const testTag = await page.evaluate(() => __app.S.list("tagLinks").find((t) => t.code === "give-test")?.id);
+  await page.check(`.nfc-pick input[value="${testTag}"]`);
+  await page.waitForFunction(() => document.querySelector(".nfc-builder .nfc-url-box")?.textContent.includes("/t/give-test"));
   if (!(await page.textContent(".nfc-builder .nfc-url-box")).includes("/t/give-test")) throw new Error("the ready-made signs should show the tag link to paste");
   await page.click("[data-act=nfc-order-back]"); await page.waitForSelector(".nfc-supplier");
   await page.click('[data-act=nfc-order-start][data-id=gototags]'); await page.waitForSelector(".nfc-builder");
-  await page.fill('input[data-input=nfc-qty]', "100"); await page.waitForTimeout(600);
+  await page.fill(`input[data-input=nfc-qty][data-id="${testTag}"]`, "100"); await page.waitForTimeout(600);
   await expectText("100 tags"); await expectText("$95.00 before");
   await page.fill("form[data-form=nfc-design] input[name=headline]", "Tap to give"); await page.waitForTimeout(100);
   if (!(await page.textContent("#nfc-preview svg")).includes("Tap to give")) throw new Error("the preview should show the headline");
@@ -4869,6 +4875,37 @@ await step("website at the root sends app links on", async () => {
     await cx.close(); }
   { const { p, cx } = await open(siteBase + "?home");
     if (!(await p.textContent("#faq")).includes("What does it cost?")) throw new Error("the website should say what it costs"); await cx.close(); }
+});
+
+await step("the demo church shows the newest features", async () => {
+  // The demo opens in a browser of its own (its own storage), at desktop size, the way the website's button opens it.
+  const dctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const d = await dctx.newPage(); d.on("pageerror", (e) => errors.push(`demo: ${e.message}`));
+  try {
+    await d.goto(siteBase + "app/?demo&debug#home"); await d.waitForSelector("main"); await d.waitForFunction(() => window.__app?.S?.church?.()?.id === "riverside");
+    const got = await d.evaluate(() => { const S = __app.S, R = "riverside", list = (k) => (S.state[k] || []).filter((x) => x.churchId === R);
+      return { booth: S.church().labs?.booth === true, graphics: list("graphics").length, tags: list("tagLinks").length, questions: list("gameQuestions").length, nights: list("gameNights").length,
+        pins: Object.keys(S.state.wsPins?.[R] || {}).length, open: list("securityIncidents").filter((x) => x.status === "open").length,
+        cues: S.get("services", "riverside-svc-1").segments.filter((x) => x.cues?.length).length, screens: list("devices").filter((x) => ["display", "stage", "overlay", "workstation"].includes(x.type)).length,
+        security: (S.state.securityAccessAssignments || []).some((a) => a.userId === S.me().id) }; });
+    const want = { booth: true, graphics: 3, tags: 4, questions: 4, nights: 1, pins: 3, open: 1, cues: 4, screens: 7 };
+    for (const [k, v] of Object.entries(want)) if (k === "graphics" ? got[k] < 2 : got[k] !== v) throw new Error(`demo ${k}: expected ${v}, got ${got[k]}`);
+    // Administrators get no security role by default, the demo's visitor included.
+    if (got.security) throw new Error("the demo's visitor shouldn't start with a security role");
+    // What's new leads with the newest features.
+    await d.waitForSelector("text=Made for computers too"); await d.waitForSelector("text=Game night");
+    // The screen wall shows the presentation screens online, and keeps them online while the demo is open.
+    await d.evaluate(() => { location.hash = "wall"; }); await d.waitForSelector(".wall-tile >> text=Auditorium projectors");
+    await d.evaluate(() => { for (const x of __app.S.state.devices) if (x.settings?.sampleLive) x.lastSeen = new Date(Date.now() - 10 * 60e3).toISOString(); });
+    await d.evaluate(() => __app.sandboxHeartbeat()); await d.evaluate(() => __app.render());
+    if (!(await d.textContent(".wall-tile:has-text('Auditorium projectors')")).includes("Online")) throw new Error("the demo's projectors should show online");
+    // The saved graphics and the planned game night open.
+    await d.evaluate(() => { location.hash = "graphics"; }); await d.waitForFunction(() => document.querySelectorAll("canvas[data-gfx-thumb]").length >= 2);
+    await d.evaluate(() => { location.hash = "gameplan-riverside-night-youth"; }); await d.waitForSelector("text=Who Am I?");
+    // The plain preview (this test's own page) keeps the baseline: none of the demo's extras.
+    const plain = await page.evaluate(() => ({ tags: (__app.S.state.tagLinks || []).filter((t) => t.id?.startsWith("riverside-tag-")).length }));
+    if (plain.tags) throw new Error("the preview shouldn't get the demo's sample tag links");
+  } finally { await dctx.close(); }
 });
 
 await step("graphics", async () => {
