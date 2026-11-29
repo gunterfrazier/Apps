@@ -19,6 +19,7 @@ import { PassageWritersPage, WriterExcerptPage, WriterPage, WritersPage } from "
 import { parseTimelineRoute } from "../core/timeline";
 import { TyndaleDictionaryPage } from "./pages/tyndale-dictionary";
 import { PlacesPage } from "./pages/study-resources";
+import { PicturePage } from "./pages/picture";
 import { LibraryPage } from "./pages/library";
 import { AccountPage } from "./pages/account";
 import { FamilyPage, KidsPage } from "./pages/family";
@@ -108,6 +109,7 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
       return { node: <AskPage initialQuestion={askDraft} onQuestionUsed={consumeAskDraft} contextRef={r ? refOf(r.book, r.chapter, r.verse, r.verseEnd) : undefined} />, tab: "study" };
     }
     case "ai": return { node: <AiWorkPage />, tab: "study" };
+    case "picture": return { node: <PicturePage key={tail} tail={tail} />, tab: "read" };
     case "places": {
       const selection = parseReadParts(tail);
       const r = selection ?? getData().lastRead;

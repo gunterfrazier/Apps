@@ -18,7 +18,10 @@ const out = join(site, "app");
 // design.css (the design system and each church's Appearance settings) comes after styles.css, so it sets the look.
 const css = readFileSync(join(src, "styles.css"), "utf8") + "\n" + readFileSync(join(src, "design.css"), "utf8");
 const vendor = readdirSync(join(src, "vendor")).filter((f) => f.endsWith(".js")).sort().map((f) => readFileSync(join(src, "vendor", f), "utf8")).join("\n");
-const js = readdirSync(join(src, "js")).filter((f) => f.endsWith(".js")).sort()
+// Verse pictures are drawn by the same file in Veritas Logos (src/shared/verse-art.js), so a picture made there looks
+// the same as a slide here. It's an ES module there; inlined here, its "export" words come off.
+const verseArt = readFileSync(join(root, "..", "veritas-logos", "src", "shared", "verse-art.js"), "utf8").replace(/^export /gm, "");
+const js = `// ===== verse-art.js (from veritas-logos/src/shared) =====\n${verseArt}\n` + readdirSync(join(src, "js")).filter((f) => f.endsWith(".js")).sort()
   .map((f) => `// ===== ${f} =====\n${readFileSync(join(src, "js", f), "utf8")}`).join("\n");
 const page = readFileSync(join(src, "index.html"), "utf8")
   .replace("/*STYLES*/", () => css)
