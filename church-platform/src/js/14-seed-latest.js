@@ -188,7 +188,8 @@ function addLastYear(st) {
 function addSampleCameras(st) {
   const cams = (st.securityCameras ||= []);
   if (cams.some((x) => x.churchId === "riverside")) return;
-  [["Front entrance", "Main campus", "demo/campus-cross.jpg"], ["Sanctuary", "Main campus", "demo/worship-crowd.jpg"], ["Stage and platform", "Main campus", "demo/worship-stage.jpg"],
-    ["Sound booth", "Main campus", "demo/sound-booth.jpg"], ["Chapel", "East campus", "demo/chapel.jpg"], ["Fellowship hall", "Main campus", "demo/potluck.jpg"]]
+  [["Front entrance", "Camera 1, main doors", "demo/cam-front-entrance.jpg"], ["Side entrance", "Camera 2, east walkway", "demo/cam-side-entrance.jpg"],
+    ["Main lobby", "Camera 5, check-in kiosks", "demo/cam-main-lobby.jpg"], ["Cafe and lounge", "Camera 6", "demo/cam-cafe-lounge.jpg"],
+    ["Education hall", "Camera 4, kids wing", "demo/cam-education-hall.jpg"], ["Sanctuary", "Camera 7, from the booth", "demo/cam-sanctuary.jpg"]]
     .forEach(([name, area, url], i) => cams.push({ id: `riverside-cam-${i + 1}`, churchId: "riverside", name, area, url, kind: "snapshot", every: 5, order: i, by: "u-dana", updatedAt: new Date().toISOString() }));
 }
