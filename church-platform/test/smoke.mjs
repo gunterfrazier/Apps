@@ -5005,6 +5005,28 @@ await step("nfc tags", async () => {
   await page.evaluate((was) => { const S = __app.S; S.state.memberships.find((x) => x.churchId === "riverside" && x.userId === S.me().id).roleId = was; S.save(); }, role);
 });
 
+await step("website: every picture is there, and each game's button shows that game", async () => {
+  const w = await tab(1440, 900);
+  try {
+    await w.route(/fonts\.googleapis|gstatic/, (r) => r.abort());
+    await w.goto(siteBase + "?home"); await w.waitForSelector("#games");
+    await w.evaluate(async () => { for (const img of document.images) { img.loading = "eager"; } });
+    const broken = await w.evaluate(async () => {
+      const urls = [...document.images].map((i) => i.src);
+      ["quiz", "scramble", "order", "who", "fake", "board"].forEach((k) => urls.push(new URL(`img/app-game-${k}-tv.webp`, location.href).href, new URL(`img/app-game-${k}-phone.webp`, location.href).href));
+      const bad = [];
+      for (const u of urls) { const r = await fetch(u); if (!r.ok) bad.push(u); }
+      return bad;
+    });
+    if (broken.length) throw new Error("missing pictures: " + broken.join(", "));
+    await w.click("#gt-who");
+    if (!(await w.evaluate(() => document.getElementById("game-tv").src.endsWith("app-game-who-tv.webp") && document.getElementById("game-phone").src.endsWith("app-game-who-phone.webp") && /Guess early/.test(document.getElementById("game-blurb").textContent) && document.getElementById("gt-who").getAttribute("aria-selected") === "true"))) throw new Error("Who Am I? should show its pictures");
+    await w.keyboard.press("ArrowRight");
+    if (!(await w.evaluate(() => document.activeElement.id === "gt-fake" && document.getElementById("game-tv").src.endsWith("app-game-fake-tv.webp")))) throw new Error("the arrow keys should move to the next game");
+    for (const id of ["music", "safety", "graphics"]) if (!(await w.$("#" + id))) throw new Error("missing section " + id);
+  } finally { await w.close(); }
+});
+
 await step("website at the root sends app links on", async () => {
   const open = async (url, { storage } = {}) => {
     const cx = await browser.newContext({ viewport: { width: 390, height: 844 } });
