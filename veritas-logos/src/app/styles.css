@@ -1315,3 +1315,15 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
   .chart-panel-open .app.desk main { padding-right: 440px; }
   .chart-panel-open .app.desk .ai-pill { right: 452px; }
 }
+
+/* The verse menu on a phone: what's picked, where it ends, highlight colors, then the actions (read.tsx VerseActions). */
+.verse-actions-range { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .6rem; margin: 0 0 .45rem; }
+.verse-actions-range select { margin-left: .3rem; padding: .2rem .35rem; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+.verse-colors { display: flex; align-items: center; gap: .55rem; margin: .5rem 0 .1rem; }
+.verse-colors .swatch { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; padding: 0; display: inline-block; }
+.verse-colors .swatch.hl-amber { background: var(--hl-amber); } .verse-colors .swatch.hl-green { background: var(--hl-green); }
+.verse-colors .swatch.hl-blue { background: var(--hl-blue); } .verse-colors .swatch.hl-rose { background: var(--hl-rose); }
+.verse-colors .swatch.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.verse-colors .link-btn { margin-left: auto; }
+.guide-pick { display: grid; gap: .5rem; }
+.guide-pick .btn { justify-content: flex-start; text-align: left; }

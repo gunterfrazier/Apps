@@ -10,6 +10,7 @@ import { getVerseWords, normalizeStrongs, type WordTuple } from "../core/lexicon
 import { copyText } from "./files";
 import { HIGHLIGHT_COLORS, update, useData, type HighlightColor } from "./store";
 import { readHash } from "./routes";
+import { bookName } from "../core/references";
 import { pushHighlights } from "./youversion";
 import { Sheet, useAsync } from "./ui";
 
@@ -164,6 +165,35 @@ export function setHighlight(book: number, chapter: number, from: number, to: nu
   });
   pushHighlights(book, chapter, keys.map((_, i) => from + i), color);
 }
+/* ---------- Copying and sharing a verse, a passage or a chapter ---------- */
+// The words, with a verse number before each verse after the first, then the reference, the translation and a link
+// back to the passage in Veritas Logos, the way the Logos app copies Scripture:
+//   Since, then, you have been raised with Christ... 2 Set your minds on things above...
+//   (Colossians 3:1–5, NIV, https://veritaslogos.com/app/#read-colossians-3-1-5-niv)
+const SHARE_HOME = "https://veritaslogos.com/app/";
+export async function passageForSharing(translation: TranslationId, book: number, chapter: number, verse: number, end: number, whole = false) {
+  const parts: string[] = [];
+  let from: TranslationId = translation;
+  for (let v = verse; v <= end; v++) {
+    const r = await getVerseIn(translation, book, chapter, v);
+    from = r.translation;
+    if (r.text) parts.push(v === verse ? r.text : `${v} ${r.text}`);
+  }
+  const reference = whole ? `${bookName(book)} ${chapter}` : refOf(book, chapter, verse, end > verse ? end : undefined);
+  const url = `${SHARE_HOME}#${readHash({ book, chapter, ...(whole ? {} : { verse, verseEnd: end }), translation: from })}`;
+  return { reference, translation: from, url, text: `${parts.join(" ")}\n\n(${reference}, ${from}, ${url})` };
+}
+/** Opens the phone's share sheet with the passage, or copies it where there is none (most computers). */
+export async function sharePassage(how: "share" | "copy", translation: TranslationId, book: number, chapter: number, verse: number, end: number, whole = false) {
+  const p = await passageForSharing(translation, book, chapter, verse, end, whole);
+  if (how === "share" && typeof navigator.share === "function") {
+    try { await navigator.share({ title: `${p.reference} (${p.translation})`, text: p.text }); return; }
+    catch (e) { if ((e as Error).name === "AbortError") return; }
+  }
+  await copyText(p.text, `${p.reference} copied`);
+}
+export const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
+
 export interface VerseMenuAt { x: number; y: number; verse: number; end: number }
 export function VerseMenu({ at, book, chapter, translation, onStudy, onNote, onClose }: {
   at: VerseMenuAt; book: number; chapter: number; translation: TranslationId;
@@ -190,11 +220,7 @@ export function VerseMenu({ at, book, chapter, translation, onStudy, onNote, onC
     document.addEventListener("keydown", esc, true); addEventListener("scroll", onClose, { passive: true }); addEventListener("blur", onClose);
     return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc, true); removeEventListener("scroll", onClose); removeEventListener("blur", onClose); };
   }, []);
-  const copy = async () => {
-    const parts: string[] = []; let from: TranslationId = translation;
-    for (let v = verse; v <= end; v++) { const r = await getVerseIn(translation, book, chapter, v); from = r.translation; if (r.text) parts.push(r.text); }
-    copyText(`${parts.join(" ")} (${reference}, ${from})`, `${reference} copied`); onClose();
-  };
+  const copy = async () => { await sharePassage("copy", translation, book, chapter, verse, end); onClose(); };
   const x = Math.min(at.x, innerWidth - 250), y = Math.min(at.y, innerHeight - 330);
   const item = (label: string, act: () => void, hint?: string) => <button type="button" role="menuitem" onClick={act}><span>{label}</span>{hint && <kbd>{hint}</kbd>}</button>;
   return (
@@ -202,7 +228,7 @@ export function VerseMenu({ at, book, chapter, translation, onStudy, onNote, onC
       <p className="verse-menu-head">{reference}</p>
       {item("Study", () => { onStudy(); onClose(); }, "Enter")}
       {item("Add a note", () => { onNote(); onClose(); }, "N")}
-      {item("Copy with the reference", copy)}
+      {item("Copy with the reference and link", copy)}
       {item(bookmarks.includes(key) ? "Remove from saved" : "Save", () => { update((d) => ({ ...d, bookmarks: d.bookmarks.includes(key) ? d.bookmarks.filter((k) => k !== key) : [key, ...d.bookmarks] })); onClose(); })}
       <div className="verse-menu-colors" role="group" aria-label="Highlight">
         {HIGHLIGHT_COLORS.map((c) => <button type="button" role="menuitem" key={c} className={`swatch hl-${c} ${current === c ? "on" : ""}`} aria-label={`Highlight ${c}`} aria-pressed={current === c}
