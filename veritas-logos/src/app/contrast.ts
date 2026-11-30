@@ -15,6 +15,11 @@ const LIGHT_HL: Anchors = {
   "--hl-green": ["#dff1df", "#cdeccd", "#86efac"], "--hl-blue": ["#e0edf9", "#cfe4f7", "#93c5fd"],
   "--hl-purple": ["#ece4f8", "#e3d7f5", "#c4b5fd"], "--hl-rose": ["#f9e3e8", "#f7d5dc", "#fda4af"],
 };
+const SEPIA_HL: Anchors = {
+  "--hl-amber": ["#efdca8", "#ecd287", "#e2bd5a"], "--hl-orange": ["#edcfae", "#eabf92", "#dea26a"],
+  "--hl-green": ["#d6e0ba", "#cbd9a8", "#b3c785"], "--hl-blue": ["#ccd6dd", "#bccbd6", "#a0b5c6"],
+  "--hl-purple": ["#ddd2dd", "#d4c4d6", "#bfa8c3"], "--hl-rose": ["#ebcbc6", "#e6bcb6", "#d99e96"],
+};
 export const ANCHORS: Record<ContrastTheme, Anchors> = {
   light: {
     "--bg": ["#f5f2ec", "#faf8f4", "#ffffff"], "--surface": ["#fbf9f5", "#ffffff", "#ffffff"], "--surface-2": ["#ece8e0", "#f0ece4", "#ebebed"],
@@ -37,9 +42,9 @@ export const ANCHORS: Record<ContrastTheme, Anchors> = {
     "--bg": ["#f1e8d8", "#f4ead7", "#fbf3e3"], "--surface": ["#f8f0e2", "#fff7e8", "#fffaf0"], "--surface-2": ["#e7dac4", "#eadbc1", "#eadcc3"],
     "--ink": ["#4a3a2d", "#36271b", "#1c120a"], "--ink-2": ["#634f3f", "#635040", "#3d2e22"], "--ink-3": ["#6b5744", "#6d5844", "#4f3d2e"],
     "--line": ["#ddcdb3", "#d8c6a9", "#a68f6d"], "--control-line": ["#957f60", "#8c7658", "#6e5a3e"],
-    "--accent": ["#3655d0", "#2147d6", "#1534b8"], "--accent-strong": ["#2c47b4", "#1b3aae", "#0f2890"], "--accent-soft": ["#e4e3ea", "#dfe0ea", "#ccd3ee"],
-    "--verse-selection": ["#e2e0e6", "#dcdde7", "#ccd3ee"], "--verse-marker": ["#3655d0", "#2147d6", "#1534b8"], "--verse-arrival": ["#d6d8e8", "#cfd4ee", "#bcc6ee"],
-    ...LIGHT_HL,
+    "--accent": ["#4a668f", "#3a5a8c", "#263f69"], "--accent-strong": ["#3a5280", "#2c4672", "#1b3157"], "--accent-soft": ["#e6e2d8", "#e1ddd2", "#d3d3cf"],
+    "--verse-selection": ["#e3dfd4", "#dcd8cc", "#cfcdc2"], "--verse-marker": ["#4a668f", "#3a5a8c", "#263f69"], "--verse-arrival": ["#dcdad0", "#d4d2c6", "#c6c6bc"],
+    ...SEPIA_HL,
   },
 };
 const ON_ACCENT: Record<ContrastTheme, [string, string, string]> = { light: ["#ffffff", "#ffffff", "#ffffff"], dark: ["#141820", "#0b1426", "#000000"], sepia: ["#ffffff", "#ffffff", "#ffffff"] };
