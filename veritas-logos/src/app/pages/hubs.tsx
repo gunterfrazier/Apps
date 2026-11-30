@@ -89,9 +89,9 @@ export function CommandPalette({ onClose, onAsk }: { onClose: () => void; onAsk:
   const shown: Hit[] = question ? [...hits.slice(0, 2), ask, ...hits.slice(2)] : recent.map((r) => ({ hash: r.hash, title: r.label, kind: "Recent" }));
   return (
     <div className="sheet-wrap palette-wrap" onClick={onClose}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Go anywhere" onClick={(e) => e.stopPropagation()}>
+      <div className="palette" role="dialog" aria-modal="true" aria-label="Search or go to passage" onClick={(e) => e.stopPropagation()}>
         <input
-          ref={input} className="input big" type="search" placeholder="A verse, term, writer, event or tool" aria-label="Go anywhere" value={q} onChange={(e) => setQ(e.target.value)}
+          ref={input} className="input big" type="search" placeholder="A verse, term, writer, event or tool" aria-label="Search or go to passage" value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(a + 1, shown.length - 1)); }
             else if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(a - 1, 0)); }
