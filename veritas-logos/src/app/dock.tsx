@@ -243,7 +243,20 @@ function SearchBox() {
   const input = useRef<HTMLInputElement>(null);
   const prefs = useToolPrefs();
   const top = orderTools(prefs).slice(0, 4);
-  useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
+  // On a computer the cursor goes straight into the box. On a phone or tablet the keyboard waits for a tap on the
+  // field, so the box and the top tools stay in view when it opens.
+  useEffect(() => { if (matchMedia("(hover: hover) and (pointer: fine)").matches) input.current?.focus({ preventScroll: true }); }, []);
+  // When the keyboard is up, the box sits just above it rather than behind it.
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setLift(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); };
+  }, []);
   const run = (e: React.FormEvent) => {
     e.preventDefault();
     const text = q.trim();
@@ -254,7 +267,7 @@ function SearchBox() {
     openSearch({ fresh: true });
   };
   return (
-    <div className="vdock-box" role="dialog" aria-label="Search or open a tool">
+    <div className={`vdock-box${lift > 80 ? " keyboard" : ""}`} role="dialog" aria-label="Search or open a tool" style={lift > 80 ? { bottom: lift + 8 } : undefined}>
       <div className="vdock-box-head">
         <span className="fine">Search or open a tool</span>
         <button type="button" className="icon-btn" aria-label="Close search" onClick={closeDock}><Icon name="close" size={16} width={2.2} /></button>
