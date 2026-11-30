@@ -234,7 +234,8 @@ const Backend = {
     });
     Object.values(st.users).filter((u) => u.guestOf).forEach((u) => { const { id: gid, ...data } = u; row("records", `guests|${gid}`, { kind: "guests", id: gid, church_id: u.guestOf[0], location_id: null, owner: null, data }); });
     for (const kind of RECORD_KINDS) (st[kind] || []).forEach((r) => {
-      if (!r.churchId) return;
+      // Copies from a Sunday Pack (72o-booth-pack.js) are read-only: never sent back over the server's own.
+      if (!r.churchId || r._fromPack) return;
       const spec = SPLIT[kind], { id: rid, churchId, _count, _stubOnly, ...rest } = r;
       const data = spec ? { ...rest, [spec.field]: [] } : rest;
       if (!_stubOnly) row("records", `${kind}|${rid}`, { kind, id: rid, church_id: churchId, location_id: r.locationId || null, owner: ownerOf(kind, r), data });

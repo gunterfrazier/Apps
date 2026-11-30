@@ -252,6 +252,25 @@ await check("a screen window that reloads mid-service comes back on the booth's 
   must(before && after === before, `after a reload the screen showed "${after.slice(0, 60)}" instead of "${before.slice(0, 60)}" (booth at ${want})`);
   await ctx.close();
 });
+await check("offline, the booth runs this week's service from the Sunday Pack it kept", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), b = await ctx.newPage();
+  b.on("pageerror", (e) => errors.push(e.message)); await b.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await b.goto(base + "?demo&debug&start=admin"); await b.waitForFunction(() => window.__app?.S?.church());
+  await b.evaluate(() => { location.hash = "admin-backups"; }); await b.waitForSelector("[data-act=vault-setup]"); await b.click("[data-act=vault-setup]");
+  await b.waitForSelector("#vault-kept"); await b.check("#vault-kept"); await b.click("[data-act=vault-words-done]");
+  await b.evaluate(() => { location.hash = "services"; });
+  await b.waitForFunction(() => indexedDB.databases().then(() => true), null, { timeout: 5000 });
+  const plan = await b.evaluate(async () => { for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 250)); const ok = await new Promise((res) => { const r = indexedDB.open("ofc-vault"); r.onsuccess = () => { const g = r.result.transaction("kv").objectStore("kv").get("pack:riverside"); g.onsuccess = () => res(!!g.result); g.onerror = () => res(false); }; r.onerror = () => res(false); }); if (ok) break; }
+    const S = __app.S, t = __app.isoDay(new Date()), p = S.list("services").filter((x) => x.date >= t).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+    S.state.services = S.state.services.filter((x) => x.id !== p.id); S.save(); return p.id; });
+  await ctx.setOffline(true);
+  await b.evaluate(() => { location.hash = "booth"; }); await b.waitForSelector("[data-act=booth-pack-run]");
+  await b.click("[data-act=booth-pack-run]");
+  await b.waitForFunction((id) => __app.S.list("services").some((x) => x.id === id && x._fromPack), plan);
+  await b.evaluate((id) => { location.hash = `present-service-${id}`; }, plan); await b.waitForSelector(".present .stage");
+  must(/Running from the Sunday Pack/.test(await b.textContent("body")), "the booth doesn't say it's running from the pack");
+  await ctx.close();
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();
