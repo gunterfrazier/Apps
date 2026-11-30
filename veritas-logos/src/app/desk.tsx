@@ -8,7 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getVerseIn, refOf, type TranslationId } from "../core/bible";
 import { getVerseWords, normalizeStrongs, type WordTuple } from "../core/lexicon";
 import { copyText } from "./files";
-import { HIGHLIGHT_COLORS, update, useData, type HighlightColor } from "./store";
+import { useAiOn } from "./ai-client";
+import { askAbout, HIGHLIGHT_COLORS, update, useData, type HighlightColor } from "./store";
 import { readHash } from "./routes";
 import { bookName } from "../core/references";
 import { pushHighlights } from "./youversion";
@@ -210,7 +211,7 @@ export async function sharePassage(how: "share" | "copy", translation: Translati
 }
 export const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-export interface VerseMenuAt { x: number; y: number; verse: number; end: number }
+export interface VerseMenuAt { x: number; y: number; verse: number; end: number; quote?: string }
 export function VerseMenu({ at, book, chapter, translation, onStudy, onNote, onClose }: {
   at: VerseMenuAt; book: number; chapter: number; translation: TranslationId;
   onStudy: () => void; onNote: () => void; onClose: () => void;
@@ -236,21 +237,39 @@ export function VerseMenu({ at, book, chapter, translation, onStudy, onNote, onC
     document.addEventListener("keydown", esc, true); addEventListener("scroll", onClose, { passive: true }); addEventListener("blur", onClose);
     return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc, true); removeEventListener("scroll", onClose); removeEventListener("blur", onClose); };
   }, []);
-  const copy = async () => { await sharePassage("copy", translation, book, chapter, verse, end); onClose(); };
-  const x = Math.min(at.x, innerWidth - 250), y = Math.min(at.y, innerHeight - 330);
+  const quote = at.quote;
+  const ai = useAiOn();
+  const passage = refToHash(book, chapter, verse, end);
+  const about = quote ? `“${quote}” (${reference}, ${translation})` : `${reference} (${translation})`;
+  const copy = async () => {
+    if (quote) {
+      const p = await passageForSharing(translation, book, chapter, verse, end);
+      await copyText(`“${quote}”\n\n(${p.reference}, ${p.translation}, ${p.url})`, "Copied with the reference");
+    } else await sharePassage("copy", translation, book, chapter, verse, end);
+    onClose();
+  };
+  const search = () => {
+    try { sessionStorage.setItem("vl.search", JSON.stringify({ q: quote, mode: "phrase", scope: "all", translation: "" })); } catch { /* storage off */ }
+    location.hash = "#explore"; onClose();
+  };
+  const x = Math.min(at.x, innerWidth - 250), y = Math.min(at.y, innerHeight - 440);
   const item = (label: string, act: () => void, hint?: string) => <button type="button" role="menuitem" onClick={act}><span>{label}</span>{hint && <kbd>{hint}</kbd>}</button>;
   return (
     <div className="verse-menu" role="menu" aria-label={`${reference} actions`} ref={box} style={{ left: x, top: y }}>
       <p className="verse-menu-head">{reference}</p>
+      {quote && <p className="verse-menu-quote" title={quote}>“{quote.length > 70 ? `${quote.slice(0, 32)} …${quote.slice(-30)}` : quote}”</p>}
+      {ai && item("Explain", () => { askAbout(`Explain ${about}: what it means in its context, and any words, customs or ideas a reader today might miss.`, passage); onClose(); })}
+      {ai && item("Ask", () => { askAbout(`About ${about}: `, passage); onClose(); })}
+      {ai && (end > verse || (quote?.length ?? 0) > 160) && item("Summarize", () => { askAbout(`Summarize ${about} in a few sentences, then list its main points.`, passage); onClose(); })}
+      {quote && item("Search for these words", search)}
       {item("Study", () => { onStudy(); onClose(); }, "Enter")}
       {item("Add a note", () => { onNote(); onClose(); }, "N")}
-      {item("Copy with the reference and link", copy)}
+      {item(quote ? "Copy the words with the reference" : "Copy with the reference and link", copy)}
       {item(bookmarks.includes(key) ? "Remove from saved" : "Save", () => { update((d) => ({ ...d, bookmarks: d.bookmarks.includes(key) ? d.bookmarks.filter((k) => k !== key) : [key, ...d.bookmarks] })); onClose(); })}
       <div className="verse-menu-colors" role="group" aria-label="Highlight">
         {HIGHLIGHT_COLORS.map((c) => <button type="button" role="menuitem" key={c} className={`swatch hl-${c} ${current === c ? "on" : ""}`} aria-label={`Highlight ${c}`} aria-pressed={current === c}
           onClick={() => { setHighlight(book, chapter, verse, end, current === c ? null : c); onClose(); }} />)}
       </div>
-      {item("Ask about it", () => { location.hash = `#ask-${refToHash(book, chapter, verse, end)}`; onClose(); })}
       {item("What the Fathers said", () => { location.hash = `#on-${refToHash(book, chapter, verse, end)}`; onClose(); })}
     </div>
   );

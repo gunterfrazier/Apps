@@ -10,10 +10,11 @@ test("YouVersion passages", () => {
   assert.equal(passageVerses("JHN.3"), null); assert.equal(passageVerses("XYZ.1.1"), null);
 });
 
-test("colors round trip and land on the nearest of the app's four", () => {
+test("colors round trip and land on the nearest of the app's six", () => {
   for (const [c, hex] of Object.entries(TO_HEX)) assert.equal(fromHex(hex), c);
-  assert.equal(fromHex("ffff00"), "amber"); assert.equal(fromHex("#FFA500"), "amber");
-  assert.equal(fromHex("00ff00"), "green"); assert.equal(fromHex("4fc3f7"), "blue"); assert.equal(fromHex("ce93d8"), "rose");
+  assert.equal(fromHex("ffff00"), "amber"); assert.equal(fromHex("#FFA500"), "orange");
+  assert.equal(fromHex("00ff00"), "green"); assert.equal(fromHex("4fc3f7"), "blue"); assert.equal(fromHex("ce93d8"), "purple");
+  assert.equal(fromHex("9575cd"), "purple"); assert.equal(fromHex("f48fb1"), "rose");
   assert.equal(fromHex("ff0000"), "rose"); assert.equal(fromHex("ffffff"), "amber"); assert.equal(fromHex("nope"), "amber");
 });
 

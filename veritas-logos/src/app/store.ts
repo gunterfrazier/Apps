@@ -13,8 +13,8 @@ export const THEMES = [
   ["dark", "Dark"],
 ] as const;
 export type Theme = (typeof THEMES)[number][0];
-export type HighlightColor = "amber" | "green" | "blue" | "rose";
-export const HIGHLIGHT_COLORS: HighlightColor[] = ["amber", "green", "blue", "rose"];
+export type HighlightColor = "amber" | "orange" | "green" | "blue" | "purple" | "rose";
+export const HIGHLIGHT_COLORS: HighlightColor[] = ["amber", "orange", "green", "blue", "purple", "rose"];
 export interface NotebookCollection { id: string; name: string; entries: string[] }
 export interface VerseNote { key: string; ref: string; text: string; updatedAt: string; tags?: string[] }
 /** A research note, not tied to one verse. Passages, terms and writers it names become links both ways. */
@@ -452,8 +452,8 @@ export function deleteGuide(id: string) {
 }
 
 // ---------- Short-lived UI state ----------
-type UiState = { toast: string | null; peek: string | null };
-let ui: UiState = { toast: null, peek: null };
+type UiState = { toast: string | null; peek: string | null; ask: { text: string } | null };
+let ui: UiState = { toast: null, peek: null, ask: null };
 const uiListeners = new Set<() => void>();
 const setUi = (patch: Partial<UiState>) => { ui = { ...ui, ...patch }; uiListeners.forEach((l) => l()); };
 export const useUi = () => useSyncExternalStore((cb) => { uiListeners.add(cb); return () => { uiListeners.delete(cb); }; }, () => ui);
@@ -464,6 +464,12 @@ export function toast(message: string) {
   toastTimer = setTimeout(() => setUi({ toast: null }), 2600);
 }
 export const openPeek = (ref: string | null) => setUi({ peek: ref });
+/** Opens Ask on a passage with a question ready to send (Explain, Summarize, Ask from the verse menu). */
+export function askAbout(question: string, passage: string) {
+  setUi({ ask: { text: question } });
+  navigate(`ask-${passage}`);
+}
+export const clearAsk = () => setUi({ ask: null });
 
 // ---------- Saved notes and sources ----------
 export function saveNote(n: NoteEntry) {
