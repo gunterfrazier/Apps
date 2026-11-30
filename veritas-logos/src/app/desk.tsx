@@ -258,6 +258,7 @@ const refToHash = (book: number, chapter: number, verse: number, end: number) =>
 /* ---------- The reader's keyboard ---------- */
 export const READER_KEYS: [string, string][] = [
   ["J  K", "Next or previous verse, with its study panel"],
+  ["Shift-click", "Extend the passage to that verse"],
   ["[  ]", "Previous or next chapter"],
   ["Enter", "Study the verse you're on"],
   ["N", "Add a note to the verse you're on"],

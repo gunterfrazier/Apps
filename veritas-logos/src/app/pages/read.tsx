@@ -421,11 +421,11 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
         {keys.some((k) => highlights[k]) && <button type="button" className="link-btn" onClick={() => setHighlight(book, chapter, verse, last, null)}>Clear</button>}
       </div>
       <div className="verse-quick-actions">
-        <button type="button" className="btn" onClick={onNote}>Note</button>
+        <button type="button" className="btn" onClick={onNote}>Add note</button>
         <ShareButtons book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
         <PictureButton book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
         <AddToGuide reference={reference} />
-        <button type="button" className="btn" aria-pressed={saved} onClick={() => toggleBookmark(key)}>{saved ? "Saved" : "Save"}</button>
+        <button type="button" className="btn" aria-pressed={saved} onClick={() => toggleBookmark(key)}>{saved ? "Saved ✓" : last > verse ? "Save passage" : "Save verse"}</button>
         <MemorizeButton book={book} chapter={chapter} verse={verse} end={last} plain />
         <VerseCompare />
       </div>
@@ -478,6 +478,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
     <>
       <h2 className="study-heading">Study the passage</h2>
       <p className="verse-quote">{text ?? "…"}</p>
+      {got && <p className="fine verse-quote-source">{reference} · {got.from}</p>}
       <div className="study-toolbar">
         <div className="range-row">
           <label htmlFor="range-end">Through verse</label>
@@ -485,8 +486,8 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
             {Array.from({ length: Math.max(0, (total ?? end) - verse + 1) }, (_, i) => verse + i).map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
         </div>
-        <button type="button" className="btn small" aria-pressed={marked} onClick={() => toggleBookmark(rangeKey)}>{marked ? "Saved" : "Save"}</button>
-        <button type="button" className="btn small" onClick={() => setShowNote(true)}>Note</button>
+        <button type="button" className="btn small" aria-pressed={marked} onClick={() => toggleBookmark(rangeKey)}>{marked ? "Saved ✓" : end > verse ? "Save passage" : "Save verse"}</button>
+        <button type="button" className="btn small" onClick={() => setShowNote(true)}>Add note</button>
         <MemorizeButton book={book} chapter={chapter} verse={verse} end={end} />
         {docked && <VerseCompare compact />}
       </div>
@@ -782,13 +783,18 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     if (!wrap || !tray) return;
     const measure = () => wrap.style.setProperty("--verse-tray-height", `${tray.offsetHeight}px`);
     measure();
-    const selectedVerse = document.getElementById(`v${sheet?.verse}`);
-    const overlap = selectedVerse ? selectedVerse.getBoundingClientRect().bottom - tray.getBoundingClientRect().top + 12 : 0;
+    // Keep the picked verse and the one after it above the tray, so the next verse can be tapped to make a passage.
+    const lastPicked = document.getElementById(`v${sheet?.end ?? sheet?.verse}`);
+    const selectedVerse = (lastPicked?.nextElementSibling?.classList.contains("verse") ? lastPicked.nextElementSibling : lastPicked) as HTMLElement | null;
+    const room = tray.getBoundingClientRect().top - (document.querySelector(".reader .toolbar")?.getBoundingClientRect().bottom ?? 0);
+    const fits = selectedVerse && lastPicked ? selectedVerse.getBoundingClientRect().bottom - (document.getElementById(`v${sheet?.verse}`) ?? lastPicked).getBoundingClientRect().top < room : true;
+    const target = fits ? selectedVerse : lastPicked;
+    const overlap = target ? target.getBoundingClientRect().bottom - tray.getBoundingClientRect().top + 12 : 0;
     if (overlap > 0) window.scrollBy(0, overlap);
     const observer = new ResizeObserver(measure);
     observer.observe(tray);
     return () => observer.disconnect();
-  }, [showTray, sheet?.verse]);
+  }, [showTray, sheet?.verse, sheet?.end]);
   const closeTray = () => {
     setSheet(null);
     verseTrigger.current?.focus({ preventScroll: true });
@@ -940,9 +946,13 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
               : undefined;
             // On a phone, with the menu open, tapping another verse makes a passage from the first to it; tapping inside
             // the passage starts again from that verse.
-            const studyVerse = (trigger: HTMLElement) => {
+            const studyVerse = (trigger: HTMLElement, extend = false) => {
               verseTrigger.current = trigger;
               setSheet((s) => {
+                if (wide && extend && s) {
+                  const from = s.verse, to = s.end ?? s.verse;
+                  return { ...s, verse: Math.min(from, v.verse), end: Math.max(to, v.verse) > Math.min(from, v.verse) ? Math.max(to, v.verse) : undefined };
+                }
                 if (wide || !s || s.panel) return { verse: v.verse };
                 const from = s.verse, to = s.end ?? s.verse;
                 if (v.verse >= from && v.verse <= to) return from === to ? s : { verse: v.verse };
@@ -968,7 +978,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                     const range = selected && selection ? { verse: selection.verse, end: selection.end ?? selection.verse } : { verse: v.verse, end: v.verse };
                     setMenu({ x: event.clientX, y: event.clientY, ...range });
                   } : undefined}
-                  onClick={prefs.wordStudy ? undefined : (event) => studyVerse(event.currentTarget)} onKeyDown={prefs.wordStudy ? undefined : (e) => {
+                  onClick={prefs.wordStudy ? undefined : (event) => studyVerse(event.currentTarget, event.shiftKey)} onKeyDown={prefs.wordStudy ? undefined : (e) => {
                     if (e.key !== "Enter" && e.key !== " ") return;
                     e.preventDefault();
                     focusVerseActions(e.currentTarget);

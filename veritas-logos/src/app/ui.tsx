@@ -70,6 +70,17 @@ export function Tag({ children, tone }: { children: ReactNode; tone?: string }) 
   return <span className={`tag ${tone ? `tag-${tone}` : ""}`}>{children}</span>;
 }
 
+interface SheetEntry { startHref: string; closedByBack: boolean; close: () => void }
+const sheetStack: SheetEntry[] = [];
+let ignoredPops = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => {
+  if (ignoredPops > 0) { ignoredPops--; return; }
+  const top = sheetStack.at(-1);
+  if (!top || location.href !== top.startHref) return;
+  top.closedByBack = true;
+  top.close();
+});
+
 export function Sheet({ title, onClose, children, wide, manageFocus }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; manageFocus?: boolean }) {
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -77,8 +88,9 @@ export function Sheet({ title, onClose, children, wide, manageFocus }: { title: 
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
+    let entryClose: (() => void) | null = null;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close.current();
+      if (event.key === "Escape" && sheetStack.at(-1)?.close === entryClose) close.current();
       if (event.key !== "Tab" || !manageFocus || !dialog.current) return;
       const controls = Array.from(dialog.current.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex="0"]'
@@ -91,17 +103,20 @@ export function Sheet({ title, onClose, children, wide, manageFocus }: { title: 
     if (manageFocus) closeButton.current?.focus({ preventScroll: true });
     window.addEventListener("keydown", onKey);
     document.body.classList.add("sheet-open");
-    // The phone's Back button closes the sheet instead of leaving the page.
-    const startHref = location.href;
-    let closedByBack = false;
+    // The phone's Back button closes the sheet instead of leaving the page. Sheets can open from inside a sheet (a
+    // guide picker in the study sheet), so Back closes only the top one, and a sheet that closes itself steps back
+    // past its own history entry without the sheet under it taking that for Back.
+    const entry: SheetEntry = { startHref: location.href, closedByBack: false, close: () => close.current() };
+    entryClose = entry.close;
+    sheetStack.push(entry);
     try { history.pushState({ sheet: true }, ""); } catch { /* some hosts refuse this */ }
-    const onPop = () => { if (location.href !== startHref) return; closedByBack = true; close.current(); };
-    window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("popstate", onPop);
-      document.body.classList.remove("sheet-open");
-      if (!closedByBack && location.href === startHref && history.state?.sheet) { try { history.back(); } catch { /* fine */ } }
+      sheetStack.splice(sheetStack.indexOf(entry), 1);
+      if (!sheetStack.length) document.body.classList.remove("sheet-open");
+      if (!entry.closedByBack && location.href === entry.startHref && history.state?.sheet) {
+        try { ignoredPops++; history.back(); } catch { ignoredPops = Math.max(0, ignoredPops - 1); }
+      }
     };
   }, []);
   return (
