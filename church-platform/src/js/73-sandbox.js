@@ -41,7 +41,8 @@ function sandboxBar() {
   return html`<div class="sandbox-bar" role="note"><span class="sb-tag">${SANDBOX_NAMES[SANDBOX]}</span>
     <span class="sb-text">${S.state.sandbox?.copyOf ? `Practice copy of ${S.state.sandbox.copyOf}.` : "Sample churches."} Nothing here is real.</span>
     <span class="sb-acts">${t ? html`<a href="#training">${t.done} of ${t.total} done</a>` : html`<button type="button" data-act="demo-role">View as</button>`}
-      <button type="button" data-act="sandbox-reset">Reset</button><button type="button" data-act="sandbox-exit">Exit</button></span></div>`;
+      ${S.isMember() && whatsNewFor().length ? html`<button type="button" data-act="whats-new">What's new</button>` : ""}
+      <button type="button" data-act="sandbox-reset">Reset</button><button type="button" data-act="sandbox-exit">Exit</button></span></div>${demoTaskStrip()}`;
 }
 
 Actions["sandbox-reset"] = () => openSheet(`Start the ${SANDBOX_NAMES[SANDBOX].toLowerCase()} over?`, html`<p style="margin-top:0">Everything you added or changed here is cleared${S.state.sandbox?.copyOf ? `, and the practice copy of ${S.state.sandbox.copyOf} goes back to how it was when you started` : " and the sample churches come back"}.${SANDBOX === "training" ? " The checklist starts over too." : ""}</p>
