@@ -219,6 +219,24 @@ await check("bank and books: a journal for the books, and a bank statement match
   await page.waitForSelector("[data-act=bank-report]");
   must(/On the statement, not expected/.test(await page.textContent("#main")), "unmatched credits aren't listed");
 });
+await check("the Sunday worship demo walks the booth, and the booth is a workspace on a computer", async () => {
+  const b = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  b.on("pageerror", (e) => errors.push(e.message));
+  await b.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await b.goto(base + "?demo&start=booth#boothdemo"); await b.waitForSelector(".kt-steps");
+  must(!(await b.$("#scrim [data-act=demo-start]")), "the role picker covered the walk-through");
+  for (const [step, sel] of [["plan", "#main"], ["setlist", "#main"], ["booth", ".booth-desk"], ["stage", ".present"], ["screens", ".wall-grid"]]) {
+    await b.evaluate((h) => { location.hash = h; }, `boothdemo-${step}`); await b.waitForSelector(sel); await b.waitForSelector(".booth-tour");
+  }
+  await b.evaluate(() => { location.hash = "boothdemo-booth"; }); await b.waitForSelector(".booth-desk .bd-order li");
+  must(/Online/.test(await b.textContent(".bd-status")) && /Screens/.test(await b.textContent(".bd-right")), "the status bar or screens pane is missing");
+  await b.click(".bd-order li:nth-child(3) button"); await b.waitForFunction(() => /cued/.test(document.querySelector(".booth-pane.preview header")?.textContent || ""));
+  await b.evaluate(() => { location.hash = "home"; }); await b.waitForSelector(".home-next");
+  must(/Next service/.test(await b.textContent(".home-next")) && /Screens|offline/.test(await b.textContent(".home-next")), "the booth's day has no service or screens");
+  await b.setViewportSize({ width: 900, height: 900 }); await b.evaluate(() => { location.hash = "boothdemo-booth"; }); await b.waitForSelector(".booth-op");
+  must(!(await b.$(".booth-desk")), "a narrow window still gets the workspace");
+  await b.close();
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();
