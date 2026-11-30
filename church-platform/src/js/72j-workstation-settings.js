@@ -95,6 +95,8 @@ Screens["admin-signin"] = () => {
           <label class="field"><span>Lock a workstation when nobody has used it for</span><select name="master" ${attr(!rules, "disabled")}>${LOCK_CHOICES.map((m) => opt(m, master, minutesText(m)))}</select>
             <small>The most anyone can have. Only admins with Church account, features and defaults change it.</small></label>
           <label class="check"><input type="checkbox" name="adjust" ${attr(t.adjust !== false, "checked")} ${attr(!rules, "disabled")}><span>People may choose a shorter time for themselves (under Me, Church computers)</span></label>
+          <label class="field"><span>Sign people out after this long on a workstation, even while they're busy</span><select name="sessionHours" ${attr(!rules, "disabled")}>${SESSION_CHOICES.map((h) => opt(h, sessionHours(), plural(h, "hour")))}</select>
+            <small>So a computer left signed in at the end of the day doesn't stay open overnight.</small></label>
           <h3 class="sub-head">By role</h3>
           <div class="lock-grid" role="table" aria-label="Lock time by role"><span role="columnheader">Role</span><span role="columnheader">Locks after</span><span role="columnheader">Their own choice</span>
             ${c.roles.map((r) => html`<span role="cell"><b>${r.name}</b></span><span role="cell">${minutesSel(`role-min-${r.id}`, t.roles?.[r.id]?.minutes)}</span><span role="cell">${adjustSel(`role-adj-${r.id}`, t.roles?.[r.id]?.adjust)}</span>`)}</div>
@@ -129,7 +131,7 @@ Forms["admin-locks"] = (d, f, fd) => {
     if (minutes || adjust != null || p.mine) people[id] = { minutes, adjust, mine: p.mine };
   }
   if (d.add) people[d.add] = { ...(people[d.add] || {}), minutes: Math.min(master, 30) };
-  S.updateChurch({ timeouts: JSON.parse(JSON.stringify({ master, adjust: !!d.adjust, roles, people })) });
+  S.updateChurch({ timeouts: JSON.parse(JSON.stringify({ master, adjust: !!d.adjust, sessionHours: +d.sessionHours || 12, roles, people })) });
   toast("Saved"); render();
 };
 Actions["lock-person-remove"] = (el) => {

@@ -1130,6 +1130,19 @@ button.sp-chip:hover { background: color-mix(in srgb, var(--pt, var(--ink)) 9%, 
 .dt-k { flex: none; font-weight: 800; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--demo); }
 .dt-t { flex: 1; min-width: 0; }
 .demo-task .icon-btn { flex: none; }
+.offline-bar { display: flex; align-items: flex-start; gap: 10px; padding: 9px 16px; font-size: .88rem; line-height: 1.4;
+  background: var(--warn-soft, #fff4d6); color: var(--ink); border-bottom: 1px solid var(--line); }
+.offline-bar svg { flex: none; margin-top: 2px; }
+.kiosk .offline-bar { border-radius: 12px; margin: 0 0 12px; }
+.hand-tags { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.hand-tag { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; font-size: 1.15rem; }
+.hand-tag b { font-size: 1.35rem; }
+.hand-tag .code { font-family: var(--serif); font-size: 2rem; font-weight: 800; letter-spacing: .08em; }
+.hand-tag.parent { background: var(--surface-2, transparent); }
+.backup-page ol, .backup-page ul { padding-left: 1.3em; line-height: 1.5; }
+.backup-page li { margin: 4px 0; }
+.backup-h { font-size: 1.6rem; margin: 16px 0 4px; }
+@media print { .no-print { display: none !important; } }
 .signin-try { text-align: center; margin: 14px 4px 0; color: var(--ink-2); line-height: 1.5; }
 .train-row.done .t { color: var(--ink-2); }
 .train-row.done .lead-ic { background: var(--ok-soft); color: var(--ok); }

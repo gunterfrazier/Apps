@@ -132,6 +132,7 @@ function render() {
   app.innerHTML = view.page ? flat(view.page) : flat(html`<a class="skip" href="#main" data-act="skip">${lang() === "es" ? "Saltar al contenido" : "Skip to content"}</a>
     ${typeof sideNav === "function" ? sideNav(view, head) : ""}
     ${view.present || view.kiosk ? "" : SANDBOX ? sandboxBar() : isTrainingChurch() ? trainingChurchBar(S.church()) : ""}
+    ${view.present ? "" : offlineBar()}
     ${view.band ? view.band : bar(view.title, view.back)}
     ${typeof lookDraftBar === "function" ? lookDraftBar() : ""}
     <main class="view" id="main" tabindex="-1">${view.body}${view.present || view.kiosk || view.noFooter ? "" : pageFooter()}</main>

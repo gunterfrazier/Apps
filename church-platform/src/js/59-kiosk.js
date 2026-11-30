@@ -130,7 +130,7 @@ Screens.kiosk = () => {
       <p class="kiosk-sub">Your pickup code is <b class="code">${recs[0]?.code}</b>. Keep the pickup tag. You'll need it to pick up.</p>
       ${alerts.length ? html`<p class="allergy-note">${icon("info")}We've let ${listJoin([...new Set(alerts.map((r) => r.room))])} know about ${listJoin(alerts.map((r) => `${firstName(r.childName)}'s allergy (${r.allergies})`))}.</p>` : ""}
       <div class="label-sheet">${labelsHtml(recs)}</div>
-      <div class="kiosk-actions"><button class="btn ghost" data-act="kiosk-print">${icon("download")}Print tags</button><button class="btn" data-act="kiosk-reset">Done</button></div></div>`;
+      <div class="kiosk-actions"><button class="btn ghost" data-act="kiosk-print">${icon("download")}Print tags</button><button class="btn ghost" data-act="kiosk-tags-help">Tags didn't print?</button><button class="btn" data-act="kiosk-reset">Done</button></div></div>`;
   }
   return {
     kiosk: true,

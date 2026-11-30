@@ -239,6 +239,7 @@ Screens.admin = (section) => {
         item(["manage.people", "manage.roles"], "admin-people", "people", "People", `${plural(S.members().length, "member")}; roles and location access`, null, "members directory"),
         item("manage.followup", "followup", "hand", "Follow-up", newPeople ? `${plural(newPeople, "new person", "new people")} not reached yet` : "Everyone's been reached", warn(newPeople), "visitors guests"),
         item("manage.prayer", "admin-cards", "inbox", "Connect cards", openCards ? `${openCards} waiting for follow-up` : "None waiting", warn(openCards)),
+        item("manage.church", "admin-sensitive", "lock", "Sensitive records", "Who can open children's, private prayer and giving records, and who has", null, "audit access privacy children kids finance"),
         item("manage.prayer", "admin-prayer", "pray", "Prayer requests", `${S.list("prayers").filter((p) => p.private).length} private, ${S.list("prayers").filter((p) => p.hidden).length} hidden`),
       ])}
       ${sec("Communication", "", [
@@ -249,6 +250,7 @@ Screens.admin = (section) => {
       ])}
       ${sec("Sundays and check-in", "", [
         item("checkin.station", "admin-checkin", "kid", "Check-in roster", "Kids in each room, allergy alerts, pickup and volunteers on duty", null, "children nursery"),
+        item(["checkin.station", "manage.devices", "present"], "admin-sundaybackup", "info", "If it breaks on Sunday", "A page to print for the check-in desk and the booth: no internet, no name tags, a dark screen", null, "outage offline backup printer fallback"),
         item(["checkin.events", "manage.content"], "gate", "scan", "Event check-in", "Scan tickets at the door to check people in and out", null, "gate tickets door"),
         item("schedule.teams", "teams", "hand", "Volunteer scheduling", "Teams, positions and who serves when", null, "serve"),
         item("schedule.teams", "schedule-matrix", "calendar", "Drag & drop scheduler & calendar", "Multi-week drag-and-drop volunteer slots, staffing calendar, blockouts and crew chat", null, "drag drop matrix calendar blockouts away sub"),
