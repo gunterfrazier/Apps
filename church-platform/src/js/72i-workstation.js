@@ -115,7 +115,8 @@ function wsAfterLoad() { if (wsDemo) { wsDemo.orig = S.state.me; S.state.me = ws
 /** Signs the person out of the workstation. The computer goes back to the lock screen, still paired. */
 async function wsLockNow(why = "") {
   const w = Workstation.get(); if (!w) return;
-  Workstation.put(null); wsLock.people = null; wsLock.pick = ""; wsLock.error = why === "idle" ? `${w.name ? `${w.name} was` : "You were"} signed out after ${plural(w.limit || lockLimit(w.userId).minutes, "minute")} without activity.` : "";
+  Workstation.put(null); wsLock.people = null; wsLock.pick = ""; wsLock.error = why === "idle" ? `${w.name ? `${w.name} was` : "You were"} signed out after ${plural(w.limit || lockLimit(w.userId).minutes, "minute")} without activity.`
+    : why === "session" ? `${w.name ? `${w.name} was` : "You were"} signed out after ${plural(sessionHours(), "hour")} on this computer. Sign in again to carry on.` : "";
   $("#ws-bar")?.remove(); $("#ws-warn")?.remove();
   if (!Backend.on) {
     if (wsDemo) { S.state.me = wsDemo.orig; wsDemo = null; }
@@ -138,8 +139,12 @@ function wsTouch(force) {
 }
 for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, () => { if (!$("#ws-warn")) wsTouch(); }, { passive: true, capture: true });
 addEventListener("mousemove", () => { if (!$("#ws-warn")) wsTouch(); }, { passive: true });
+/** The longest anyone stays signed in to a shared computer, busy or not: the church's choice, 12 hours to start. */
+const SESSION_CHOICES = [2, 4, 6, 8, 10, 12, 16, 24];
+const sessionHours = () => +S.church()?.timeouts?.sessionHours || 12;
 setInterval(() => {
   const w = Workstation.person(); if (!w) return;
+  if (w.since && Date.now() - w.since >= sessionHours() * 3600e3) return wsLockNow("session");
   const limit = lockLimit(w.userId).minutes * 60e3, idle = Date.now() - (Workstation.get()?.active || w.active);
   if (idle >= limit) return wsLockNow("idle");
   const left = Math.ceil((limit - idle) / 1000);

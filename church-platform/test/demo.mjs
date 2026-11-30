@@ -136,6 +136,26 @@ await check("a fresh demo asks how you serve, and each answer opens its starting
   must(!(await kids.$("#scrim [data-act=demo-start]")), "the guided demo still asked the question");
   await kids.close();
 });
+await check("sensitive records, the printed roster, an unfinished pickup and the Sunday backup page", async () => {
+  await page.evaluate(() => { const S = __app.S; S.membership().roleId = "admin"; S.save(); });
+  await open("admin-sensitive", ".sec-head");
+  const t = await page.textContent("#main");
+  must(/Children/.test(t) && /Private prayer requests/.test(t) && /Giving and finance/.test(t), "an area is missing");
+  await open("admin-checkin", "[data-act=roster-print]");
+  const hit = await page.evaluate(() => { const x = __app.S.list("checkins").find((c) => !c.out); return x && { code: x.code, key: x.serviceKey }; });
+  if (hit) {
+    await page.selectOption("[data-change=roster-service]", hit.key).catch(() => {});
+    await page.fill("form[data-form=checkout] input[name=code]", hit.code); await page.press("form[data-form=checkout] input[name=code]", "Enter");
+    await page.waitForSelector("#scrim [data-act=release]");
+    await page.click("#scrim [data-act=close-sheet]").catch(() => page.keyboard.press("Escape"));
+    await page.evaluate(() => { location.hash = "home"; }); await open("admin-checkin", "[data-act=pickup-continue]");
+    await page.click("[data-act=pickup-continue]"); await page.waitForSelector("#scrim [data-act=release]");
+    await page.click("#scrim [data-act=release] >> nth=0");
+    await page.waitForFunction(() => !document.querySelector("[data-act=pickup-continue]"));
+  }
+  await open("admin-sundaybackup", "#sunday-backup");
+  must(/Name tags won't print/.test(await page.textContent("#sunday-backup")), "no name tag section");
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();

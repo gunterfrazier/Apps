@@ -177,8 +177,30 @@ const Backend = {
     const localSeen = S.state.me.id === uid ? S.state.seen : [];
     const serverSeen = new Set(st.seen);
     const seenDuringPull = localSeen.filter((id) => !serverSeen.has(id));
+    // Changes made here that haven't reached the server yet (an outage, or a send still on its way) aren't lost by
+    // loading: each record is kept or replaced by the rules in 70b-offline.js (offlineChoice).
+    const keptHere = new Map();
+    if (this.synced) {
+      const serverJson = new Map(records.map((r) => [`records:${r.kind}|${r.id}`, JSON.stringify({ kind: r.kind, id: r.id, church_id: r.church_id, location_id: r.location_id, owner: r.owner, data: r.data })]));
+      let replaced = 0;
+      for (const r of this.rows()) {
+        if (r.table !== "records" || !RECORD_KINDS.includes(r.value.kind) || this.snap.get(r.key) === r.json || !st[r.value.kind]) continue;
+        const choice = offlineChoice(r.value.kind, r.json, serverJson.get(r.key), this.snap.get(r.key));
+        if (choice === "local") {
+          const mine = (S.state[r.value.kind] || []).find((x) => x.id === r.value.id);
+          if (!mine) continue;
+          const list = st[r.value.kind], i = list.findIndex((x) => x.id === mine.id);
+          if (i < 0) list.push(mine); else list[i] = mine;
+          keptHere.set(r.key, serverJson.get(r.key));
+        } else replaced++;
+      }
+      if (replaced) setTimeout(() => toast(`${plural(replaced, "change")} made on this device ${replaced === 1 ? "was" : "were"} replaced by a newer one from another device.`), 600);
+    }
     S.state = st;
     this.snap = new Map(this.rows().map((r) => [r.key, r.json])); this.synced = true;
+    // What was kept from this device still differs from the server, so the next sync sends it.
+    keptHere.forEach((json, key) => { if (json == null) this.snap.delete(key); else this.snap.set(key, json); });
+    if (keptHere.size) this.sync();
     const opened = st.notifications.filter((n) => n.userId === uid && !n.read && readIds.has(n.id));
     opened.forEach((n) => { n.read = true; });
     st.seen.push(...seenDuringPull);
@@ -230,7 +252,9 @@ const Backend = {
   async flush() {
     if (!this.ready || this.pushing) { this.pending = true; return; }
     this.pushing = true;
-    try { await this.send(); } finally { this.pushing = false; }
+    try { await this.send(); }
+    catch (e) { if (isNetworkError(e)) Offline.set(true); else throw e; }
+    finally { this.pushing = false; }
     if (this.pending) { this.pending = false; this.sync(); }
   },
   /** Writes what's waiting right now, and says whether one record has reached the server as it stands here.
@@ -246,6 +270,8 @@ const Backend = {
     return done();
   },
   async send() {
+    // Offline: changes stay on this device (the diff is worked out again next time), and nobody is told they failed.
+    if (Offline.now()) { Offline.set(true); return; }
     const radioNotices = [];
     const rows = this.rows(), now = new Map(rows.map((r) => [r.key, r])), ups = {}, dels = [];
     rows.forEach((r) => {
@@ -261,6 +287,7 @@ const Backend = {
     for (const table of ORDER.filter((t) => ups[t])) { const list = ups[table];
       const { error } = await this.client.from(table).upsert(list.map((r) => r.value), { onConflict: conflict[table] });
       if (!error) { list.forEach((r) => this.snap.set(r.key, r.json)); continue; }
+      if (isNetworkError(error)) { Offline.set(true); return; }
       // One row the role can't write fails the batch, so save the rest one at a time.
       for (const r of list) { const { error: e } = await this.client.from(table).upsert(r.value, { onConflict: conflict[table] }); if (e) { if (!QUIET_KINDS.includes(r.value.kind)) failed++; console.warn(table, r.key, e.message); } else this.snap.set(r.key, r.json); }
     }
@@ -279,6 +306,7 @@ const Backend = {
       const { error } = await q; if (error) { failed++; console.warn("delete", key, error.message); } else this.snap.delete(key);
     }
     if (failed && !this.warned) { this.warned = true; toast("Some changes weren't saved. Your role may not allow them."); }
+    if (Offline.on) Offline.set(false);
   },
 
   // ----- Live updates -----
