@@ -51,8 +51,25 @@ export function wordDifferences(a: ReadingWord[], b: ReadingWord[]): [Set<number
 }
 
 /** Return a tag only when the selected word has the same partner in every best alignment. */
-export function readingWordTag(words: ReadingWord[], index: number, tags: TaggedWord[]): string {
-  const tagged = tags.flatMap((tag) => readingWords(tag.text).map((word) => ({ ...word, strong: tag.strong })));
+// The BSB's Strong's tags cover phrases ("had not" = H3808, "to him, but she had an Egyptian" = H4713), and the Hebrew or
+// Greek word is what the phrase's meaning-bearing word translates. So inside a phrase of several words, the small words
+// (articles, pronouns, helping verbs, connectives) take no tag; a tag on a single word still applies to it.
+export const SMALL_WORDS = new Set(("a an the and but or nor so yet now then also even as at by for from in into of on onto to unto upon with " +
+  "within without that which who whom whose what this these those it its he him his she her hers they them their theirs we us our ours " +
+  "i me my mine you your yours ye thee thou thy thine is are was were be been being am do does did done had has have hath having " +
+  "will shall would should may might can could let there here when while if").split(" "));
+const isSmall = (key: string) => SMALL_WORDS.has(key.replace(/['’]s$/, ""));
+/** The tagged wording as words, each with its tag (none for a small word inside a phrase). keyOf compares words
+ * (by stem in the second pass); whether a word is small is decided on the word itself, before any stemming. */
+function taggedWords(tags: TaggedWord[], keyOf: (key: string) => string = (k) => k) {
+  return tags.flatMap((tag) => {
+    const words = readingWords(tag.text);
+    return words.map((word) => ({ ...word, key: keyOf(word.key), strong: words.length > 1 && isSmall(word.key) ? "" : tag.strong }));
+  });
+}
+export function readingWordTag(words: ReadingWord[], index: number, tags: TaggedWord[], keyOf?: (key: string) => string): string {
+  const tagged = taggedWords(tags, keyOf);
+  if (keyOf) words = words.map((w) => ({ ...w, key: keyOf(w.key) }));
   if (!words[index] || !tagged.length) return "";
   const suffix = suffixLengths(words, tagged);
   const optimum = suffix[0][0];
@@ -87,9 +104,18 @@ export function stemKey(key: string): string {
 export function alignedWordTag(words: ReadingWord[], index: number, tags: TaggedWord[]): { strong: string; loose: boolean } {
   const exact = readingWordTag(words, index, tags);
   if (exact) return { strong: exact, loose: false };
-  const stem = (w: ReadingWord) => ({ ...w, key: stemKey(w.key) });
-  const loose = readingWordTag(words.map(stem), index, tags.map((t) => ({ ...t, text: readingWords(t.text).map((w) => stemKey(w.key)).join(" ") })));
-  return { strong: loose, loose: Boolean(loose) };
+  const loose = readingWordTag(words, index, tags, stemKey);
+  if (loose) return { strong: loose, loose: true };
+  // Word order differs between translations ("Now Sarai, Abram's wife" / "Now Abram's wife Sarai"). A meaningful word
+  // that appears exactly once in the verse and once in the tagged wording is the same word, wherever it stands.
+  const word = words[index];
+  if (!word || isSmall(word.key)) return { strong: "", loose: false };
+  for (const [keyOf, isLoose] of [[(k: string) => k, false], [stemKey, true]] as const) {
+    const mine = words.filter((w) => keyOf(w.key) === keyOf(word.key));
+    const theirs = taggedWords(tags, keyOf).filter((w) => w.strong && w.key === keyOf(word.key));
+    if (mine.length === 1 && theirs.length === 1) return { strong: theirs[0].strong, loose: isLoose };
+  }
+  return { strong: "", loose: false };
 }
 
 type ChapterHeadings = Record<number, string[]>;
