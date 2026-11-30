@@ -13,6 +13,8 @@ import { hashForReference, readHash, readingSpot } from "../routes";
 import { navigate, useData, update } from "../store";
 import { ACCOUNTS_ON } from "../account";
 import { SubNav } from "./people";
+import { Icon, openPage } from "../dock";
+import { useAiOn } from "../ai-client";
 
 const PLACES: [string, string, string][] = [
   ["read", "Reader", "Read and study the Bible"],
@@ -117,30 +119,35 @@ export function CommandPalette({ onClose, onAsk }: { onClose: () => void; onAsk:
 // ---------- Study ----------
 // Four ways in first: the passage you're reading, a word, several passages side by side, and a new guide. Then every
 // deeper tool, grouped by what it studies, and Ask, which takes the passage and translation with it.
-const STUDY_GROUPS: { title: string; tools: [string, string, string][] }[] = [
+/** Every deeper tool, grouped. Each is [route, name, what it is, icon, colour]. */
+const STUDY_GROUPS: { title: string; tools: [string, string, string, string, string][] }[] = [
   { title: "Text and Language", tools: [
-    ["lexicon", "Hebrew and Greek lexicon", "Every word, its meanings and every verse it's in"],
-    ["morph", "Search by grammar", "Every aorist passive, every Hiphil, or any form of a word"],
-    ["compare", "Compare texts", "Hebrew, Septuagint, Greek, Vulgate and English, verse by verse"],
-    ["synopsis", "Gospel synopsis", "Matthew, Mark, Luke and John in parallel"],
-    ["textual", "Textual notes", "Disputed passages, and what each Greek edition prints"],
-    ["symbols", "Genre and symbols", "How a passage is written, and which passages it echoes"],
-    ["dc", "Deuterocanon", "Books in Catholic and Orthodox Bibles"],
-    ["originals", "Primary texts", "Apostolic Fathers and Josephus"],
+    ["lexicon", "Hebrew and Greek lexicon", "Every word, its meanings and every verse it's in", "lexicon", "#b45309"],
+    ["morph", "Search by grammar", "Every aorist passive, every Hiphil, or any form of a word", "grammar", "#1d4ed8"],
+    ["compare", "Compare texts", "Hebrew, Septuagint, Greek, Vulgate and English, verse by verse", "compare", "#be185d"],
+    ["synopsis", "Gospel synopsis", "Matthew, Mark, Luke and John in parallel", "synopsis", "#7c3aed"],
+    ["textual", "Textual notes", "Disputed passages, and what each Greek edition prints", "textual", "#0e7490"],
+    ["symbols", "Genre and symbols", "How a passage is written, and which passages it echoes", "symbols", "#4338ca"],
+    ["dc", "Deuterocanon", "Books in Catholic and Orthodox Bibles", "scroll", "#92400e"],
+    ["originals", "Primary texts", "Apostolic Fathers and Josephus", "quill", "#475569"],
   ] },
   { title: "People and Places", tools: [
-    ["people", "People", "About 3,000 biblical people, their families and their verses"],
-    ["paths", "How people are related", "The family path between any two people"],
-    ["places", "Places in a passage", "Biblical locations on a map"],
-    ["dictionary", "Tyndale Open Bible Dictionary", "Articles on people, places and subjects"],
+    ["people", "People", "About 3,000 biblical people, their families and their verses", "people", "#0f766e"],
+    ["paths", "How people are related", "The family path between any two people", "paths", "#9f1239"],
+    ["places", "Places in a passage", "Biblical locations on a map", "places", "#15803d"],
+    ["dictionary", "Tyndale Open Bible Dictionary", "Articles on people, places and subjects", "dictionary", "#2043c5"],
   ] },
   { title: "History and Theology", tools: [
-    ["timeline", "Bible Timeline", "People, kings and events from creation through the New Testament"],
-    ["church", "Church History", "Councils, schisms, reformations and creeds to today"],
-    ["dating", "Disputed dates", "Where scholars date books and events differently"],
-    ["writers", "Church Fathers and teachers", "What writers said on each passage, century by century"],
-    ["creeds", "Creeds and confessions", "Catholic, Orthodox and Protestant documents"],
-    ["glossary", "Theological terms", "Definitions from named sources, and each term's history"],
+    ["timeline", "Bible Timeline", "People, kings and events from creation through the New Testament", "timeline", "#4d7c0f"],
+    ["church", "Church History", "Councils, schisms, reformations and creeds to today", "church", "#7c2d12"],
+    ["dating", "Disputed dates", "Where scholars date books and events differently", "dating", "#a16207"],
+    ["writers", "Church Fathers and teachers", "What writers said on each passage, century by century", "writers", "#6d28d9"],
+    ["creeds", "Creeds and confessions", "Catholic, Orthodox and Protestant documents", "creeds", "#b91c1c"],
+    ["glossary", "Theological terms", "Definitions from named sources, and each term's history", "glossary", "#0369a1"],
+  ] },
+  { title: "More", tools: [
+    ["family", "Family library", "Bible stories, art, and profiles for kids and teens", "family", "#c2410c"],
+    ["explore", "Search everything", "Creeds, history, writers and your notes", "search", "#334155"],
   ] },
 ];
 
@@ -150,6 +157,7 @@ export function StudyHome({ embedded = false }: { embedded?: boolean } = {}) {
   const reference = spot?.label && parseReference(spot.label) ? spot.label : refOf(book, chapter);
   const passage = (hashForReference(reference) ?? readHash({ book, chapter })).slice(5);
   const [word, setWord] = useState("");
+  const aiOn = useAiOn();
   const lookUp = () => {
     const w = word.trim();
     if (!w) return;
@@ -158,7 +166,7 @@ export function StudyHome({ embedded = false }: { embedded?: boolean } = {}) {
   };
   return (
     <div className={embedded ? "study-home embedded" : "page study-home"}>
-      {embedded ? <h2 className="study-group-title">Study the current passage</h2> : <h1 className="page-title">Study</h1>}
+      {!embedded && <h1 className="page-title">Study</h1>}
       <div className="study-lead">
         <section className="study-current" aria-labelledby="current-passage">
           <p className="fine">Study the current passage</p>
@@ -178,20 +186,29 @@ export function StudyHome({ embedded = false }: { embedded?: boolean } = {}) {
           </div>
           <p className="fine">English, transliterated Hebrew or Greek, or a Strong's number.</p>
         </form>
-        <a className="tool-row study-lead-link" href={`#passages-${passage}`}><strong>Compare passages</strong><span>Read several side by side and see how they connect, starting with {reference}</span></a>
-        <a className="tool-row study-lead-link" href={`#new-${encodeURIComponent(reference).replace(/%/g, "~")}`}><strong>New guide</strong><span>Start a study guide on {reference} in the {prefs.translation}</span></a>
+      </div>
+      <div className="tool-grid study-lead-blocks">
+        {!embedded && <a className="tool-block" href={`#passages-${passage}`}><span className="tool-ic" style={{ background: "#be185d" }}><Icon name="compare" size={19} width={2} /></span><span className="tool-block-text"><strong>Compare passages</strong><span>Side by side, starting with {reference}</span></span></a>}
+        <a className="tool-block" href={`#new-${encodeURIComponent(reference).replace(/%/g, "~")}`}><span className="tool-ic" style={{ background: "#2043c5" }}><Icon name="guide" size={19} width={2} /></span><span className="tool-block-text"><strong>New guide</strong><span>A study guide on {reference} in the {prefs.translation}</span></span></a>
+        <a className="tool-block" href={`#ask-${passage}`}><span className="tool-ic" style={{ background: "#0f766e" }}><Icon name="ai" size={19} width={2} /></span><span className="tool-block-text"><strong>Ask</strong><span>Questions about {reference}, with research mode</span></span></a>
       </div>
 
-      <a className="tool-row ask-row" href={`#ask-${passage}`}><strong>Ask</strong><span>Questions about {reference}, with research mode. <span className="fine">Your earlier answers are under AI work.</span></span></a>
-
       {STUDY_GROUPS.map((g) => (
-        <section key={g.title}>
-          <h2 className="study-group-title">{g.title}</h2>
-          <div className="tool-list study-tools">{g.tools.map(([h, t, d]) => <a key={h} className="tool-row" href={`#${h === "places" ? `places-${passage}` : h === "symbols" ? `symbols-${passage}` : h}`}><strong>{t}</strong><span>{d}</span></a>)}</div>
+        <section key={g.title} aria-labelledby={`group-${g.title.replace(/\W+/g, "-")}`}>
+          <h2 id={`group-${g.title.replace(/\W+/g, "-")}`} className={embedded ? "sec-label" : "study-group-title"}>{g.title}</h2>
+          <div className="tool-grid">{g.tools.map(([h, t, d, icon, color]) => {
+            const route = h === "places" ? `places-${passage}` : h === "symbols" ? `symbols-${passage}` : h;
+            return (
+              <a key={h} className="tool-block" href={`#${route}`}
+                onClick={embedded && h !== "family" ? (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openPage(route, t); } : undefined}>
+                <span className="tool-ic" style={{ background: color }}><Icon name={icon} size={19} width={2} /></span>
+                <span className="tool-block-text"><strong>{t}</strong><span>{d}</span></span>
+              </a>
+            );
+          })}</div>
         </section>
       ))}
-      <a className="tool-row family-study-link" href="#family"><strong>Family library</strong><span>Bible stories, art, and profiles for kids and teens</span></a>
-      <p className="fine"><a href="#ai">AI work</a> · <a href="#explore">Search everything</a></p>
+      {aiOn && <p className="fine"><a href="#ai">AI work</a></p>}
       {!embedded && <VerseOfTheDay />}
     </div>
   );
