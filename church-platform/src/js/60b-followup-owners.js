@@ -45,16 +45,16 @@ Forms["follow-remind"] = (d) => {
 /** Sends each due reminder once, to whoever is following up. Runs on any staff device that's open. */
 function followRemindTick() {
   if (!S.state?.current || !S.church() || !S.isMember() || !canFollow()) return;
-  const t = today();
-  S.list("followups").forEach((f) => {
-    if (!f.remindAt || f.reminded === f.remindAt || f.remindAt > t || f.status === "closed" || !f.assignedTo) return;
+  const t = today(), due = S.list("followups").filter((f) => f.remindAt && f.reminded !== f.remindAt && f.remindAt <= t && f.status !== "closed" && f.assignedTo);
+  if (!due.length) return;   // nothing to send: nothing saved, so a tab left open in the background changes nothing
+  due.forEach((f) => {
     f.reminded = f.remindAt;
     notify(f.assignedTo, { kind: "follow", title: `Reminder: follow up with ${f.name}`, body: f.reason || "", link: `#guest-${f.id}` });
   });
   S.save();
 }
 setInterval(() => { try { followRemindTick(); } catch (e) { console.error(e); } }, 5 * 60e3);
-addEventListener("hashchange", () => { if (/^#(followup|guest-|home)/.test(location.hash)) try { followRemindTick(); } catch (e) { console.error(e); } });
+addEventListener("hashchange", () => { if (/^#(followup|guest-)/.test(location.hash)) try { followRemindTick(); } catch (e) { console.error(e); } });
 
 {
   const guest = Screens.guest;
