@@ -280,7 +280,7 @@ function RelatedRow({ item, translation, from }: { item: RelatedItem; translatio
         <div id={id} className="related-body">
           <RelatedPreview refText={item.ref} translation={translation} />
           <div className="action-row">
-            <AddToGuide reference={item.ref} small guideTitle={from} note={`${item.label === "Possible link" ? "Possible link to" : item.label === "Cross-reference" ? "Cross-reference from" : `${item.label} (with)`} ${from}`} />
+            <AddToGuide reference={item.ref} small label={`Add ${item.ref} to guide`} guideTitle={from} note={`${item.label === "Possible link" ? "Possible link to" : item.label === "Cross-reference" ? "Cross-reference from" : `${item.label} (with)`} ${from}`} />
             {hash && <a className="btn small" href={`#${hash}`}>Open in Reader</a>}
           </div>
         </div>
@@ -376,8 +376,8 @@ function VerseCompare({ compact = false }: { compact?: boolean }) {
 }
 
 /** Adds a verse, a passage or a chapter to a study guide: one you already have, or a new one (guide-pick.tsx). */
-function AddToGuide({ reference, small, note, guideTitle }: { reference: string; small?: boolean; note?: string; guideTitle?: string }) {
-  return <SaveToGuide what={reference} guideTitle={guideTitle ?? reference} small={small}
+function AddToGuide({ reference, small, note, guideTitle, label }: { reference: string; small?: boolean; note?: string; guideTitle?: string; label?: string }) {
+  return <SaveToGuide what={reference} guideTitle={guideTitle ?? reference} small={small} label={label}
     sections={() => [{ id: newId(), kind: "passage", heading: reference, origin: "assembled", ref: reference, ...(note ? { body: note } : {}) }]} />;
 }
 
@@ -551,7 +551,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
     </>
   ) : (
     <>
-      <h2 className="study-heading">Study the passage</h2>
+      {docked && <h2 className="visually-hidden">{reference}</h2>}
       <p className="verse-quote">{text ?? "…"}</p>
       {got && <p className="fine verse-quote-source">{reference} · {got.from}</p>}
       <div className="study-toolbar">
@@ -624,7 +624,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
       </aside>
     );
   }
-  return <Sheet wide title={reference} onClose={onClose} manageFocus>{body}</Sheet>;
+  return <Sheet wide expandable title={reference} onClose={onClose} manageFocus>{body}</Sheet>;
 }
 
 // ---------- Reader ----------
@@ -946,8 +946,9 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       onClose={() => {
         setSheet(wide ? null : { ...sheet, panel: undefined, tab: undefined });
         requestAnimationFrame(() => {
-          if (wide) verseTrigger.current?.focus({ preventScroll: true });
-          else readerWrap.current?.querySelector<HTMLButtonElement>(".verse-study-action")?.focus({ preventScroll: true });
+          // Back to the verse that opened the study, in both layouts; on a phone its tray stays open beneath it.
+          const back = verseTrigger.current?.isConnected ? verseTrigger.current : readerWrap.current?.querySelector<HTMLElement>(`#v${sheet.verse}`);
+          back?.focus({ preventScroll: true });
         });
       }} />
   );

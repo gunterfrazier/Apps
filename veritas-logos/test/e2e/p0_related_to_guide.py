@@ -29,7 +29,7 @@ async def main():
         await pg.wait_for_selector(".related-preview .scripture")
         print("preview:", (await pg.locator(".related-preview").first.inner_text())[:110].replace("\n"," "))
         await pg.screenshot(path=f"{prefix}-related-preview-{w}.png")
-        await pg.locator(".related-body .btn", has_text="Add to guide").first.click()
+        await pg.locator(".related-body .btn", has_text="to guide").first.click()
         await pg.locator(".guide-pick .btn.primary").click()
         await pg.wait_for_selector(".guide-added")
         confirmation = await pg.locator(".guide-added").first.inner_text()
