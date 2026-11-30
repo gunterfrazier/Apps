@@ -157,7 +157,7 @@ article > .tag:first-child { margin-left: 0; }
 .reader-translation { position: relative; }
 .translation-popover { position: absolute; z-index: 1; top: calc(100% + .4rem); right: 0; width: min(20rem, calc(100vw - 5rem)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .5rem; box-shadow: 0 8px 24px #0003; }
 .translation-results { max-height: min(16rem, 45dvh); padding: .2rem; overflow-y: auto; }
-.translation-results button { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; gap: .65rem; align-items: center; text-align: left; width: 100%; min-height: 44px; padding: .4rem; border: 0; border-radius: 8px; background: none; cursor: pointer; font-size: .85rem; }
+.translation-results button { display: grid; grid-template-columns: 4.6ch minmax(0, 1fr) auto; gap: .65rem; align-items: center; text-align: left; width: 100%; min-height: 44px; padding: .4rem; border: 0; border-radius: 8px; background: none; cursor: pointer; font-size: .85rem; }
 .translation-results button[aria-pressed="true"], .translation-results button:hover { background: var(--accent-soft); }
 .translation-results .tag { margin: 0; background: var(--surface-2); color: var(--ink-2); }
 .reading-options:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: .6rem 0; padding: .85rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
@@ -1552,3 +1552,9 @@ select { border: 1px solid var(--control-line); }
 /* Long option names (translation titles) wrap the form instead of pushing it wider than a 320 px screen. */
 .form > * { min-width: 0; }
 .form select { width: 100%; }
+/* On a phone the translation list spans the reader's toolbar, which keeps it on screen whatever sits beside the
+   translation button (Parallel, Listen, Aa). The sticky toolbar is the list's containing block. */
+@media (max-width: 719px) {
+  .reader .toolbar .reader-translation { position: static; }
+  .reader .toolbar .translation-popover { left: 0; right: 0; width: auto; max-height: min(28rem, calc(100dvh - var(--header-height, 46px) - var(--tab-h) - 7rem)); overflow: auto; }
+}

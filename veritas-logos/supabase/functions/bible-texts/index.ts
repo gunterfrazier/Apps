@@ -412,11 +412,12 @@ async function yvRoute(req: Request, url: URL, route: string): Promise<Response>
   const q = url.searchParams;
   try {
     if (route === "authorize" && req.method === "GET") {
-      // The return address must be the website itself, as registered with YouVersion.
+      // The return address must be the website itself, as registered with YouVersion. YouVersion requires the openid
+      // scope ("openid is a required scope"); its own SDK always adds it, and sends "profile openid".
       const redirect = q.get("redirect_uri") ?? "";
       if (redirect !== origin) return reply({ error: "The return address must be this website." }, 400);
       const p = new URLSearchParams({ response_type: "code", client_id: key, redirect_uri: redirect, nonce: q.get("nonce") ?? "", state: q.get("state") ?? "",
-        code_challenge: q.get("code_challenge") ?? "", code_challenge_method: "S256", scope: "profile", requested_permissions: "highlights" });
+        code_challenge: q.get("code_challenge") ?? "", code_challenge_method: "S256", scope: "profile openid", requested_permissions: "highlights" });
       if (![...p.values()].every(Boolean)) return reply({ error: "Missing sign-in details." }, 400);
       return reply({ url: `${YV_HOST}/auth/authorize?${p}` });
     }
