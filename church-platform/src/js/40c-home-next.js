@@ -55,7 +55,13 @@ function deskStartItems() {
   // The booth: the next service plan to run.
   if (S.can("present") && S.on("presentations") && typeof upcomingPlans === "function") {
     const p = upcomingPlans()[0];
-    if (p) out.push([`#service-${p.id}`, "screen", `Next service: ${p.title}`, planLabel(p)]);
+    if (p) {
+      out.push([`#service-${p.id}`, "screen", `Next service: ${p.title}`, planLabel(p)]);
+      // The screens for that service (51d-booth-desk.js): how many are online, and a warning when one isn't.
+      const { list, on } = boothScreens(`service-${p.id}`);
+      if (list.length) out.push(["#wall", on.length < list.length ? "info" : "screen", on.length < list.length ? `${plural(list.length - on.length, "screen")} offline` : `Screens: all ${list.length} online`,
+        on.length < list.length ? listJoin(list.filter((d) => !on.includes(d)).map((d) => d.name)) : "Screen wall"]);
+    }
   }
   // The office: what's waiting for approval, and new people not reached yet.
   if (hasAdminTools()) {

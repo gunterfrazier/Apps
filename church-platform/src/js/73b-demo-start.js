@@ -73,8 +73,8 @@ let demoStartChecked = false;
 function demoStartCheck() {
   if (demoStartChecked || SANDBOX !== "demo" || !S.church() || !S.membership()) return;
   demoStartChecked = true;
-  // The kids ministry walk-through (#kidsdemo, 98x-kids-demo.js) keeps its own screen and cards.
-  const tour = /^#kidsdemo/.test(location.hash);
+  // The kids ministry and Sunday worship walk-throughs (#kidsdemo, #boothdemo) keep their own screens and cards.
+  const tour = /^#(kids|booth)demo/.test(location.hash);
   if (DEMO_START_ASKED) { demoStartAs(DEMO_START_ASKED, tour); return; }
   if (!S.state.demoStart && !tour && !$("#scrim")) demoStartSheet(true);
 }
