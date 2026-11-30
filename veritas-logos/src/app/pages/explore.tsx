@@ -190,9 +190,9 @@ const LexRow = ({ r }: { r: LexIndexRow }) => (
   </a>
 );
 
-export function LexiconPage() {
-  const [q, setQ] = useState("");
-  const [query, setQuery] = useState("");
+export function LexiconPage({ initial }: { initial?: string }) {
+  const [q, setQ] = useState(initial ?? "");
+  const [query, setQuery] = useState(initial ?? "");
   useEffect(() => { const t = setTimeout(() => setQuery(q), 250); return () => clearTimeout(t); }, [q]);
   const { data, loading } = useAsync(() => (query.trim() ? searchLexicon(query, 60) : Promise.resolve([])), [query]);
   return (

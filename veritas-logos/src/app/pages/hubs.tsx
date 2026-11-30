@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { normalizeStrongs } from "../../core/lexicon";
 import { VerseOfTheDay } from "../votd";
 import { getGlossary } from "../../core/glossary";
 import { searchFigures } from "../../core/figure-search";
@@ -8,7 +9,7 @@ import { eventHash, getChurchEvents, getCreedIndex } from "../../core/scholar";
 import { getWritingsIndex } from "../../core/writings";
 import { searchTopics } from "../../core/content";
 import { refOf } from "../../core/bible";
-import { hashForReference, readHash } from "../routes";
+import { hashForReference, readHash, readingSpot } from "../routes";
 import { navigate, useData, update } from "../store";
 import { ACCOUNTS_ON } from "../account";
 import { SubNav } from "./people";
@@ -27,8 +28,8 @@ const PLACES: [string, string, string][] = [
   ["textual", "Textual notes", "Disputed passages and Greek editions"],
   ["dc", "Deuterocanon", "Books in Catholic and Orthodox Bibles"],
   ["originals", "Primary texts", "Apostolic Fathers and Josephus"],
-  ["church", "Church history timeline", "Councils, schisms, reformations and creeds"],
-  ["timeline", "Bible timeline", "People and events from creation on"],
+  ["church", "Church History", "Councils, schisms, reformations and creeds"],
+  ["timeline", "Bible Timeline", "People and events from creation on"],
   ["dating", "Disputed dates", "Where scholars date things differently"],
   ["writers", "Church Fathers and teachers", "Writers from the first century on"],
   ["creeds", "Creeds and confessions", "Catholic, Orthodox and Protestant documents"],
@@ -37,8 +38,10 @@ const PLACES: [string, string, string][] = [
   ["sources-list", "My sources", "Your bibliography and PDFs"],
   ["search", "Advanced search", "Search everything at once"],
   ["guides", "Study guides", "Build and export a guide"],
+  ["passages", "Compare passages", "Several passages side by side, and how they connect"],
   ["ask", "Ask the assistant", "Questions, with research mode"],
-  ["library", "Library", "Settings, backups and data sources"],
+  ["library", "My Library", "Recent work, saved passages and notes"],
+  ["library-settings", "Settings and downloads", "Appearance, translations, backups and offline"],
   ...(ACCOUNTS_ON ? [["account", "Account", "Sign in and keep your work on every device"] as [string, string, string]] : []),
 ];
 
@@ -111,42 +114,85 @@ export function CommandPalette({ onClose, onAsk }: { onClose: () => void; onAsk:
   );
 }
 
+// ---------- Study ----------
+// Four ways in first: the passage you're reading, a word, several passages side by side, and a new guide. Then every
+// deeper tool, grouped by what it studies, and Ask, which takes the passage and translation with it.
+const STUDY_GROUPS: { title: string; tools: [string, string, string][] }[] = [
+  { title: "Text and Language", tools: [
+    ["lexicon", "Hebrew and Greek lexicon", "Every word, its meanings and every verse it's in"],
+    ["morph", "Search by grammar", "Every aorist passive, every Hiphil, or any form of a word"],
+    ["compare", "Compare texts", "Hebrew, Septuagint, Greek, Vulgate and English, verse by verse"],
+    ["synopsis", "Gospel synopsis", "Matthew, Mark, Luke and John in parallel"],
+    ["textual", "Textual notes", "Disputed passages, and what each Greek edition prints"],
+    ["symbols", "Genre and symbols", "How a passage is written, and which passages it echoes"],
+    ["dc", "Deuterocanon", "Books in Catholic and Orthodox Bibles"],
+    ["originals", "Primary texts", "Apostolic Fathers and Josephus"],
+  ] },
+  { title: "People and Places", tools: [
+    ["people", "People", "About 3,000 biblical people, their families and their verses"],
+    ["paths", "How people are related", "The family path between any two people"],
+    ["places", "Places in a passage", "Biblical locations on a map"],
+    ["dictionary", "Tyndale Open Bible Dictionary", "Articles on people, places and subjects"],
+  ] },
+  { title: "History and Theology", tools: [
+    ["timeline", "Bible Timeline", "People, kings and events from creation through the New Testament"],
+    ["church", "Church History", "Councils, schisms, reformations and creeds to today"],
+    ["dating", "Disputed dates", "Where scholars date books and events differently"],
+    ["writers", "Church Fathers and teachers", "What writers said on each passage, century by century"],
+    ["creeds", "Creeds and confessions", "Catholic, Orthodox and Protestant documents"],
+    ["glossary", "Theological terms", "Definitions from named sources, and each term's history"],
+  ] },
+];
+
 export function StudyHome() {
-  const { lastRead: { book, chapter } } = useData();
-  const reference = refOf(book, chapter);
-  const passage = readHash({ book, chapter }).slice(5);
+  const { lastRead: { book, chapter }, prefs } = useData();
+  const spot = readingSpot();
+  const reference = spot?.label && parseReference(spot.label) ? spot.label : refOf(book, chapter);
+  const passage = (hashForReference(reference) ?? readHash({ book, chapter })).slice(5);
+  const [word, setWord] = useState("");
+  const lookUp = () => {
+    const w = word.trim();
+    if (!w) return;
+    const strong = normalizeStrongs(w);
+    navigate(strong ? `word-${strong.toLowerCase()}` : `lexicon-${encodeURIComponent(w).replace(/%20/g, "-")}`);
+  };
   return (
     <div className="page study-home">
       <h1 className="page-title">Study</h1>
-      <VerseOfTheDay />
-      <section className="study-current" aria-labelledby="current-passage">
-        <div>
-          <p className="fine">Current passage</p>
+      <div className="study-lead">
+        <section className="study-current" aria-labelledby="current-passage">
+          <p className="fine">Study the current passage</p>
           <h2 id="current-passage">{reference}</h2>
-        </div>
-        <a className="btn primary" href={`#read-${passage}`}>Open in reader</a>
-      </section>
-      <a className="tool-row family-study-link" href="#family"><strong>Family library</strong><span>Bible stories, art, and profiles for kids and teens</span></a>
-      <div className="study-home-grid">
-        <section>
-          <h2>Study this passage</h2>
-          <div className="tool-list">
-            <a className="tool-row" href={`#places-${passage}`}><strong>Places in {reference}</strong><span>Explore the passage map</span></a>
-            <a className="tool-row" href={`#on-${passage}`}><strong>Historical commentary</strong><span>See how writers interpreted this passage</span></a>
-            <a className="tool-row" href={`#compare-${passage}`}><strong>Compare texts</strong><span>Read the passage in its original languages</span></a>
-            <a className="tool-row" href={`#ask-${passage}`}><strong>Ask about this passage</strong><span>Open the study assistant</span></a>
+          <div className="action-row">
+            <a className="btn primary" href={`#read-${passage}`}>Open in Reader</a>
+            <a className="btn small" href={`#on-${passage}`}>What writers said</a>
+            <a className="btn small" href={`#places-${passage}`}>Places</a>
+            <a className="btn small" href={`#ask-${passage}`}>Ask about it</a>
           </div>
         </section>
-        <section>
-          <h2>Reference tools</h2>
-          <div className="tool-list">
-            <a className="tool-row" href="#dictionary"><strong>Tyndale Open Bible Dictionary</strong><span>People, places, and topics</span></a>
-            <a className="tool-row" href="#lexicon"><strong>Hebrew and Greek lexicon</strong><span>Look up original-language words</span></a>
-            <a className="tool-row" href="#history"><strong>Bible and church history</strong><span>Timelines, people, creeds, and writers</span></a>
-            <a className="tool-row" href="#explore"><strong>Browse all tools</strong><span>Search Scripture and reference material</span></a>
+        <form className="study-word" onSubmit={(e) => { e.preventDefault(); lookUp(); }} aria-labelledby="lookup-word">
+          <h2 id="lookup-word">Look up a word</h2>
+          <div className="cmp-add-row">
+            <input className="input" value={word} onChange={(e) => setWord(e.target.value)} placeholder="love, agape, G26 or H2617" aria-label="Word, transliteration or Strong's number" />
+            <button type="submit" className="btn" disabled={!word.trim()}>Look up</button>
           </div>
-        </section>
+          <p className="fine">English, transliterated Hebrew or Greek, or a Strong's number.</p>
+        </form>
+        <a className="tool-row study-lead-link" href={`#passages-${passage}`}><strong>Compare passages</strong><span>Read several side by side and see how they connect, starting with {reference}</span></a>
+        <a className="tool-row study-lead-link" href={`#new-${encodeURIComponent(reference).replace(/%/g, "~")}`}><strong>New guide</strong><span>Start a study guide on {reference} in the {prefs.translation}</span></a>
       </div>
+
+      <a className="tool-row ask-row" href={`#ask-${passage}`}><strong>Ask</strong><span>Questions about {reference}, with research mode. <span className="fine">Your earlier answers are under AI work.</span></span></a>
+
+      {STUDY_GROUPS.map((g) => (
+        <section key={g.title}>
+          <h2 className="study-group-title">{g.title}</h2>
+          <div className="tool-list study-tools">{g.tools.map(([h, t, d]) => <a key={h} className="tool-row" href={`#${h === "places" ? `places-${passage}` : h === "symbols" ? `symbols-${passage}` : h}`}><strong>{t}</strong><span>{d}</span></a>)}</div>
+        </section>
+      ))}
+      <a className="tool-row family-study-link" href="#family"><strong>Family library</strong><span>Bible stories, art, and profiles for kids and teens</span></a>
+      <p className="fine"><a href="#ai">AI work</a> · <a href="#explore">Search everything</a></p>
+      <VerseOfTheDay />
     </div>
   );
 }

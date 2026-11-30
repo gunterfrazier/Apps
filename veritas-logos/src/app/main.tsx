@@ -18,6 +18,7 @@ import { CommandPalette, HistoryHub, StudyHome, rememberPlace } from "./pages/hu
 import { PassageWritersPage, WriterExcerptPage, WriterPage, WritersPage } from "./pages/writers";
 import { parseTimelineRoute } from "../core/timeline";
 import { TyndaleDictionaryPage } from "./pages/tyndale-dictionary";
+import { ComparePassagesPage } from "./pages/compare-passages";
 import { PlacesPage, PlacePage } from "./pages/study-resources";
 import { PicturePage } from "./pages/picture";
 import { LibraryPage } from "./pages/library";
@@ -61,6 +62,7 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
     case "explore": return { node: <ExplorePage />, tab: "search" };
     case "family": return { node: <FamilyPage />, tab: "study" };
     case "morph": return { node: <MorphPage key={tail} initial={tail || undefined} />, tab: "study" };
+    case "passages": return { node: <ComparePassagesPage tail={tail || undefined} />, tab: "study" };
     case "compare": return { node: <ComparePage key={tail} tail={tail || undefined} />, tab: "study" };
     case "synopsis": return { node: <SynopsisPage key={tail} n={tail ? Number(tail) : undefined} />, tab: "study" };
     case "textual": return { node: <TextualPage />, tab: "study" };
@@ -78,7 +80,7 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
     case "note": return { node: <NotePage key={tail} id={tail} />, tab: "library" };
     case "sources": return { node: <SourcesPage />, tab: "library" };
     case "search": return { node: <AdvancedSearchPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "search" };
-    case "lexicon": return { node: <LexiconPage />, tab: "study" };
+    case "lexicon": return { node: <LexiconPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "study" };
     case "word": return { node: <WordPage key={tail} id={tail} />, tab: "study" };
     case "books": return { node: <BooksPage />, tab: "search" };
     case "book": return { node: <BookPage slug={tail} />, tab: "study" };
@@ -146,11 +148,11 @@ function splitList(route: string): ReactNode | null {
   if (list === "writers") return <WritersPage initialSearch={head === "writers" && tail.startsWith("q-") ? decodeURIComponent(tail.slice(2)).replace(/-/g, " ") : undefined} />;
   if (list === "creeds") return <CreedsPage />;
   if (list === "glossary") return <GlossaryPage />;
-  return <LexiconPage />;
+  return <LexiconPage key={head === "lexicon" ? tail : ""} initial={head === "lexicon" && tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />;
 }
 /** Routes that show the same page stay mounted, so opening a church event keeps the chart as it was. */
 const pageKey = (route: string) => { const head = route.split("-")[0]; return head === "event" ? "church" : head; };
-const LABELS: Record<string, string> = { memorize: "Memory verses", reading: "Reading progress", church: "Church history", timeline: "Bible timeline", creeds: "Creeds", writers: "Writers", glossary: "Theological terms", notebook: "Notebook", places: "Bible places", dictionary: "Tyndale Bible Dictionary", compare: "Compare texts", synopsis: "Gospel synopsis", dc: "Deuterocanon", morph: "Search by grammar", textual: "Textual notes", originals: "Primary texts", people: "People" };
+const LABELS: Record<string, string> = { memorize: "Memory verses", reading: "Reading progress", church: "Church history", timeline: "Bible timeline", creeds: "Creeds", writers: "Writers", glossary: "Theological terms", notebook: "Notebook", places: "Bible places", dictionary: "Tyndale Bible Dictionary", compare: "Compare texts", passages: "Compare passages", synopsis: "Gospel synopsis", dc: "Deuterocanon", morph: "Search by grammar", textual: "Textual notes", originals: "Primary texts", people: "People" };
 const labelFor = (route: string) => {
   const [head, ...rest] = route.split("-");
   if (LABELS[route]) return LABELS[route];

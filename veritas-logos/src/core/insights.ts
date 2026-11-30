@@ -30,7 +30,7 @@ export interface PassageInsights {
   possibleAllusions: TextLink[];
 }
 
-async function versesIn(segs: RefSegment[], cap = 80) {
+export async function versesIn(segs: RefSegment[], cap = 80) {
   const counts = await getVerseCounts();
   const out: { b: number; c: number; v: number }[] = [];
   for (const s of segs) {

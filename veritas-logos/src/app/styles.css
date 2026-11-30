@@ -16,12 +16,13 @@
   /* Spacing and shape (redesign P0): one scale for gaps and padding, small radii for rows, larger for overlays. */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --radius-s: 8px; --radius-m: 12px; --touch: 44px; --measure: 65ch;
+  --control-line: #858a93;
   --tl-life: #2a78d6; --tl-rule: #eb6834; --tl-prophet: #1baf7a; --tl-period: #eda100; --tl-event: #e87ba4; --tl-nt: #008300; --tl-writer: #6250d6; --tl-confession: #e34948;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) {
   --bg: #171c23; --surface: #222933; --surface-2: #2a323e; --ink: #f0ede7; --ink-2: #d4d8de; --ink-3: #b7bec8; --line: #404a58;
   --accent: #c0b1ff; --accent-strong: #d4c9ff; --accent-soft: #2e2b4a; --on-accent: #171c23; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #c0b1ff; --gold: #e8bd73;
-  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560;
+  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560; --control-line: #748094;
   --ai: #b1aaf5; --ai-soft: #2a2747; --warn: #f7a598; --warn-soft: #43201b;
   --hl-amber: #5c4813; --hl-green: #234a2b; --hl-blue: #1f3f5c; --hl-rose: #5a2733; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / .3); --shadow-lg: 0 12px 36px rgb(0 0 0 / .5);
@@ -30,7 +31,7 @@
 :root[data-theme="dark"] {
   --bg: #171c23; --surface: #222933; --surface-2: #2a323e; --ink: #f0ede7; --ink-2: #d4d8de; --ink-3: #b7bec8; --line: #404a58;
   --accent: #c0b1ff; --accent-strong: #d4c9ff; --accent-soft: #2e2b4a; --on-accent: #171c23; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #c0b1ff; --gold: #e8bd73;
-  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560;
+  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560; --control-line: #748094;
   --ai: #b1aaf5; --ai-soft: #2a2747; --warn: #f7a598; --warn-soft: #43201b;
   --hl-amber: #5c4813; --hl-green: #234a2b; --hl-blue: #1f3f5c; --hl-rose: #5a2733; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / .3); --shadow-lg: 0 12px 36px rgb(0 0 0 / .5);
@@ -39,7 +40,7 @@
 :root[data-theme="sepia"] {
   --bg: #f4ead7; --surface: #fff7e8; --surface-2: #eadbc1; --ink: #36271b; --ink-2: #635040; --ink-3: #6d5844; --line: #d8c6a9;
   --accent: #713e24; --accent-strong: #65361f; --accent-soft: #ebd8ba; --on-accent: #fff; --chrome: #f4ead7; --on-chrome: #36271b;
-  --verse-selection: #ebd8ba; --verse-marker: #713e24; --verse-arrival: #ead6af;
+  --verse-selection: #ebd8ba; --verse-marker: #713e24; --verse-arrival: #ead6af; --control-line: #8c7658;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -1500,3 +1501,51 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .word-details { margin: var(--sp-3) 0; }
 .hit.hit-origin { box-shadow: inset 3px 0 0 var(--verse-marker); background: var(--accent-soft); }
 .hit .tag { margin-left: var(--sp-2); }
+
+/* ---------- Redesign P2: Study hub, Compare passages, guides, shared patterns ---------- */
+/* Controls you type into or choose from are outlined at 3:1 or better in every theme. */
+.input, select, .radio-cards label { border-color: var(--control-line); }
+select { border: 1px solid var(--control-line); }
+.radio-cards label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* On touch screens every control is at least 44 px. */
+@media (pointer: coarse) {
+  .btn.small, .chip, .segmented button, .tabs button, select { min-height: var(--touch); }
+  .icon-btn { width: var(--touch); height: var(--touch); }
+  .icon-btn.small { width: 40px; height: 40px; }
+  .link-btn { min-height: var(--touch); padding-block: var(--sp-2); }
+}
+/* Shared page patterns: one title size, one gap between sections, quiet group headings. */
+.page-title { margin-bottom: var(--sp-3); }
+.page section + section { margin-top: var(--sp-5); }
+.study-group-title { font: 600 .78rem var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: var(--sp-5) 0 var(--sp-2); }
+.study-lead { display: grid; gap: var(--sp-3); grid-template-columns: 1fr; }
+@media (min-width: 720px) { .study-lead { grid-template-columns: 1fr 1fr; } }
+.study-current, .study-word { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-4); }
+.study-current h2, .study-word h2 { font: 600 1.35rem/1.2 var(--font-serif); margin: 0 0 var(--sp-3); }
+.study-current .fine { margin: 0 0 var(--sp-1); }
+.study-lead-link strong { font-size: 1.05rem; }
+.ask-row { margin: var(--sp-4) 0; border-color: color-mix(in srgb, var(--ai) 40%, var(--line)); }
+@media (min-width: 720px) { .study-tools { grid-template-columns: 1fr 1fr; } }
+.cmp-add { margin: var(--sp-3) 0 var(--sp-4); }
+.cmp-add-row { display: flex; gap: var(--sp-2); }
+.cmp-add-row .input { flex: 1; }
+.cmp-bad { list-style: none; margin: var(--sp-2) 0; }
+.cmp-grid { display: grid; gap: var(--sp-3); }
+.cmp-grid.cols { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: start; }
+.wide-page { max-width: min(1280px, 100%); }
+.cmp-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); min-width: 0; }
+.cmp-head { display: flex; align-items: center; gap: var(--sp-2); }
+.cmp-head h2 { flex: 1; font: 600 1.1rem/1.25 var(--font-serif); margin: 0; }
+.cmp-head h2 a { color: inherit; text-decoration: none; }
+.cmp-head h2 a:hover { text-decoration: underline; }
+.cmp-tools { display: inline-flex; gap: 2px; }
+.cmp-text { max-height: 26rem; overflow: auto; }
+.cmp-grid:not(.cols) .cmp-text { max-height: 18rem; }
+.cmp-evidence { margin-top: var(--sp-5); }
+.cmp-evidence h3 { margin-top: var(--sp-4); }
+.cmp-save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-5) 0; }
+.save-state { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: .82rem; margin: 0 0 var(--sp-2); color: var(--ink-3); }
+.save-state.warn { color: var(--warn); }
+.save-state.ok span { color: var(--accent-strong); font-weight: 700; }
+.guide-mode legend { margin-bottom: var(--sp-1); }
+.study-lead .study-current { display: block; }

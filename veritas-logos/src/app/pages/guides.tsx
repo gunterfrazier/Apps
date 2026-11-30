@@ -20,7 +20,8 @@ import { openTeach, teachBlank, teachGuide, teachStep, useTeachState } from "../
 import { useMedia } from "./scholar-ui";
 import { draftKey, enqueueJob, exploreKey, markSeen, removeJob, useJob } from "../ai-jobs";
 import { appBase, copyText, decodeFromLink, encodeForLink, IS_ARTIFACT, saveFile } from "../files";
-import { deleteGuide, navigate, saveGuide, toast, update, useData } from "../store";
+import { deleteGuide, getData, navigate, saveGuide, toast, update, useData, useLocalSave, useSyncState, useSyncTarget } from "../store";
+import { readingSpot } from "../routes";
 import { Empty, ErrorNote, LensSelect, Loading, OriginTag, Paras, RefLink, RefText, Sheet, TranslationSelect, useAsync, NoAiNote } from "../ui";
 
 const STARTERS = ["Forgiveness", "Psalm 23", "Romans 8:28-39", "Prayer", "John 1:1-18", "Grace", "Matthew 5:1-12", "Covenant"];
@@ -88,7 +89,8 @@ const stepOf = (s: GuideSection): number => {
 export function NewGuidePage({ initial }: { initial?: string }) {
   const { prefs } = useData();
   const [mode, setMode] = useState<"auto" | "steps">("auto");
-  const [input, setInput] = useState(initial ?? "");
+  // Starts from what you were reading (or what a link names), in the translation you read it in.
+  const [input, setInput] = useState(() => initial ?? readingSpot()?.label ?? refOf(getData().lastRead.book, getData().lastRead.chapter));
   const [format, setFormat] = useState<GuideFormat>("inductive");
   const [lens, setLens] = useState<LensId>(prefs.lens);
   const [translation, setTranslation] = useState<TranslationId>(prefs.translation);
@@ -145,10 +147,6 @@ export function NewGuidePage({ initial }: { initial?: string }) {
   return (
     <div className="page prose">
       <h1 className="page-title">New study guide</h1>
-      <div className="segmented" role="tablist">
-        <button type="button" role="tab" aria-selected={mode === "auto"} className={mode === "auto" ? "on" : ""} onClick={() => setMode("auto")}>Build it for me</button>
-        <button type="button" role="tab" aria-selected={mode === "steps"} className={mode === "steps" ? "on" : ""} onClick={() => setMode("steps")}>Guide me in 6 steps</button>
-      </div>
       <form onSubmit={(e) => { e.preventDefault(); next(); }} className="form">
         <div>
           <label className="label" htmlFor="guide-input">Passage or topic</label>
@@ -169,6 +167,11 @@ export function NewGuidePage({ initial }: { initial?: string }) {
           <div><label className="label" htmlFor="guide-lens">Theological lens</label><LensSelect id="guide-lens" value={lens} onChange={setLens} reference={parseReference(input.trim()) ? input.trim() : undefined} /></div>
           <div><label className="label" htmlFor="guide-translation">Translation</label><TranslationSelect localOnly id="guide-translation" value={translation} onChange={setTranslation} /></div>
         </div>
+        <fieldset className="radio-cards guide-mode">
+          <legend className="label">How to build it</legend>
+          <label className={mode === "auto" ? "on" : ""}><input type="radio" name="mode" checked={mode === "auto"} onChange={() => setMode("auto")} /><strong>Quick</strong><span>Build the whole guide now, then edit it</span></label>
+          <label className={mode === "steps" ? "on" : ""}><input type="radio" name="mode" checked={mode === "steps"} onChange={() => setMode("steps")} /><strong>Guided</strong><span>Work through it in 6 steps</span></label>
+        </fieldset>
         <div><label className="label" htmlFor="guide-title">Title (optional)</label><input id="guide-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <fieldset className="checks">
           <legend className="label">Include</legend>
@@ -177,7 +180,8 @@ export function NewGuidePage({ initial }: { initial?: string }) {
           <label className="check"><input id="inc-views" type="checkbox" checked={inc.views} onChange={(e) => setInc({ ...inc, views: e.target.checked })} /> Questions on the theological lens</label>
         </fieldset>
         {error && <p className="note warn">{error}</p>}
-        <button type="submit" className="btn primary big" disabled={busy || !input.trim()}>{busy ? (inc.xrefs ? "Finding related passages…" : "Building…") : inc.xrefs ? "Next: choose linking Scriptures" : mode === "auto" ? "Build guide" : "Continue"}</button>
+        <button type="submit" className="btn primary big" disabled={busy || !input.trim()}>{busy ? (inc.xrefs ? "Finding related passages…" : "Building…") : "Start guide"}</button>
+        {!busy && <p className="fine">{inc.xrefs ? "Next you'll choose the linking Scriptures, then " : ""}{mode === "auto" ? "the guide is built and opens to edit." : "the 6 steps begin."}</p>}
         <button type="button" className="link-btn" onClick={blank}>Or start with a blank guide</button>
       </form>
     </div>
@@ -378,6 +382,18 @@ function SectionEditor({ section: s, translation, onChange, onDelete, onMove, co
 }
 
 // ---------- Guide page: edit, read, share ----------
+/** Whether the guide's latest change is saved: on this device, and to the account or Claude storage when connected. */
+function GuideSaveState() {
+  const local = useLocalSave(), sync = useSyncState(), target = useSyncTarget();
+  const where = target === "account" ? "your account" : target === "claude" ? "your Claude account" : "";
+  const [text, tone] = local === "failed" ? ["Not saved: this browser refused. Export a copy to keep your changes.", "warn"]
+    : local === "pending" || sync === "saving" ? ["Saving…", "busy"]
+    : where && sync === "saved" ? [`Saved to ${where}`, "ok"]
+    : where && sync === "failed" ? [`Saved on this device. Not yet saved to ${where}; it will be when the connection's back.`, "warn"]
+    : ["Saved on this device", "ok"];
+  return <p className={`save-state ${tone}`} role="status" aria-live="polite"><span aria-hidden="true">{tone === "ok" ? "✓" : tone === "busy" ? "…" : "!"}</span> {text}</p>;
+}
+
 export function GuidePage({ id }: { id: string }) {
   const { guides } = useData();
   const guide = guides.find((g) => g.id === id);
@@ -440,8 +456,9 @@ export function GuidePage({ id }: { id: string }) {
       </div>
       {wide && <TeachBar guide={guide} current={current} />}
       <div className="segmented" role="tablist">
-        {(["edit", "read", "share"] as const).map((v) => <button type="button" key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v === "edit" ? "Edit" : v === "read" ? "Read" : "Share and export"}</button>)}
+        {(["edit", "read", "share"] as const).map((v) => <button type="button" key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v === "edit" ? "Edit" : v === "read" ? "Preview" : "Export"}</button>)}
       </div>
+      <GuideSaveState />
 
       {view === "edit" && (
         <>
