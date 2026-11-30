@@ -271,7 +271,8 @@ const Backend = {
   },
   async send() {
     // Offline: changes stay on this device (the diff is worked out again next time), and nobody is told they failed.
-    if (Offline.now()) { Offline.set(true); return; }
+    // (Only the browser's own offline flag stops it here: after a network error, the next send is the retry.)
+    if (navigator.onLine === false) { Offline.set(true); return; }
     const radioNotices = [];
     const rows = this.rows(), now = new Map(rows.map((r) => [r.key, r])), ups = {}, dels = [];
     rows.forEach((r) => {

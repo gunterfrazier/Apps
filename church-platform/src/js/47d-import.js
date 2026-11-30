@@ -123,7 +123,7 @@ function importPeople(homes) {
       out.added++; out.people += h.people.length;
     }
     const fam = familyOf(id);
-    h.people.forEach((p, k) => p.groups.forEach((gname) => {
+    if (S.can("manage.classes")) h.people.forEach((p, k) => p.groups.forEach((gname) => {
       const g = groups.find((x) => x.name.toLowerCase() === gname.toLowerCase()); if (!g) return;
       const childId = k === 0 && !p.child ? null : fam.find((x) => x.name.toLowerCase() === p.name.toLowerCase())?.id || null;
       if (!g.members.some((m) => m.userId === id && (m.childId || null) === childId)) { g.members.push({ id: uid(), userId: id, childId, status: "in", at: stamp, imported: true }); out.groups++; }
@@ -174,7 +174,8 @@ AdminScreens.import = () => {
       : html`<div class="rows">${plan.slice(0, 60).map((h, i) => html`<div class="row import-home"><span class="body"><span class="t">${h.name}</span>
           <span class="s">${h.people.map((p) => `${p.name}${p.child ? ` (child${p.birth ? `, ${ageFrom(p.birth)}` : ""})` : ""}`).join(", ")}</span>
           ${h.errors.length ? html`<span class="s warn-text">${h.errors.join("; ")}. Not imported.</span>` : ""}
-          ${h.unknownGroups.length ? html`<span class="s faint">Not found here, so skipped: ${h.unknownGroups.join(", ")}</span>` : ""}</span>
+          ${h.unknownGroups.length ? html`<span class="s faint">Not found here, so skipped: ${h.unknownGroups.join(", ")}</span>` : ""}
+          ${!S.can("manage.classes") && h.people.some((p) => p.groups.length) ? html`<span class="s faint">Groups are skipped: adding people to classes and groups needs "Create and schedule classes and groups".</span>` : ""}</span>
           ${h.match && !h.errors.length ? html`<label class="import-dupe"><span class="faint">Looks like ${h.match.name}</span><select data-change="import-dupe" data-i="${i}">${[["merge", "Add to them"], ["new", "Import as new"], ["skip", "Skip"]].map(([v, l]) => html`<option value="${v}" ${attr((imp.dupes[i] || "merge") === v, "selected")}>${l}</option>`)}</select></label>` : ""}</div>`)}</div>`;
     body = html`<p class="muted" style="margin-top:14px">${imp.file}: ${plural(imp.rows.length, "row")}. ${T.label}.</p>
       <section class="sec"><h2 class="sec-head">Match the columns</h2><div class="panel import-map">${T.fields.map(mapRow)}</div></section>

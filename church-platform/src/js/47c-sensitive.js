@@ -34,6 +34,8 @@ function sensitiveNote(route) {
   }
 }
 addEventListener("hashchange", () => { try { sensitiveNote(location.hash.slice(1)); } catch (e) { console.error(e); } });
+// A sensitive screen opened straight from a link or a reload counts too, once the church has loaded.
+setTimeout(() => { try { sensitiveNote(location.hash.slice(1)); } catch (e) { console.error(e); } }, 3000);
 document.addEventListener("click", (e) => {
   const el = e.target.closest?.("[data-act]"), d = el && SENSITIVE_DOWNLOADS.find(([act]) => act === el.dataset.act);
   if (d && typeof logActivity === "function") logActivity(d[2], `sensitive-${d[1]}`);
