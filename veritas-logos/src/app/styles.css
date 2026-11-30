@@ -39,8 +39,11 @@
 }
 :root[data-theme="sepia"] {
   --bg: #f4ead7; --surface: #fff7e8; --surface-2: #eadbc1; --ink: #36271b; --ink-2: #635040; --ink-3: #6d5844; --line: #d8c6a9;
-  --accent: #2147d6; --accent-strong: #1b3aae; --accent-soft: #dfe0ea; --on-accent: #fff; --chrome: #f4ead7; --on-chrome: #36271b;
-  --verse-selection: #dcdde7; --verse-marker: #2147d6; --verse-arrival: #cfd4ee; --control-line: #8c7658;
+  --accent: #3a5a8c; --accent-strong: #2c4672; --accent-soft: #e1ddd2; --on-accent: #fff; --chrome: #f4ead7; --on-chrome: #36271b;
+  --verse-selection: #dcd8cc; --verse-marker: #3a5a8c; --verse-arrival: #d4d2c6; --control-line: #8c7658;
+  /* Ink blue: the logo and highlights softened for cream, like pen and highlighter on paper */
+  --leaf-blue: #3a5a8c; --leaf-silver: #a89c88; --chrome-accent: #3a5a8c;
+  --hl-amber: #ecd287; --hl-orange: #eabf92; --hl-green: #cbd9a8; --hl-blue: #bccbd6; --hl-purple: #d4c4d6; --hl-rose: #e6bcb6;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -1683,3 +1686,4 @@ a.tool-block:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .study-home section + section, .study-home .study-lead + section { margin-top: 1.1rem; }
 .study-home .tool-grid { margin-top: .5rem; }
 .study-lead-blocks { margin: .8rem 0 1.4rem; }
+:root[data-theme="sepia"] .tool-ic { filter: saturate(.55) brightness(.92); }
