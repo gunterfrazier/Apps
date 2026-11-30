@@ -156,6 +156,51 @@ await check("sensitive records, the printed roster, an unfinished pickup and the
   await open("admin-sundaybackup", "#sunday-backup");
   must(/Name tags won't print/.test(await page.textContent("#sunday-backup")), "no name tag section");
 });
+await check("import a CSV of households and past gifts, then merge a duplicate", async () => {
+  await page.evaluate(() => { const S = __app.S; S.membership().roleId = "admin"; S.save(); });
+  await open("admin-import", "input[data-change=import-file]");
+  const csv = "Household,First Name,Last Name,Email,Mobile Phone,Birthdate,Allergies,Groups\nRivera,Ana,Rivera,ana.rivera@example.com,(770) 555-0199,1985-04-02,,\nRivera,Leo,Rivera,,,2018-06-09,Peanuts,\nNguyen,Thao,Nguyen,thao.nguyen@example.com,,,,\n";
+  await page.setInputFiles("input[data-change=import-file]", { name: "people.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.waitForSelector("[data-act=import-go]");
+  const pre = await page.textContent("#main");
+  must(/2 households/.test(pre) && /Leo Rivera \(child/.test(pre) && /Looks like Thao Nguyen/.test(pre), `preview: ${pre.slice(0, 400)}`);
+  await page.selectOption("[data-change=import-dupe]", "new");
+  await page.click("[data-act=import-go]"); await page.waitForSelector("text=Imported.");
+  const leo = await page.evaluate(() => Object.values(__app.S.state.users).find((u) => u.name === "Ana Rivera")?.family?.[0]);
+  must(leo?.name === "Leo Rivera" && leo.kind === "child" && leo.allergies === "Peanuts", "Leo didn't come in as Ana's child with his allergy");
+  await open("admin-duplicates", "[data-act=dupe-merge]");
+  await page.click("[data-act=dupe-merge] >> nth=0"); await page.click("#scrim [data-act=dupe-merge-yes]");
+  must(await page.evaluate(() => Object.values(__app.S.state.users).filter((u) => u.name === "Thao Nguyen").length === 1), "Thao is still there twice");
+  await open("admin-import", "[data-act=import-reset]"); await page.click("[data-act=import-reset]");
+  await page.waitForSelector("select[data-change=import-type]"); await page.selectOption("select[data-change=import-type]", "gifts");
+  await page.setInputFiles("input[data-change=import-file]", { name: "gifts.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Name,Email,Amount,Fund\n03/14/2025,Ana Rivera,ana.rivera@example.com,$150.00,General\n2025-03-21,Ana Rivera,,abc,General\n") });
+  await page.waitForSelector("[data-act=import-go]"); await page.click("[data-act=import-go]"); await page.waitForSelector("text=Imported.");
+  must(await page.evaluate(() => __app.S.list("gifts").some((g) => g.imported && g.amount === 150 && g.at.startsWith("2025-03-14"))), "the past gift isn't there");
+});
+await check("follow-up keeps its hand-offs, a reminder, and who's following up", async () => {
+  const id = await page.evaluate(() => __app.S.list("followups")[0].id);
+  await open(`guest-${id}`, "form[data-form=follow-remind]");
+  const other = await page.evaluate(() => [...document.querySelectorAll("[data-change=follow-assign] option")].map((o) => o.value).find((v) => v && v !== document.querySelector("[data-change=follow-assign]").value));
+  if (other) { await page.selectOption("[data-change=follow-assign]", other); await page.waitForFunction(() => /Handed/.test(document.querySelector("#main").textContent)); }
+  await page.fill("form[data-form=follow-remind] input[name=date]", await page.evaluate(() => __app.isoDay ? __app.isoDay(new Date()) : new Date().toISOString().slice(0, 10)));
+  await page.click("form[data-form=follow-remind] button"); await page.waitForFunction(() => /Reminder set/.test(document.querySelector("#main").textContent));
+  await open("followup", "text=Who's following up");
+});
+await check("volunteer screening and encrypted backups", async () => {
+  await open("admin-screening", "form[data-form=screening-teams]");
+  await page.check("form[data-form=screening-teams] input[type=checkbox] >> nth=0"); await page.click("form[data-form=screening-teams] button");
+  await open("admin-backups", "[data-act=vault-setup]"); await page.click("[data-act=vault-setup]");
+  await page.waitForSelector("#vault-words"); const words = await page.textContent("#vault-words");
+  must(words.replace(/-/g, "").trim().length === 52, `recovery key: ${words}`);
+  await page.check("#vault-kept"); await page.click("[data-act=vault-words-done]");
+  await page.waitForSelector("[data-act=vault-download][data-kind=sunday-pack]");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("[data-act=vault-download][data-kind=sunday-pack]")]);
+  const text = readFileSync(await dl.path(), "utf8");
+  must(/"kind":"sunday-pack"/.test(text) && !/Peanuts|@example\.com/.test(text), "the pack isn't sealed, or shows what's inside");
+  await page.setInputFiles("form[data-form=vault-open] input[name=file]", { name: "pack.ofcvault", mimeType: "application/json", buffer: Buffer.from(text) });
+  await page.fill("form[data-form=vault-open] input[name=words]", words.trim()); await page.click("form[data-form=vault-open] button");
+  await page.waitForSelector("text=Families with kids");
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();
