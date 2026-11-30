@@ -1,8 +1,8 @@
 /* Layout: one reading column with a fixed tab bar for the thumb, widening only for reference grids. */
 :root {
   --bg: #faf8f4; --surface: #fff; --surface-2: #f0ece4; --ink: #20242a; --ink-2: #3d424a; --ink-3: #535963; --line: #ddd9d2;
-  --accent: #373782; --accent-strong: #2c2c6c; --accent-soft: #e9e7f6; --on-accent: #fff; --chrome: #faf8f4; --on-chrome: #20242a; --chrome-accent: #373782; --gold: #76520f;
-  --leaf-blue: #254ffe; --leaf-silver: #a2a6af; --verse-selection: #e9e7f6; --verse-marker: #373782; --verse-arrival: #d9d5f0;
+  --accent: #254ffe; --accent-strong: #2043c5; --accent-soft: #e8edff; --on-accent: #fff; --chrome: #faf8f4; --on-chrome: #20242a; --chrome-accent: #254ffe; --gold: #76520f;
+  --leaf-blue: #254ffe; --leaf-silver: #a2a6af; --verse-selection: #e1e8ff; --verse-marker: #254ffe; --verse-arrival: #cddcff;
   --ai: #4338a0; --ai-soft: #ecebfb; --warn: #9f2d20; --warn-soft: #fbe9e6;
   --hl-amber: #fde9a8; --hl-orange: #fdd9b5; --hl-green: #cdeccd; --hl-blue: #cfe4f7; --hl-purple: #e3d7f5; --hl-rose: #f7d5dc;
   --shadow: 0 1px 2px rgb(17 24 39 / .04), 0 2px 8px rgb(17 24 39 / .05); --shadow-lg: 0 10px 32px rgb(17 24 39 / .14); --radius: 14px;
@@ -21,8 +21,8 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) {
   --bg: #171c23; --surface: #222933; --surface-2: #2a323e; --ink: #f0ede7; --ink-2: #d4d8de; --ink-3: #b7bec8; --line: #404a58;
-  --accent: #c0b1ff; --accent-strong: #d4c9ff; --accent-soft: #2e2b4a; --on-accent: #171c23; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #c0b1ff; --gold: #e8bd73;
-  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560; --control-line: #748094;
+  --accent: #78a4ff; --accent-strong: #a9c4ff; --accent-soft: #1c2a45; --on-accent: #0b1426; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #78a4ff; --gold: #e8bd73;
+  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #1f2d4a; --verse-marker: #78a4ff; --verse-arrival: #2a3d66; --control-line: #748094;
   --ai: #b1aaf5; --ai-soft: #2a2747; --warn: #f7a598; --warn-soft: #43201b;
   --hl-amber: #5c4813; --hl-orange: #64381a; --hl-green: #234a2b; --hl-blue: #1f3f5c; --hl-purple: #41305e; --hl-rose: #5a2733; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / .3); --shadow-lg: 0 12px 36px rgb(0 0 0 / .5);
@@ -30,8 +30,8 @@
 } }
 :root[data-theme="dark"] {
   --bg: #171c23; --surface: #222933; --surface-2: #2a323e; --ink: #f0ede7; --ink-2: #d4d8de; --ink-3: #b7bec8; --line: #404a58;
-  --accent: #c0b1ff; --accent-strong: #d4c9ff; --accent-soft: #2e2b4a; --on-accent: #171c23; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #c0b1ff; --gold: #e8bd73;
-  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560; --control-line: #748094;
+  --accent: #78a4ff; --accent-strong: #a9c4ff; --accent-soft: #1c2a45; --on-accent: #0b1426; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #78a4ff; --gold: #e8bd73;
+  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #1f2d4a; --verse-marker: #78a4ff; --verse-arrival: #2a3d66; --control-line: #748094;
   --ai: #b1aaf5; --ai-soft: #2a2747; --warn: #f7a598; --warn-soft: #43201b;
   --hl-amber: #5c4813; --hl-orange: #64381a; --hl-green: #234a2b; --hl-blue: #1f3f5c; --hl-purple: #41305e; --hl-rose: #5a2733; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / .3); --shadow-lg: 0 12px 36px rgb(0 0 0 / .5);
@@ -39,8 +39,8 @@
 }
 :root[data-theme="sepia"] {
   --bg: #f4ead7; --surface: #fff7e8; --surface-2: #eadbc1; --ink: #36271b; --ink-2: #635040; --ink-3: #6d5844; --line: #d8c6a9;
-  --accent: #713e24; --accent-strong: #65361f; --accent-soft: #ebd8ba; --on-accent: #fff; --chrome: #f4ead7; --on-chrome: #36271b;
-  --verse-selection: #ebd8ba; --verse-marker: #713e24; --verse-arrival: #ead6af; --control-line: #8c7658;
+  --accent: #2147d6; --accent-strong: #1b3aae; --accent-soft: #dfe0ea; --on-accent: #fff; --chrome: #f4ead7; --on-chrome: #36271b;
+  --verse-selection: #dcdde7; --verse-marker: #2147d6; --verse-arrival: #cfd4ee; --control-line: #8c7658;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -1572,3 +1572,11 @@ select { border: 1px solid var(--control-line); }
 /* Every highlight swatch, wherever it sits (verse menu, study panel, right-click menu, Saved), shows its colour. */
 .swatch.hl-amber { background: var(--hl-amber); } .swatch.hl-orange { background: var(--hl-orange); } .swatch.hl-green { background: var(--hl-green); }
 .swatch.hl-blue { background: var(--hl-blue); } .swatch.hl-purple { background: var(--hl-purple); } .swatch.hl-rose { background: var(--hl-rose); }
+
+/* Contrast slider (contrast.ts): in Aa and in Settings, under Appearance. */
+.contrast-slider { display: flex; flex-direction: column; gap: var(--sp-1); }
+.contrast-head { display: flex; justify-content: space-between; align-items: baseline; }
+.contrast-row { display: flex; align-items: center; gap: var(--sp-2); }
+.contrast-row input { flex: 1; accent-color: var(--accent); min-height: var(--touch); }
+.contrast-high { font-weight: 700; color: var(--ink); }
+.contrast-slider .link-btn { align-self: flex-start; }
