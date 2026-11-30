@@ -16,7 +16,8 @@ import { NotebookPicker } from "./notebook-collection";
 import { ReaderLexicon, ReaderWords, type WordSelection } from "./reader-words";
 import { namesInChapter, namesInVerse, type NameRef } from "../../core/names";
 import { NameOverview } from "./name-overview";
-import { addSectionsToGuide, InsightsPanel } from "./insights";
+import { InsightsPanel } from "./insights";
+import { SaveToGuide } from "../guide-pick";
 import { RELATED_GROUPS, relatedPassages, type RelatedItem } from "../../core/related";
 import { HistoryOfInterpretation, passageWritersHash } from "./writers";
 import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
@@ -371,43 +372,10 @@ function VerseCompare({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/**
- * Adds a verse, a passage or a chapter to a study guide: one you already have, or a new one. Says where it went with a
- * link to open the guide, and if this browser won't save, keeps the choice so you can try again.
- */
+/** Adds a verse, a passage or a chapter to a study guide: one you already have, or a new one (guide-pick.tsx). */
 function AddToGuide({ reference, small, note, guideTitle }: { reference: string; small?: boolean; note?: string; guideTitle?: string }) {
-  const { guides, prefs } = useData();
-  const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<{ ok: true; id: string; title: string; created: boolean } | { ok: false; target: string | null } | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const add = (id: string | null) => {
-    setOpen(false);
-    const section = { id: newId(), kind: "passage" as const, heading: reference, origin: "assembled" as const, ref: reference, ...(note ? { body: note } : {}) };
-    const where = addSectionsToGuide([section], guideTitle ?? reference, getData().guides, id, prefs.translation, prefs.lens, true);
-    setResult(saveNow() ? { ok: true, ...where } : { ok: false, target: id });
-  };
-  const recent = [...guides].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 8);
-  return (
-    <>
-      <button type="button" ref={button} className={small ? "btn small" : "btn"} onClick={() => { setResult(null); setOpen(true); }}>Add to guide</button>
-      {result && (
-        <p className={`guide-added${result.ok ? "" : " note warn"}`} role="status">
-          {result.ok
-            ? <>{result.created ? <>Started the guide “{result.title}” with {reference}.</> : <>Added {reference} to “{result.title}”.</>} <a href={`#guide-${result.id}`}>Open guide</a></>
-            : <>Couldn't save {reference} to this browser. <button type="button" className="link-btn" onClick={() => add(result.target)}>Try again</button></>}
-        </p>
-      )}
-      {open && (
-        <Sheet title={`Add ${reference} to a guide`} onClose={() => { setOpen(false); button.current?.focus({ preventScroll: true }); }}>
-          <div className="guide-pick">
-            <button type="button" className="btn primary" onClick={() => add(null)}>New guide: {guideTitle ?? reference}</button>
-            {recent.length > 0 && <h4>Or add to an existing guide</h4>}
-            {recent.map((g) => <button type="button" key={g.id} className="btn" onClick={() => add(g.id)}>{g.title || "Untitled guide"}<span className="fine"> · {g.sections.length} {g.sections.length === 1 ? "section" : "sections"}</span></button>)}
-          </div>
-        </Sheet>
-      )}
-    </>
-  );
+  return <SaveToGuide what={reference} guideTitle={guideTitle ?? reference} small={small}
+    sections={() => [{ id: newId(), kind: "passage", heading: reference, origin: "assembled", ref: reference, ...(note ? { body: note } : {}) }]} />;
 }
 
 /** Opens the picture maker for a verse, a passage or a chapter, in the translation you're reading. */

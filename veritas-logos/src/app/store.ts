@@ -148,15 +148,23 @@ const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveFailed = false;
 
+// Whether the last change is written to this browser yet: "pending" for the moment between a change and its save.
+export type LocalSave = "saved" | "pending" | "failed";
+let localSave: LocalSave = "saved";
+const localSaveListeners = new Set<() => void>();
+const setLocalSave = (v: LocalSave) => { if (v !== localSave) { localSave = v; localSaveListeners.forEach((l) => l()); } };
+export const useLocalSave = () => useSyncExternalStore((cb) => { localSaveListeners.add(cb); return () => { localSaveListeners.delete(cb); }; }, () => localSave);
 function writeNow(): boolean {
   saveTimer = null;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     saveFailed = false;
+    setLocalSave("saved");
     return true;
   } catch {
     if (!saveFailed) toast("Couldn't save to this browser. Back up your work from Library.");
     saveFailed = true;
+    setLocalSave("failed");
     return false;
   }
 }
@@ -166,6 +174,7 @@ export function saveNow(): boolean {
   return writeNow();
 }
 function persist() {
+  setLocalSave("pending");
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(writeNow, 150);
 }

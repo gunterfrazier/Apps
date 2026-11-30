@@ -41,6 +41,7 @@ const I: Record<string, ReactNode> = {
   progress: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   sources: <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />,
   family: <><circle cx="8" cy="7" r="2.6" /><circle cx="16.5" cy="9" r="2" /><path d="M3.5 20c.5-4 2.3-6 4.5-6s4 2 4.5 6M13 20c.4-3 1.8-4.6 3.5-4.6S19.6 17 20 20" /></>,
+  compare: <path d="M4 5h6v14H4zM14 5h6v14h-6z" />,
   recent: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
 };
 type Item = { hash: string; label: string; icon: keyof typeof I; heads: string[] };
@@ -53,6 +54,7 @@ const NAV: { title: string; items: Item[] }[] = [
   ] },
   { title: "Study", items: [
     { hash: "study", label: "Study this passage", icon: "study", heads: ["study", "compare", "synopsis", "textual", "dc", "originals", "af", "josephus", "symbols", "places", "place"] },
+    { hash: "passages", label: "Compare passages", icon: "compare", heads: ["passages"] },
     { hash: "lexicon", label: "Hebrew and Greek", icon: "word", heads: ["lexicon", "word", "morph"] },
     { hash: "people", label: "People", icon: "people", heads: ["people", "person", "tree", "paths"] },
     { hash: "timeline", label: "Bible timeline", icon: "timeline", heads: ["timeline", "dating"] },
