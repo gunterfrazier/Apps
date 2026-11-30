@@ -55,8 +55,12 @@ async function boothPackRefresh(force = false) {
     packCacheMedia(upcomingPlans().filter((p) => p.date <= isoDay(new Date(Date.now() + 7 * DAY))));
   } catch (e) { console.warn("Sunday Pack", e); } finally { boothPack.busy = false; }
 }
-addEventListener("hashchange", () => { if (/^#(present-service|booth|services)/.test(location.hash)) boothPackRefresh().then(() => { if (boothPack.head) render(); }).catch(() => {}); });
-setTimeout(() => boothPackRefresh().catch(() => {}), 8000);
+// Only on the booth's own screens, and it redraws only when a pack's label first becomes known there.
+addEventListener("hashchange", () => {
+  if (!/^#(present-service|booth)/.test(location.hash) || !S.church()?.vault?.keyId) return;
+  const had = !!boothPack.head;
+  boothPackRefresh().then(() => { if (!had && boothPack.head && /^#(present-service|booth)/.test(location.hash)) render(); }).catch(() => {});
+});
 
 /** Adds the pack's plans, songs, lessons and sermons to the app, without replacing anything already here. */
 async function boothPackRun() {
@@ -87,7 +91,7 @@ function boothPackOffer() {
   return html`<button type="button" class="btn sm" data-act="booth-pack-run">Run from this week's Sunday Pack</button>`;
 }
 // Read the pack's label (not its contents) at start, so the offer can show offline.
-setTimeout(() => { if (vaultSupported() && S.state?.current) vaultGet(packKey()).then((kept) => { if (kept && !boothPack.head) { boothPack.head = kept.head; render(); } }).catch(() => {}); }, 1500);
+setTimeout(() => { if (vaultSupported() && S.church()?.vault?.keyId && S.can("present")) vaultGet(packKey()).then((kept) => { if (kept && !boothPack.head) { boothPack.head = kept.head; if (Offline.now()) render(); } }).catch(() => {}); }, 1500);
 {
   const bar = offlineBar;
   offlineBar = () => { const b = bar(), offer = boothPackOffer(); return b && offer ? raw(String(b).replace(/<\/div>\s*$/, `${flat(offer)}</div>`)) : b; };

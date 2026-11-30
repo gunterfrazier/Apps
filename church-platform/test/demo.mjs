@@ -258,8 +258,7 @@ await check("offline, the booth runs this week's service from the Sunday Pack it
   await b.goto(base + "?demo&debug&start=admin"); await b.waitForFunction(() => window.__app?.S?.church());
   await b.evaluate(() => { location.hash = "admin-backups"; }); await b.waitForSelector("[data-act=vault-setup]"); await b.click("[data-act=vault-setup]");
   await b.waitForSelector("#vault-kept"); await b.check("#vault-kept"); await b.click("[data-act=vault-words-done]");
-  await b.evaluate(() => { location.hash = "services"; });
-  await b.waitForFunction(() => indexedDB.databases().then(() => true), null, { timeout: 5000 });
+  await b.evaluate(() => { location.hash = "booth"; });
   const plan = await b.evaluate(async () => { for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 250)); const ok = await new Promise((res) => { const r = indexedDB.open("ofc-vault"); r.onsuccess = () => { const g = r.result.transaction("kv").objectStore("kv").get("pack:riverside"); g.onsuccess = () => res(!!g.result); g.onerror = () => res(false); }; r.onerror = () => res(false); }); if (ok) break; }
     const S = __app.S, t = __app.isoDay(new Date()), p = S.list("services").filter((x) => x.date >= t).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
     S.state.services = S.state.services.filter((x) => x.id !== p.id); S.save(); return p.id; });
