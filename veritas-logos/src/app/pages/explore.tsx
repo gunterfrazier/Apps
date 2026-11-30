@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getVerse, localTranslation, refOf, searchText, decodeVerseCode, verseCount, type SearchHit, type TranslationId } from "../../core/bible";
 import { getBookMeta, getBooks, getTopic, getTopicIndex, searchTopics, type TopicRow } from "../../core/content";
 import { searchFigures } from "../../core/figure-search";
-import { gematria, getConcordance, getLexEntry, normalizeStrongs, searchLexicon, type LexIndexRow } from "../../core/lexicon";
+import { gematria, getConcordance, getLexEntry, mainSense, normalizeStrongs, searchLexicon, type LexIndexRow } from "../../core/lexicon";
 import { ensureFigures } from "../../core/people";
 import { BOOKS, bookName, formatSegment, parseReference } from "../../core/references";
 import { hashForReference, parseReadParts, readHash, readingSpot } from "../routes";
@@ -233,7 +233,7 @@ export function WordPage({ id }: { id: string }) {
   const spot = readingSpot();
   // The verse you came from, so it can be marked in the list and reached again.
   const from = spot ? parseReadParts(spot.hash.replace(/^read-/, "")) : null;
-  const gloss = (senses[0]?.g || entry.k?.split(/[,;]/)[0] || entry.s?.split(/[.;]/)[0] || "").replace(/<[^>]+>/g, "").trim();
+  const gloss = (mainSense(entry)?.g || entry.k?.split(/[,;]/)[0] || entry.s?.split(/[.;]/)[0] || "").replace(/<[^>]+>/g, "").trim();
   return (
     <div className="page prose word-study">
       {spot && <a className="link-btn back-to-reading" href={`#${spot.hash}`}>Back to {spot.label}</a>}

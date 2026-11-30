@@ -34,6 +34,17 @@ export function normalizeStrongs(id: string): string | null {
   const m = id.trim().match(/^([HGhg])0*(\d{1,5})[A-Za-z]?$/);
   return m ? `${m[1].toUpperCase()}${m[2]}` : null;
 }
+/**
+ * The sense to show first for a tag without STEP's sense letter. An entry's senses can begin with a compound or a
+ * place name built on the word (H7462 starts with "House of Shepherds"), so prefer the first sense whose word is the
+ * entry's own word, compared without vowel points or accents.
+ */
+export function mainSense(entry: LexEntry | null | undefined): LexSense | undefined {
+  const senses = entry?.m ?? [];
+  const bare = (s?: string) => (s ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[\s\u05BE-]+/g, "").toLowerCase();
+  const own = bare(entry?.l);
+  return (own && senses.find((s) => bare(s.l) === own)) || senses[0];
+}
 const shardOf = (id: string) => `${id[0]}${Math.floor(Number(id.slice(1)) / 1000)}`;
 
 export async function getLexEntry(rawId: string): Promise<LexEntry | null> {

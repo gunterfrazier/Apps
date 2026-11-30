@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { decodeVerseCode, getVerse, refOf, type TranslationId } from "../../core/bible";
-import { getConcordance, getLexEntry, normalizeStrongs } from "../../core/lexicon";
-import { alignedWordTag, readingWords, yltWordTag, type ReadingWord } from "../../core/reader-text";
+import { getConcordance, getLexEntry, mainSense, normalizeStrongs } from "../../core/lexicon";
+import { alignedWordTag, readingWords, SMALL_WORDS, yltWordTag, type ReadingWord } from "../../core/reader-text";
 import { taggedVerse } from "../../core/scholar";
 import { readHash } from "../routes";
 import { ErrorNote, LexText, Loading, useAsync } from "../ui";
@@ -49,7 +49,7 @@ function Lemma({ id, book, chapter, verse }: { id: string; book: number; chapter
   const { data: codes, loading: finding } = useAsync(() => showOccurrences ? getConcordance(id) : Promise.resolve(null), [id, showOccurrences]);
   const otherVerses = codes?.filter((code) => code !== book * 1000000 + chapter * 1000 + verse);
   const hebrew = id.startsWith("H");
-  const sense = entry?.m?.[0];
+  const sense = mainSense(entry);
 
   if (loading) return <Loading label="Loading lexicon" />;
   return (
@@ -199,7 +199,8 @@ export function ReaderLexicon({ book, chapter, selection, onClose, onStudy, name
       {id && <Lemma key={id} id={id} book={book} chapter={chapter} verse={verse} />}
       {id && !picked && data?.borrowed && <p className="fine">The {translation} isn't tagged word by word, so “{words[index].text}” was matched to the same word in the BSB's tagged wording. Check it against the {book <= 39 ? "Hebrew" : "Greek"} above.</p>}
       {data?.source && <p className="fine">YLT word alignment from <a href="https://github.com/Clear-Bible/Alignments">Clear Bible</a> (CC BY 4.0).</p>}
-      {data && !loading && !id && <p>{translation === "BSB" ? `“${words[index].text}” isn't tied to one ${book <= 39 ? "Hebrew" : "Greek"} word here.` : `“${words[index].text}” doesn't line up with a word in the BSB's tagged wording, which is how the ${translation} is matched.`} Pick the word in the BSB wording below.</p>}
+      {data && !loading && !id && SMALL_WORDS.has(words[index].key.replace(/['’]s$/, "")) && <p>“{words[index].text}” is a small English word with no {book <= 39 ? "Hebrew" : "Greek"} word of its own here: it belongs to the phrase around it. Pick a word in the BSB wording below to see its {book <= 39 ? "Hebrew" : "Greek"}.</p>}
+      {data && !loading && !id && !SMALL_WORDS.has(words[index].key.replace(/['’]s$/, "")) && <p>{translation === "BSB" ? `“${words[index].text}” isn't tied to one ${book <= 39 ? "Hebrew" : "Greek"} word here.` : `“${words[index].text}” doesn't line up with a word in the BSB's tagged wording, which is how the ${translation} is matched.`} Pick the word in the BSB wording below.</p>}
       {data && !loading && !data.id && data.tags.some((tag) => normalizeStrongs(tag.strong)) && (
         <div className="reader-tagged">
           <h4>Tagged BSB wording</h4>
