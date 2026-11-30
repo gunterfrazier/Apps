@@ -14,6 +14,8 @@ import { getData, HIGHLIGHT_COLORS, navigate, setPref, toast, update, useData, t
 import { ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
 import { NotebookPicker } from "./notebook-collection";
 import { ReaderLexicon, ReaderWords, type WordSelection } from "./reader-words";
+import { namesInChapter, namesInVerse, type NameRef } from "../../core/names";
+import { NameOverview } from "./name-overview";
 import { addSectionsToGuide, InsightsPanel } from "./insights";
 import { HistoryOfInterpretation, passageWritersHash } from "./writers";
 import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
@@ -359,9 +361,30 @@ function ShareButtons({ book, chapter, verse, end, whole, small }: { book: numbe
 
 // The menu for what you've picked: one verse, a passage (tap another verse, or choose where it ends) or the whole
 // chapter (Study this chapter). Each choice opens its own page or does its job right here.
-function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onWords, onNote, onClose }: {
+/** Who and where is in the picked verses, from the people and places indexes, including those the words don't name. */
+function VerseNamesRow({ book, chapter, verse, end, onName }: { book: number; chapter: number; verse: number; end: number; onName: (n: NameRef) => void }) {
+  const { data } = useAsync(async () => {
+    const seen = new Map<string, NameRef>();
+    for (let v = verse; v <= Math.min(end, verse + 30); v++) {
+      const n = await namesInVerse(book, chapter, v);
+      for (const f of n.people) seen.set(`person-${f.id}`, { kind: "person", id: f.id, name: f.name });
+      for (const p of n.places) seen.set(`place-${p.id}`, { kind: "place", id: p.id, name: p.name });
+    }
+    return [...seen.values()];
+  }, [book, chapter, verse, end]);
+  if (!data?.length) return null;
+  const people = data.filter((n) => n.kind === "person"), places = data.filter((n) => n.kind === "place");
+  return (
+    <div className="verse-names">
+      {people.length > 0 && <div><span className="fine">Who's here</span> {people.slice(0, 12).map((n) => <button type="button" key={n.id} className="chip name-chip" onClick={() => onName(n)}>{n.name}</button>)}</div>}
+      {places.length > 0 && <div><span className="fine">Where</span> {places.slice(0, 12).map((n) => <button type="button" key={n.id} className="chip name-chip place" onClick={() => onName(n)}>{n.name}</button>)}</div>}
+    </div>
+  );
+}
+
+function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onWords, onNote, onClose, onName }: {
   book: number; chapter: number; verse: number; end?: number; total: number;
-  onEndChange: (end: number) => void; onStudy: () => void; onWords: () => void; onNote: () => void; onClose: () => void;
+  onEndChange: (end: number) => void; onStudy: () => void; onWords: () => void; onNote: () => void; onClose: () => void; onName: (n: NameRef) => void;
 }) {
   const { bookmarks, highlights } = useData();
   const last = end ?? verse;
@@ -390,6 +413,7 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
         <button type="button" className="btn primary verse-study-action" onClick={onStudy}>{whole ? "Study chapter" : last > verse ? "Study passage" : "Study verse"}</button>
         <button type="button" className="btn verse-words-action" onClick={onWords} aria-label={`Hebrew and Greek words in ${reference}`}>Words</button>
       </div>
+      {!whole && <VerseNamesRow book={book} chapter={chapter} verse={verse} end={last} onName={onName} />}
       <div className="verse-colors" role="group" aria-label="Highlight">
         <span className="fine">Highlight</span>
         {HIGHLIGHT_COLORS.map((c) => <button type="button" key={c} className={`swatch hl-${c} ${color === c ? "on" : ""}`} aria-label={`Highlight ${c}`} aria-pressed={color === c}
@@ -409,9 +433,9 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
   );
 }
 
-function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, initialNotes, initialTab }: {
+function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, initialNotes, initialTab, onName }: {
   book: number; chapter: number; verse: number; end: number;
-  onEndChange: (end: number) => void; onClose: () => void; docked: boolean; initialNotes: boolean; initialTab?: StudyTab;
+  onEndChange: (end: number) => void; onClose: () => void; docked: boolean; initialNotes: boolean; initialTab?: StudyTab; onName?: (n: NameRef) => void;
 }) {
   const { prefs, highlights, bookmarks } = useData();
   const [tab, setTab] = useState<StudyTab>(initialTab ?? "context");
@@ -466,6 +490,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
         <MemorizeButton book={book} chapter={chapter} verse={verse} end={end} />
         {docked && <VerseCompare compact />}
       </div>
+      {docked && onName && <VerseNamesRow book={book} chapter={chapter} verse={verse} end={end} onName={onName} />}
       <div className="tabs study-tabs" role="tablist" aria-label="Verse study" onKeyDown={(event) => {
         const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
         if (!direction) return;
@@ -582,6 +607,10 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   const [sheet, setSheet] = useState<{ verse: number; end?: number; panel?: "study" | "note"; tab?: StudyTab } | null>(null);
   const verseTrigger = useRef<HTMLElement>(null);
   const [wordSelection, setWordSelection] = useState<WordSelection | null>(null);
+  // A person or place opened from the text: beside it on a computer, in a sheet on a phone.
+  const [nameView, setNameView] = useState<NameRef | null>(null);
+  const openName = (name: NameRef) => { setSheet(null); setNameView(name); };
+  useEffect(() => { if (sheet) setNameView(null); }, [sheet]);
   const closeWord = (restoreFocus = true) => {
     setWordSelection(null);
     if (restoreFocus) wordSelection?.trigger.focus({ preventScroll: true });
@@ -640,6 +669,8 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     book, chapter, translation, lines: await getChapter(translation, book, chapter),
   }), [translation, book, chapter]);
   const verses = passage?.book === book && passage.chapter === chapter && passage.translation === translation ? passage.lines : undefined;
+  // People and places in each verse, so names can be tapped in word-study mode.
+  const { data: chapterNames } = useAsync(() => (prefs.wordStudy && verses ? namesInChapter(book, chapter, verses.length) : Promise.resolve(undefined)), [prefs.wordStudy, book, chapter, verses?.length ?? 0]);
   const compareTranslation = prefs.compare;
   const { data: parallel, error: compareError } = useAsync(async () => (compareTranslation
     ? { book, chapter, translation: compareTranslation, lines: await getChapter(compareTranslation, book, chapter) }
@@ -769,7 +800,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     return () => window.removeEventListener("keydown", onEscape);
   }, [showTray, sheet?.verse, wordSelection, readingOptions]);
   const verseSheet = sheet && (wide || sheet.panel) && (
-    <VerseSheet key={`${sheet.panel}-${sheet.tab ?? ""}`} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end ?? sheet.verse} docked={wide} initialTab={sheet.tab}
+    <VerseSheet key={`${sheet.panel}-${sheet.tab ?? ""}`} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end ?? sheet.verse} docked={wide} initialTab={sheet.tab} onName={openName}
       initialNotes={sheet.panel === "note"} onEndChange={(end) => setSheet({ ...sheet, end })}
       onClose={() => {
         setSheet(wide ? null : { ...sheet, panel: undefined, tab: undefined });
@@ -781,7 +812,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   );
 
   return (
-    <div ref={readerWrap} className={`reader-wrap ${wide && sheet ? "with-dock" : showTray ? "with-verse-actions" : ""}`}>
+    <div ref={readerWrap} className={`reader-wrap ${wide && (sheet || nameView) ? "with-dock" : showTray ? "with-verse-actions" : ""}`}>
     <div className="page reader">
       <div className="toolbar" ref={toolbar}>
         <button type="button" className="reader-control pick-btn" onClick={() => setPicker(true)}>{bookName(book)} {chapter} <span aria-hidden="true">▾</span></button>
@@ -945,14 +976,14 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                   <span className="verse-main">
                   {number}
                   {v.text
-                    ? <span className="verse-text"><ReaderWords text={v.text} words={primaryWords} differences={primaryDiff} onWord={onWord(translation, primaryWords)} /></span>
+                    ? <span className="verse-text"><ReaderWords text={v.text} words={primaryWords} differences={primaryDiff} onWord={onWord(translation, primaryWords)} names={chapterNames?.get(v.verse)} /></span>
                     : <em className="missing">This verse isn't in the {translation} text. Some manuscripts include it, so it's kept as a footnote in many Bibles.</em>}
                   {hasNote && <Tag tone="note">Note</Tag>}
                   </span>
                   {comparedText !== undefined && compareTranslation && (
                     <div className="compare"><strong>{compareTranslation}</strong>{" "}
                       {comparedText
-                        ? <ReaderWords text={comparedText} words={parallelWords} differences={parallelDiff} onWord={onWord(compareTranslation, parallelWords)} />
+                        ? <ReaderWords text={comparedText} words={parallelWords} differences={parallelDiff} onWord={onWord(compareTranslation, parallelWords)} names={chapterNames?.get(v.verse)} />
                         : <em className="missing">Verse absent in this translation.</em>}
                     </div>
                   )}
@@ -983,19 +1014,27 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       {picker && <Picker book={book} chapter={chapter} verse={route?.verse} onClose={() => setPicker(false)} onPick={(b, c, v) => { setPicker(false); go(b, c, v); }} />}
       {wordSelection && prefs.wordStudy && (
         <ReaderLexicon key={`${book}:${chapter}:${wordSelection.verse}:${wordSelection.translation}:${wordSelection.index}`} book={book} chapter={chapter}
-          selection={wordSelection} onClose={closeWord} onStudy={() => { setSheet({ verse: wordSelection.verse, panel: "study" }); closeWord(false); }} />
+          selection={wordSelection} onClose={closeWord} onStudy={() => { setSheet({ verse: wordSelection.verse, panel: "study" }); closeWord(false); }}
+          names={chapterNames?.get(wordSelection.verse)} onOpenName={wide ? openName : undefined} />
       )}
       {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end} total={verses?.length ?? sheet.end ?? sheet.verse}
         onEndChange={(end) => setSheet({ ...sheet, end: end > sheet.verse ? end : undefined })}
         onStudy={() => setSheet({ ...sheet, panel: "study" })} onWords={() => setSheet({ ...sheet, panel: "study", tab: "words" })}
-        onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} />}
+        onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} onName={openName} />}
       {!wide && verseSheet}
       {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => setMenu(null)}
         onStudy={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined })}
         onNote={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined, panel: "note" })} />}
       {keysHelp && <ShortcutsSheet onClose={() => setKeysHelp(false)} />}
     </div>
-    {wide && verseSheet}
+    {wide && !nameView && verseSheet}
+    {nameView && (wide ? (
+      <aside className="study-dock" aria-label={nameView.name}>
+        <DockHandle />
+        <div className="dock-head"><strong>{nameView.name}</strong><button type="button" className="icon-btn" aria-label={`Close ${nameView.name}`} onClick={() => setNameView(null)}>×</button></div>
+        <div className="dock-body"><NameOverview key={`${nameView.kind}-${nameView.id}`} name={nameView} /></div>
+      </aside>
+    ) : <Sheet title={nameView.name} onClose={() => setNameView(null)} manageFocus><NameOverview name={nameView} onOpen={() => setNameView(null)} /></Sheet>)}
     </div>
   );
 }

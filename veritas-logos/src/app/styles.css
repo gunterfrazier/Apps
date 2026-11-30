@@ -1422,3 +1422,18 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .translation-chart th, .translation-chart td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .translation-chart thead th { font-size: .78rem; color: var(--ink-2); }
 .translation-chart tbody th { font-weight: 400; }
+
+/* Names in the text (word-study mode): their own quiet mark, apart from the lexicon's dotted words. */
+.reader-word.is-name { text-decoration: underline; text-decoration-style: solid; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.name-choice { display: grid; gap: .35rem; margin: .3rem 0 .6rem; }
+.name-choice > p { margin: 0 0 .1rem; }
+.name-option { display: flex; flex-direction: column; align-items: flex-start; gap: .05rem; text-align: left; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.name-option:hover, .name-option:focus-visible { border-color: var(--accent); }
+.name-title { margin: .3rem 0 .1rem; }
+.name-overview p { margin: .3rem 0; }
+.name-bio { font-size: .92rem; }
+.name-map { max-height: 220px; overflow: hidden; border-radius: 8px; margin: .4rem 0; }
+.verse-names { display: grid; gap: .3rem; margin: .5rem 0; }
+.verse-names > div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.verse-names .fine { margin-right: .2rem; }
+.name-chip { cursor: pointer; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: .85rem; }
