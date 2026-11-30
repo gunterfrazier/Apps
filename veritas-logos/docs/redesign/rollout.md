@@ -75,3 +75,25 @@ somewhere they didn't mean, and any time they lost their place in the Reader:
 5. Open that guide from My Library and export it.
 
 The app records none of this itself: it has no analytics, and its privacy page says so. Collect it by asking.
+
+## Updated build-out plan, 30 November 2026
+
+Navigation follows the decision made the same day: the phone bar is **Read · Tools · Library** (Search and Study merged
+into Tools, with search inside the Reader), and the desktop sidebar has **Read, Search, Tools and My Library**.
+
+| Plan item | Where it landed | Evidence |
+|---|---|---|
+| P0.1 Navigation | #214: four sidebar destinations, pinned tools, three recents; deep links light their destination; New guide in My Library | 13 deep links checked |
+| P0.2 Phone Reader | #215: the study sheet's title is the reference, Expand beside Close, focus back to the verse, related Add to guide names its passage. Shift-click no longer selects text (#220) | 360, 390, 768, 1280 px, light and dark: no toolbar overflow, Related in 2 taps, scroll unchanged across the sheet |
+| P0.3 Guide saving | #216: no duplicate additions, failure names the destination, Try again rewrites only | `test/e2e/p0_guide_destinations.py` |
+| P1 Search | Exact-reference result and invalid-reference message were already there | p1 journey |
+| P1 Parallel | #217: loading placeholders, failure with Try again; first translation stays readable | KJV refused, then slowed |
+| P1 Compare | #217: Save all / Save selected to guide, "N of M selected"; order kept after reload | p2 journey asserts order |
+| P1 My Library | #218: Study guides and Saved passages shortcuts, Saved passages wording, helpful empty states | phone sweep |
+| P2 Common patterns | #219: one error message with Try again on 44 screens, retry when back online | creeds index refused, then retried |
+
+Screens after the work are in `after-2026-11-30/`: Reader, Related, Search beside the Reader, Tools and My Library at
+390 and 1280 px, light and dark.
+
+Still to check by hand: the same list as above (iOS Safari, a screen reader in use, real webfonts with Hebrew and Greek,
+signed-in sync).

@@ -1155,6 +1155,8 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                     const range = selected && selection ? { verse: selection.verse, end: selection.end ?? selection.verse } : { verse: v.verse, end: v.verse };
                     setMenu({ x: event.clientX, y: event.clientY, ...range });
                   } : undefined}
+                  // Shift-click extends the passage; stop the browser selecting text between the two clicks as well.
+                  onMouseDown={prefs.wordStudy ? undefined : (event) => { if (event.shiftKey) event.preventDefault(); }}
                   onClick={prefs.wordStudy ? undefined : (event) => studyVerse(event.currentTarget, event.shiftKey)} onKeyDown={prefs.wordStudy ? undefined : (e) => {
                     if (e.key !== "Enter" && e.key !== " ") return;
                     e.preventDefault();
