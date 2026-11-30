@@ -760,10 +760,14 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
   // People and places in each verse, so names can be tapped in word-study mode.
   const { data: chapterNames } = useAsync(() => (prefs.wordStudy && verses ? namesInChapter(book, chapter, verses.length) : Promise.resolve(undefined)), [prefs.wordStudy, book, chapter, verses?.length ?? 0]);
   const compareTranslation = prefs.compare;
+  // Try again after a failed second translation: a new attempt number reruns the load.
+  const [compareAttempt, setCompareAttempt] = useState(0);
   const { data: parallel, error: compareError } = useAsync(async () => (compareTranslation
     ? { book, chapter, translation: compareTranslation, lines: await getChapter(compareTranslation, book, chapter) }
-    : null), [compareTranslation, book, chapter]);
+    : null), [compareTranslation, book, chapter, compareAttempt]);
   const compare = parallel?.book === book && parallel.chapter === chapter && parallel.translation === compareTranslation ? parallel.lines : undefined;
+  // While the second translation loads, the first stays readable and each verse shows where the other will appear.
+  const compareLoading = Boolean(compareTranslation) && !compare && !compareError;
   // On a computer: a third translation, and the Hebrew or Greek, each in its own column.
   const compare2Translation = wide && prefs.compare2 && prefs.compare2 !== compareTranslation ? prefs.compare2 : "";
   const { data: parallel2 } = useAsync(async () => (compare2Translation
@@ -1066,7 +1070,13 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       {error instanceof OnlineTextError
         ? <div className="note warn" role="alert"><p>{error.message}</p><button type="button" className="btn small" onClick={readInBsb}>Read in the BSB instead</button></div>
         : <ErrorNote error={error} />}
-      <ErrorNote error={compareTranslation ? compareError : undefined} />
+      {compareTranslation && compareError && (
+        <div className="note warn parallel-status" role="alert">
+          <p>The {compareTranslation} couldn't load. {translationInfo(prefs.translation).name} is still here to read.</p>
+          <button type="button" className="btn small" onClick={() => setCompareAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      )}
+      {compareLoading && <p className="fine parallel-status" role="status"><span className="dot" /> Loading the {compareTranslation} beside the {prefs.translation}…</p>}
       {verses && verses.every((v) => !v.text) && (
         <div className="note" role="status">
           <p>{info.covers ? `The ${info.name} has only ${info.covers}, so it doesn't include ${bookName(book)}.` : `The ${info.name} doesn't include ${bookName(book)} ${chapter}.`}</p>
@@ -1164,7 +1174,8 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                         : <em className="missing">Verse absent in this translation.</em>}
                     </div>
                   )}
-                  {deskCols > 1 && compareTranslation && comparedText === undefined && <div className="compare" />}
+                  {compareLoading && <div className="compare compare-waiting" aria-hidden="true"><strong>{compareTranslation}</strong> <span className="compare-skeleton" /></div>}
+                  {!compareLoading && deskCols > 1 && compareTranslation && comparedText === undefined && <div className="compare" />}
                   {compare2Translation && (
                     <div className="compare">{compare2?.[v.verse - 1]?.text ?? (compare2 ? <em className="missing">Verse absent in this translation.</em> : "")}</div>
                   )}

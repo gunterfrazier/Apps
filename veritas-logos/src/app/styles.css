@@ -1696,3 +1696,10 @@ a.tool-block:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* A study sheet expanded to the whole screen */
 .sheet.full, .sheet.wide.full { max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; }
 .sheet-expand { display: grid; place-items: center; }
+/* Parallel: the second translation on its way, or a way to try again */
+.parallel-status { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .4rem 0; }
+.parallel-status p { margin: 0; }
+.parallel-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.2s ease-in-out infinite; }
+.compare-waiting { color: var(--ink-3); }
+.compare-skeleton { display: inline-block; vertical-align: middle; width: min(70%, 260px); height: .7em; border-radius: 4px; background: var(--surface-2); }
+@media (prefers-reduced-motion: reduce) { .parallel-status .dot { animation: none; } }
