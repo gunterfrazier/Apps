@@ -82,8 +82,10 @@ if (typeof window !== "undefined") window.addEventListener("popstate", () => {
   top.close();
 });
 
-export function Sheet({ title, onClose, children, wide, manageFocus }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; manageFocus?: boolean }) {
+export function Sheet({ title, onClose, children, wide, manageFocus, expandable }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; manageFocus?: boolean; expandable?: boolean }) {
   const titleId = useId();
+  // A study sheet can fill the screen on a phone; its title stays the heading either way.
+  const [full, setFull] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const close = useRef(onClose);
@@ -122,9 +124,16 @@ export function Sheet({ title, onClose, children, wide, manageFocus }: { title: 
   }, []);
   return (
     <div className="sheet-wrap" onClick={onClose}>
-      <div className={`sheet ${wide ? "wide" : ""}`} ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+      <div className={`sheet ${wide ? "wide" : ""}${full ? " full" : ""}`} ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
-          <div id={titleId} className="sheet-title">{title}</div>
+          <h2 id={titleId} className="sheet-title">{title}</h2>
+          {expandable && (
+            <button type="button" className="icon-btn sheet-expand" aria-pressed={full} aria-label={full ? "Shrink to a sheet" : "Expand to full screen"} title={full ? "Shrink" : "Full screen"} onClick={() => setFull(!full)}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={full ? "M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7" : "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"} />
+              </svg>
+            </button>
+          )}
           <button ref={closeButton} type="button" className="icon-btn" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="sheet-body">{children}</div>
