@@ -1148,6 +1148,11 @@ button.sp-chip:hover { background: color-mix(in srgb, var(--pt, var(--ink)) 9%, 
 .import-home { align-items: flex-start; }
 .import-dupe { display: flex; flex-direction: column; gap: 4px; min-width: 150px; font-size: .85rem; }
 .vault-words { font: 700 1.15rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; padding: 14px; border-radius: 12px; background: var(--surface-2, var(--demo-soft)); word-break: break-word; }
+.hub-code { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; margin-top: 14px; }
+.hub-code > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.hub-digits { font: 800 2.6rem/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+.hub-qr svg { display: block; border-radius: 8px; }
+pre.code { background: var(--surface-2, #f3f3f3); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
 .signin-try { text-align: center; margin: 14px 4px 0; color: var(--ink-2); line-height: 1.5; }
 .train-row.done .t { color: var(--ink-2); }
 .train-row.done .lead-ic { background: var(--ok-soft); color: var(--ok); }

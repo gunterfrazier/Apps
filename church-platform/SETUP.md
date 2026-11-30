@@ -739,3 +739,15 @@ A user can grant access to their own account diagnostics. A primary account hold
 ### Version 23 door checks
 
 For an existing Supabase project, run `supabase/upgrade-23.sql` after the earlier upgrades and before deploying the app build. Security supervisors manage entryways and assignments under **Security Command → Doors & Entryways**. Assignments already saved in the app carry over. Members assigned to a required entryway can submit a check while an alert or drill with door checks is active.
+
+
+## The local hub (for internet outages)
+
+The booth computer can keep the building working together when the internet is down: kiosks check kids in, the roster sees them, and every screen follows the booth.
+
+1. Install [Node.js](https://nodejs.org) 20 or newer on the booth computer. OpenSSL comes with macOS and Linux; on Windows it comes with Git for Windows.
+2. From the `church-platform` folder: `node build.mjs`, then `node hub/hub.mjs`. It prints the addresses to use on the church network. Leave it running during the service. Options: `--port 7443`, `--data <folder>` (where its certificate and saved check-ins go; `~/.ourfaithful-hub` to start).
+3. On the booth computer, open the app and go to **Local hub** (from Booth, Screens), then **Pair this computer too**.
+4. On each other device: open `https://<booth computer's address>:7443/hub` once and accept the certificate. Then, in the app, go to **Me, Local hub**, type the address and the pairing code from the booth computer (or scan its QR code). Each code pairs one device and lasts five minutes.
+
+Devices stay paired while the hub keeps running; if it's restarted, pair them again. Rehearse this before a Sunday that needs it.

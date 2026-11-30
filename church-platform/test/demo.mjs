@@ -270,6 +270,33 @@ await check("offline, the booth runs this week's service from the Sunday Pack it
   must(/Running from the Sunday Pack/.test(await b.textContent("body")), "the booth doesn't say it's running from the pack");
   await ctx.close();
 });
+await check("through the local hub, a screen on another device follows the booth", async () => {
+  const { spawn } = await import("node:child_process"), { mkdtempSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join: pjoin } = await import("node:path");
+  const port = 19000 + Math.floor(Math.random() * 900), hub = spawn(process.execPath, [new URL("../hub/hub.mjs", import.meta.url).pathname, "--port", String(port), "--data", mkdtempSync(pjoin(tmpdir(), "ofc-hub-")), "--quiet"], { stdio: "ignore" });
+  try {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+    for (let i = 0; i < 50; i++) { try { await fetch(`https://localhost:${port}/hub/info`); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
+    const open = async (url) => { const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true }), p = await ctx.newPage();
+      p.on("pageerror", (e) => errors.push(e.message)); await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      await p.addInitScript((a) => localStorage.setItem("ofc-hub-addr", a), `localhost:${port}`); await p.goto(url); return [ctx, p]; };
+    const [c1, booth] = await open(base + "?demo&debug&start=admin");
+    await booth.evaluate(() => { location.hash = "hub"; }); await booth.waitForSelector("[data-act=hub-pair-here]");
+    must(/\d{3} \d{3}/.test(await booth.textContent(".hub-digits")), "no pairing code on the hub computer");
+    await booth.click("[data-act=hub-pair-here]"); await booth.waitForSelector("text=This computer is paired");
+    const [c2, scr] = await open(base + "?demo&debug#hub-join");
+    await scr.waitForSelector("form[data-form=hub-join]");
+    const code = (await (await fetch(`https://localhost:${port}/hub/status`)).json()).code;
+    await scr.fill("form[data-form=hub-join] input[name=code]", code); await scr.click("form[data-form=hub-join] button");
+    await scr.waitForSelector("text=This device is paired");
+    await scr.evaluate(() => { location.hash = "display-follow"; }); await scr.waitForTimeout(500);
+    const plan = await booth.evaluate(() => { const t = __app.isoDay(new Date()); return __app.S.list("services").filter((x) => x.date >= t && x.segments?.length).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0].id; });
+    await booth.evaluate((id) => { location.hash = `present-service-${id}`; }, plan); await booth.waitForSelector(".present .stage");
+    await booth.keyboard.press("ArrowRight"); await booth.keyboard.press("ArrowRight");
+    const want = await booth.evaluate(() => document.querySelector("#stage")?.textContent.trim());
+    await scr.waitForFunction((w) => document.querySelector(".display .stage")?.textContent.trim() === w, want, { timeout: 8000 });
+    await c1.close(); await c2.close();
+  } finally { hub.kill(); }
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();
