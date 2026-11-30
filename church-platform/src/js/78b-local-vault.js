@@ -36,8 +36,9 @@ function wordsToKey(words) {
 function vaultDb() {
   return new Promise((ok, no) => { const r = indexedDB.open(VAULT_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 }
-async function vaultGet(k) { const db = await vaultDb(); return new Promise((ok, no) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
-async function vaultPut(k, v) { const db = await vaultDb(); return new Promise((ok, no) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
+// Each read or write opens the store and closes it again, so open tabs don't each hold a connection.
+async function vaultGet(k) { const db = await vaultDb(); return new Promise((ok, no) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => { ok(r.result); db.close(); }; r.onerror = () => { no(r.error); db.close(); }; }); }
+async function vaultPut(k, v) { const db = await vaultDb(); return new Promise((ok, no) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => { ok(); db.close(); }; t.onerror = () => { no(t.error); db.close(); }; }); }
 
 // ----- Encrypting and opening -----
 const importKey = (raw, extractable = false) => crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, extractable, ["encrypt", "decrypt"]);
