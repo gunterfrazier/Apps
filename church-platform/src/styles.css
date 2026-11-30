@@ -1143,6 +1143,11 @@ button.sp-chip:hover { background: color-mix(in srgb, var(--pt, var(--ink)) 9%, 
 .backup-page li { margin: 4px 0; }
 .backup-h { font-size: 1.6rem; margin: 16px 0 4px; }
 @media print { .no-print { display: none !important; } }
+.import-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 12px; }
+.import-map .field { margin-top: 8px; }
+.import-home { align-items: flex-start; }
+.import-dupe { display: flex; flex-direction: column; gap: 4px; min-width: 150px; font-size: .85rem; }
+.vault-words { font: 700 1.15rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; padding: 14px; border-radius: 12px; background: var(--surface-2, var(--demo-soft)); word-break: break-word; }
 .signin-try { text-align: center; margin: 14px 4px 0; color: var(--ink-2); line-height: 1.5; }
 .train-row.done .t { color: var(--ink-2); }
 .train-row.done .lead-ic { background: var(--ok-soft); color: var(--ok); }

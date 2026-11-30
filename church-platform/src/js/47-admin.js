@@ -237,6 +237,8 @@ Screens.admin = (section) => {
       ])}
       ${sec("People and care", "", [
         item(["manage.people", "manage.roles"], "admin-people", "people", "People", `${plural(S.members().length, "member")}; roles and location access`, null, "members directory"),
+        item("manage.people", "admin-import", "download", "Import people and past gifts", "Bring people, households, groups and giving history in from a CSV file", null, "csv planning center breeze tithely migrate move switch"),
+        item("manage.people", "admin-duplicates", "people", "Duplicates", "People entered twice, and merging them", null, "merge duplicate"),
         item("manage.followup", "followup", "hand", "Follow-up", newPeople ? `${plural(newPeople, "new person", "new people")} not reached yet` : "Everyone's been reached", warn(newPeople), "visitors guests"),
         item("manage.prayer", "admin-cards", "inbox", "Connect cards", openCards ? `${openCards} waiting for follow-up` : "None waiting", warn(openCards)),
         item("manage.church", "admin-sensitive", "lock", "Sensitive records", "Who can open children's, private prayer and giving records, and who has", null, "audit access privacy children kids finance"),
@@ -252,6 +254,7 @@ Screens.admin = (section) => {
         item("checkin.station", "admin-checkin", "kid", "Check-in roster", "Kids in each room, allergy alerts, pickup and volunteers on duty", null, "children nursery"),
         item(["checkin.station", "manage.devices", "present"], "admin-sundaybackup", "info", "If it breaks on Sunday", "A page to print for the check-in desk and the booth: no internet, no name tags, a dark screen", null, "outage offline backup printer fallback"),
         item(["checkin.events", "manage.content"], "gate", "scan", "Event check-in", "Scan tickets at the door to check people in and out", null, "gate tickets door"),
+        item(["schedule.teams", "manage.church"], "admin-screening", "shield", "Volunteer screening", "Who's cleared to serve with kids, and when it runs out", null, "background check clearance expiry"),
         item("schedule.teams", "teams", "hand", "Volunteer scheduling", "Teams, positions and who serves when", null, "serve"),
         item("schedule.teams", "schedule-matrix", "calendar", "Drag & drop scheduler & calendar", "Multi-week drag-and-drop volunteer slots, staffing calendar, blockouts and crew chat", null, "drag drop matrix calendar blockouts away sub"),
         item("manage.locations", "admin-geofence", "pin", "Campus geofencing & triggers", "Auto-attendance by GPS, volunteer/staff arrival tracking, ticket & check-in pop-ups", null, "geofence gps location arrival trigger attendance"),
@@ -281,6 +284,7 @@ Screens.admin = (section) => {
         item(["view.reports", "schedule.teams"], "reports-staff-attendance", "check", "Volunteer & staff attendance", "Geofence and check-in arrival times vs. scheduled volunteers and staff", null, "geofence staff volunteer attendance punctuality"),
         S.can("view.reports") || S.can("view.giving") ? item(true, "reports", "list", "Reports", `${S.can("view.reports") ? "Attendance, new people" : ""}${S.can("view.reports") && S.can("view.giving") ? " and giving" : S.can("view.giving") ? "Giving" : ""}, custom reports, charts and downloads`, null, "csv export") : "",
         item("manage.church", "admin-activity", "list", "Activity log", "Who did what, newest first", null, "audit history"),
+        item("manage.church", "admin-backups", "lock", "Backups", "Encrypted backups on a drive in the building, and a Sunday Pack for internet outages", null, "backup export encrypt offline outage restore recovery key"),
       ])}
       ${sec("Visitors and your front door", "", [
         item("manage.church", "admin-visitpage", "star", "Plan your visit page", "What first-time guests see: campus, people to meet, kids, map, beliefs"),
