@@ -83,7 +83,7 @@ export function LibraryPage({ initialTab }: { initialTab?: string }) {
 
   return (
     <div className="page prose library-page">
-      <h1 className="page-title">Library</h1>
+      <h1 className="page-title">My Library</h1>
       <div className="library-shortcuts" aria-label="Your study work">
         <a className="btn" href="#guides">Study guides</a>
         <a className="btn" href="#sources-list">My sources</a>

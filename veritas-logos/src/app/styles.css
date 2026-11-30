@@ -1,33 +1,36 @@
 /* Layout: one reading column with a fixed tab bar for the thumb, widening only for reference grids. */
 :root {
-  --bg: #fff; --surface: #fff; --surface-2: #f3f4f6; --ink: #111; --ink-2: #42444a; --ink-3: #61646d; --line: #c8cbd2;
-  --accent: #254ffe; --accent-strong: #2043c5; --accent-soft: #e8eeff; --on-accent: #fff; --chrome: #fff; --on-chrome: #111; --chrome-accent: #254ffe; --gold: #76520f;
-  --leaf-blue: #254ffe; --leaf-silver: #a2a6af; --verse-selection: #dde9ff; --verse-marker: transparent; --verse-arrival: #cddfff;
+  --bg: #faf8f4; --surface: #fff; --surface-2: #f0ece4; --ink: #20242a; --ink-2: #3d424a; --ink-3: #535963; --line: #ddd9d2;
+  --accent: #373782; --accent-strong: #2c2c6c; --accent-soft: #e9e7f6; --on-accent: #fff; --chrome: #faf8f4; --on-chrome: #20242a; --chrome-accent: #373782; --gold: #76520f;
+  --leaf-blue: #254ffe; --leaf-silver: #a2a6af; --verse-selection: #e9e7f6; --verse-marker: #373782; --verse-arrival: #d9d5f0;
   --ai: #4338a0; --ai-soft: #ecebfb; --warn: #9f2d20; --warn-soft: #fbe9e6;
   --hl-amber: #fde9a8; --hl-green: #cdeccd; --hl-blue: #cfe4f7; --hl-rose: #f7d5dc;
   --shadow: 0 1px 2px rgb(17 24 39 / .04), 0 2px 8px rgb(17 24 39 / .05); --shadow-lg: 0 10px 32px rgb(17 24 39 / .14); --radius: 14px;
-  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   /* Headings and controls are set in the sans; the serif is kept for Scripture and quoted texts. */
   --font-display: var(--font-sans);
   --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
   --font-hebrew: "Noto Serif Hebrew", "SBL Hebrew", "Times New Roman", serif;
   --font-greek: "Noto Serif", "Gentium Plus", "Times New Roman", serif;
   --tab-h: 58px;
+  /* Spacing and shape (redesign P0): one scale for gaps and padding, small radii for rows, larger for overlays. */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --radius-s: 8px; --radius-m: 12px; --touch: 44px; --measure: 65ch;
   --tl-life: #2a78d6; --tl-rule: #eb6834; --tl-prophet: #1baf7a; --tl-period: #eda100; --tl-event: #e87ba4; --tl-nt: #008300; --tl-writer: #6250d6; --tl-confession: #e34948;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) {
-  --bg: #000; --surface: #080808; --surface-2: #17181c; --ink: #f5f5f5; --ink-2: #d2d4da; --ink-3: #a7aab4; --line: #494c55;
-  --accent: #78a4ff; --accent-strong: #a9c4ff; --accent-soft: #17243b; --on-accent: #081322; --chrome: #000; --on-chrome: #f5f5f5; --chrome-accent: #78a4ff; --gold: #e8bd73;
-  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: transparent; --verse-marker: #78a4ff; --verse-arrival: transparent;
+  --bg: #171c23; --surface: #222933; --surface-2: #2a323e; --ink: #f0ede7; --ink-2: #d4d8de; --ink-3: #b7bec8; --line: #404a58;
+  --accent: #c0b1ff; --accent-strong: #d4c9ff; --accent-soft: #2e2b4a; --on-accent: #171c23; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #c0b1ff; --gold: #e8bd73;
+  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560;
   --ai: #b1aaf5; --ai-soft: #2a2747; --warn: #f7a598; --warn-soft: #43201b;
   --hl-amber: #5c4813; --hl-green: #234a2b; --hl-blue: #1f3f5c; --hl-rose: #5a2733; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / .3); --shadow-lg: 0 12px 36px rgb(0 0 0 / .5);
   --tl-life: #3987e5; --tl-rule: #d95926; --tl-prophet: #199e70; --tl-period: #c98500; --tl-event: #d55181; --tl-nt: #008300; --tl-writer: #9085e9; --tl-confession: #e66767;
 } }
 :root[data-theme="dark"] {
-  --bg: #000; --surface: #080808; --surface-2: #17181c; --ink: #f5f5f5; --ink-2: #d2d4da; --ink-3: #a7aab4; --line: #494c55;
-  --accent: #78a4ff; --accent-strong: #a9c4ff; --accent-soft: #17243b; --on-accent: #081322; --chrome: #000; --on-chrome: #f5f5f5; --chrome-accent: #78a4ff; --gold: #e8bd73;
-  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: transparent; --verse-marker: #78a4ff; --verse-arrival: transparent;
+  --bg: #171c23; --surface: #222933; --surface-2: #2a323e; --ink: #f0ede7; --ink-2: #d4d8de; --ink-3: #b7bec8; --line: #404a58;
+  --accent: #c0b1ff; --accent-strong: #d4c9ff; --accent-soft: #2e2b4a; --on-accent: #171c23; --chrome: #171c23; --on-chrome: #f0ede7; --chrome-accent: #c0b1ff; --gold: #e8bd73;
+  --leaf-blue: #4b75ff; --leaf-silver: #c2c5ce; --verse-selection: #2e2b4a; --verse-marker: #c0b1ff; --verse-arrival: #3a3560;
   --ai: #b1aaf5; --ai-soft: #2a2747; --warn: #f7a598; --warn-soft: #43201b;
   --hl-amber: #5c4813; --hl-green: #234a2b; --hl-blue: #1f3f5c; --hl-rose: #5a2733; color-scheme: dark;
   --shadow: 0 1px 2px rgb(0 0 0 / .3); --shadow-lg: 0 12px 36px rgb(0 0 0 / .5);
@@ -1437,3 +1440,10 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .verse-names > div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .verse-names .fine { margin-right: .2rem; }
 .name-chip { cursor: pointer; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: .85rem; }
+
+/* ---------- Redesign: shared shell ---------- */
+.top .top-right { gap: var(--sp-2); }
+.settings-btn svg { display: block; }
+/* Active destinations are marked by shape and weight as well as color. */
+.tabbar a.on span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.desk-nav a.on span { font-weight: 600; }

@@ -80,13 +80,13 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
     case "search": return { node: <AdvancedSearchPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "search" };
     case "lexicon": return { node: <LexiconPage />, tab: "study" };
     case "word": return { node: <WordPage key={tail} id={tail} />, tab: "study" };
-    case "books": return { node: <BooksPage />, tab: "study" };
+    case "books": return { node: <BooksPage />, tab: "search" };
     case "book": return { node: <BookPage slug={tail} />, tab: "study" };
-    case "topics": return { node: <TopicsPage />, tab: "study" };
-    case "topic": return { node: <TopicPage slug={tail} />, tab: "study" };
+    case "topics": return { node: <TopicsPage />, tab: "search" };
+    case "topic": return { node: <TopicPage slug={tail} />, tab: "search" };
     case "letters": return { node: <LettersPage />, tab: "study" };
     case "guides": return { node: <GuidesPage />, tab: "library" };
-    case "new": return { node: <NewGuidePage key={tail} initial={tail ? decodeTopic(tail) : undefined} />, tab: "library" };
+    case "new": return { node: <NewGuidePage key={tail} initial={tail ? decodeTopic(tail) : undefined} />, tab: "study" };
     case "guide": return { node: <GuidePage key={tail} id={tail} />, tab: "library" };
     case "shared": return { node: <SharedGuidePage code={tail} />, tab: "library" };
     case "s": return { node: <ShortGuidePage key={tail} code={tail} />, tab: "library" };
@@ -131,8 +131,8 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
 
 const TABS: { id: MainTab; hash: string; label: string; icon: ReactNode }[] = [
   { id: "read", hash: "read", label: "Read", icon: <path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5V5.5ZM12 6v13.5" /> },
-  { id: "study", hash: "study", label: "Study", icon: <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /> },
   { id: "search", hash: "explore", label: "Search", icon: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></> },
+  { id: "study", hash: "study", label: "Study", icon: <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /> },
   { id: "library", hash: "library", label: "Library", icon: <path d="M4 4h4v16H4zM9 4h4v16H9zM15 5l3-1 4 15-4 1z" /> },
 ];
 
@@ -221,7 +221,7 @@ function App() {
     const deviceScheme = window.matchMedia("(prefers-color-scheme: dark)");
     const updateThemeColor = () => {
       if (themeColor) themeColor.content = prefs.theme === "dark" || (prefs.theme === "system" && deviceScheme.matches)
-        ? "#000000" : prefs.theme === "sepia" ? "#f4ead7" : "#ffffff";
+        ? "#171c23" : prefs.theme === "sepia" ? "#f4ead7" : "#faf8f4";
     };
     updateThemeColor();
     if (prefs.theme !== "system") return;
@@ -258,10 +258,13 @@ function App() {
           </a>
         </div>
         <div className="top-right">
-          <button type="button" className="find-btn" aria-label="Go anywhere" onClick={() => setPalette(true)}>
+          <button type="button" className="find-btn" aria-label="Search or go to passage" onClick={() => setPalette(true)}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-            <span className="find-label">Go anywhere</span><kbd className="find-kbd">Ctrl K</kbd>
+            <span className="find-label">Search or go to passage</span><kbd className="find-kbd">Ctrl K</kbd>
           </button>
+          <a href="#library-settings" className={`acct-btn settings-btn${route === "library-settings" ? " on" : ""}`} aria-label="Settings and downloads" title="Settings and downloads">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+          </a>
           {ACCOUNTS_ON && <AccountButton on={route === "account"} />}
         </div>
       </header>
