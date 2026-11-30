@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { getVerse, refOf, searchText, decodeVerseCode, type SearchHit } from "../../core/bible";
+import { getVerse, localTranslation, refOf, searchText, decodeVerseCode, verseCount, type SearchHit, type TranslationId } from "../../core/bible";
 import { getBookMeta, getBooks, getTopic, getTopicIndex, searchTopics, type TopicRow } from "../../core/content";
 import { searchFigures } from "../../core/figure-search";
 import { gematria, getConcordance, getLexEntry, normalizeStrongs, searchLexicon, type LexIndexRow } from "../../core/lexicon";
 import { ensureFigures } from "../../core/people";
-import { BOOKS, bookName, parseReference } from "../../core/references";
-import { hashForReference, readHash, readingSpot } from "../routes";
+import { BOOKS, bookName, formatSegment, parseReference } from "../../core/references";
+import { hashForReference, parseReadParts, readHash, readingSpot } from "../routes";
 import { navigate, useData } from "../store";
-import { Empty, ErrorNote, LexText, Loading, RefLink, useAsync } from "../ui";
+import { Empty, ErrorNote, LexText, Loading, RefLink, TranslationSelect, useAsync } from "../ui";
 import { chapterCount } from "../../core/bible";
 import { getChronology } from "../../core/scholar";
 import { ExploreNav } from "./texts";
@@ -40,39 +40,94 @@ const TOOLS: [string, { hash: string; title: string; text: string }[]][] = [
   ]],
 ];
 
-export function ExplorePage() {
-  const { prefs } = useData();
-  const [q, setQ] = useState("");
-  const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<"words" | "phrase">("words");
-  const [scope, setScope] = useState<"all" | "ot" | "nt">("all");
-  useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 350); return () => clearTimeout(t); }, [q]);
+// ---------- Search ----------
+// One field. A reference opens in the Reader first; anything else is grouped: Scripture, Words, Topics & People, and
+// your own notes. The query, filters and scroll are kept for this visit, so coming back from a result finds them as left.
+const SEARCH_KEY = "vl.search";
+interface SearchState { q: string; mode: "words" | "phrase"; scope: "all" | "ot" | "nt"; translation: TranslationId | "" }
+const loadSearch = (): SearchState => {
+  try { const v = JSON.parse(sessionStorage.getItem(SEARCH_KEY) ?? "null"); if (v && typeof v.q === "string") return v; } catch { /* storage off */ }
+  return { q: "", mode: "words", scope: "all", translation: "" };
+};
+const LOOKS_LIKE_REF = /^\s*[1-3]?\s?[a-z][a-z .]*\s*\d+(\s*[:.]\s*\d+)?/i;
 
-  const parsedRef = useMemo(() => (query && parseReference(query) ? query : null), [query]);
+/** Whether a typed reference names chapters and verses that exist, so a typo isn't sent to an empty reader. */
+async function checkTypedReference(text: string): Promise<{ ok: true; label: string; hash: string } | { ok: false; reason: string } | null> {
+  const segs = parseReference(text);
+  if (!segs?.length) return LOOKS_LIKE_REF.test(text) && BOOKS.some((b) => text.toLowerCase().startsWith(b.name.toLowerCase().slice(0, 3))) ? { ok: false, reason: `"${text}" looks like a reference, but no book matches it.` } : null;
+  const s = segs[0];
+  const chapters = await chapterCount(s.book);
+  if (s.chapter > chapters) return { ok: false, reason: `${bookName(s.book)} has ${chapters} ${chapters === 1 ? "chapter" : "chapters"}.` };
+  if (s.verseStart) {
+    const verses = await verseCount(s.book, s.chapter);
+    if (s.verseStart > verses) return { ok: false, reason: `${bookName(s.book)} ${s.chapter} has ${verses} verses.` };
+  }
+  const hash = hashForReference(text);
+  return hash ? { ok: true, label: segs.map((x) => formatSegment(x)).join("; "), hash } : null;
+}
+
+export function ExplorePage() {
+  const { prefs, notes, notebook } = useData();
+  const [st, setSt] = useState<SearchState>(loadSearch);
+  const [query, setQuery] = useState(st.q.trim());
+  const set = (patch: Partial<SearchState>) => setSt((x) => ({ ...x, ...patch }));
+  useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify(st)); } catch { /* storage off */ } }, [st]);
+  useEffect(() => { const t = setTimeout(() => setQuery(st.q.trim()), 300); return () => clearTimeout(t); }, [st.q]);
+  const translation = (st.translation || prefs.translation) as TranslationId;
+  const searched = localTranslation(translation);
+
+  const ref = useAsync(() => (query.length >= 2 ? checkTypedReference(query) : Promise.resolve(null)), [query]);
+  const isRef = Boolean(ref.data);
   const strongs = useMemo(() => normalizeStrongs(query), [query]);
   const results = useAsync(async () => {
     if (query.length < 2) return null;
     const [text, topics, lex] = await Promise.all([
-      parsedRef || strongs ? Promise.resolve({ hits: [] as SearchHit[], total: 0 }) : searchText(prefs.translation, query, { mode, scope, limit: 60 }),
+      isRef || strongs ? Promise.resolve({ hits: [] as SearchHit[], total: 0 }) : searchText(searched, query, { mode: st.mode, scope: st.scope, limit: 60 }),
       searchTopics(query, 6),
       searchLexicon(query, 6),
     ]);
     await ensureFigures();
     const people = searchFigures(query).slice(0, 6);
     return { text, topics, lex, people };
-  }, [query, mode, scope, prefs.translation, parsedRef, strongs]);
+  }, [query, st.mode, st.scope, searched, isRef, strongs]);
+  // Your own notes are searched here in the browser, and never leave it.
+  const mine = useMemo(() => {
+    if (query.length < 2) return [];
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (t: string) => { const l = t.toLowerCase(); return words.every((w) => l.includes(w)); };
+    return [
+      ...Object.values(notes).filter((n) => has(`${n.ref} ${n.text}`)).map((n) => ({ key: `v-${n.key}`, title: n.ref, text: n.text, href: `#${hashForReference(n.ref) ?? "notebook"}`, at: n.updatedAt })),
+      ...notebook.filter((n) => has(`${n.title} ${n.body}`)).map((n) => ({ key: `n-${n.id}`, title: n.title || "Untitled note", text: n.body, href: `#note-${n.id}`, at: n.updatedAt })),
+    ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 8);
+  }, [query, notes, notebook]);
+  const openRef = () => { if (ref.data?.ok) navigate(ref.data.hash); };
+  const d = results.data;
+  const nothing = d && !d.text.hits.length && !d.lex.length && !d.topics.length && !d.people.length && !mine.length;
 
   return (
-    <div className="page">
+    <div className="page search-page">
       <h1 className="page-title">Search</h1>
-      <input id="search" className="input big" type="search" placeholder="Search a verse, word, topic, person or G26" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-      {query.length >= 2 && !parsedRef && !strongs && (
-        <div className="filters">
-          <select id="search-mode" aria-label="Match" value={mode} onChange={(e) => setMode(e.target.value as "words" | "phrase")}><option value="words">All these words</option><option value="phrase">Exact phrase</option></select>
-          <select id="search-scope" aria-label="Search in" value={scope} onChange={(e) => setScope(e.target.value as "all" | "ot" | "nt")}><option value="all">Whole Bible</option><option value="ot">Old Testament</option><option value="nt">New Testament</option></select>
-          <span className="fine">Searching {prefs.translation}</span>
-        </div>
+      <input id="search" className="input big" type="search" placeholder="A passage, word, topic, person or G26" aria-label="Search or go to passage"
+        value={st.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") openRef(); }} aria-describedby="search-hint" />
+      <div className="search-filters">
+        <label className="fine" htmlFor="search-translation">Translation</label>
+        <TranslationSelect id="search-translation" label="Search in translation" value={translation} short onChange={(t) => set({ translation: t })} />
+        <details className="advanced-filters">
+          <summary>Advanced filters</summary>
+          <div className="filters">
+            <label className="fine">Match <select id="search-mode" value={st.mode} onChange={(e) => set({ mode: e.target.value as SearchState["mode"] })}><option value="words">All these words</option><option value="phrase">Exact phrase</option></select></label>
+            <label className="fine">Search in <select id="search-scope" value={st.scope} onChange={(e) => set({ scope: e.target.value as SearchState["scope"] })}><option value="all">Whole Bible</option><option value="ot">Old Testament</option><option value="nt">New Testament</option></select></label>
+            <a className="btn small" href="#morph">Grammar and original language</a>
+            <a className="btn small" href={query ? `#search-${encodeURIComponent(query.replace(/\s+/g, "-"))}` : "#search"}>Creeds, history, writers and notes</a>
+          </div>
+        </details>
+      </div>
+      <p id="search-hint" className="fine">{searched !== translation ? `${translation} can't be searched here, so this searches the ${searched}.` : `Searching the ${searched}. Type a reference like Acts 28:3–6 and press Enter to read it.`}</p>
+
+      {ref.data?.ok && (
+        <a className="tool-row search-open" href={`#${ref.data.hash}`}><strong>Open in Reader: {ref.data.label}</strong><span>Press Enter, or tap here</span></a>
       )}
+      {ref.data && !ref.data.ok && <p className="note warn" role="status">{ref.data.reason} Check the reference, or search for the words instead.</p>}
 
       {query.length < 2 && (
         <>
@@ -85,22 +140,35 @@ export function ExplorePage() {
         </>
       )}
 
-      {parsedRef && hashForReference(parsedRef) && <a className="tool-row" href={`#${hashForReference(parsedRef)}`}><strong>Open {parsedRef}</strong><span>Go to this passage in the reader</span></a>}
       {results.loading && query.length >= 2 && <Loading label="Searching" />}
       <ErrorNote error={results.error} />
-      {results.data && (
-        <div className="results">
-          {results.data.lex.length > 0 && <section><h3>Hebrew and Greek words</h3>{results.data.lex.map((r) => <LexRow key={r[0]} r={r} />)}</section>}
-          {results.data.topics.length > 0 && <section><h3>Topics</h3><ul className="link-list">{results.data.topics.map((t) => <li key={t[0]}><a href={`#topic-${t[0]}`}>{t[1]}</a><span className="shared">{t[2]} references</span></li>)}</ul></section>}
-          {results.data.people.length > 0 && <section><h3>People</h3><ul className="link-list">{results.data.people.map((p) => <li key={p.id}><a href={`#person-${p.id}`}>{p.name}</a><span className="shared">{p.title}</span></li>)}</ul></section>}
-          {!parsedRef && !strongs && (
+      {d && (
+        <div className="results" aria-live="polite">
+          {!isRef && !strongs && (
             <section>
-              <h3>Verses {results.data.text.total > 0 && <span className="count">{results.data.text.total.toLocaleString()} found{results.data.text.total > 60 ? ", showing 60" : ""}</span>}</h3>
-              {results.data.text.hits.length ? results.data.text.hits.map((h) => (
+              <h3>Scripture {d.text.total > 0 && <span className="count">{d.text.total.toLocaleString()} {d.text.total === 1 ? "verse" : "verses"}{d.text.total > 60 ? ", showing the first 60" : ""}</span>}</h3>
+              {d.text.hits.length ? d.text.hits.map((h) => (
                 <a key={h.ref} className="hit" href={`#${readHash({ book: h.book, chapter: h.chapter, verse: h.verse })}`}><strong>{h.ref}</strong><Highlighted text={h.text} query={query} /></a>
-              )) : <Empty>No verses in {prefs.translation} match. Try fewer words or another translation.</Empty>}
+              )) : <Empty>No verses in the {searched} match{st.scope !== "all" ? ` in the ${st.scope === "ot" ? "Old" : "New"} Testament` : ""}. Try fewer words{st.mode === "phrase" ? ", all these words instead of the exact phrase" : ""} or another translation.</Empty>}
             </section>
           )}
+          {d.lex.length > 0 && <section><h3>Words</h3>{d.lex.map((r) => <LexRow key={r[0]} r={r} />)}</section>}
+          {(d.topics.length > 0 || d.people.length > 0) && (
+            <section>
+              <h3>Topics &amp; People</h3>
+              <ul className="link-list">
+                {d.topics.map((t) => <li key={`t${t[0]}`}><a href={`#topic-${t[0]}`}>{t[1]}</a><span className="shared">Topic · {t[2]} references</span></li>)}
+                {d.people.map((p) => <li key={`p${p.id}`}><a href={`#person-${p.id}`}>{p.name}</a><span className="shared">{p.title}</span></li>)}
+              </ul>
+            </section>
+          )}
+          {mine.length > 0 && (
+            <section>
+              <h3>My Notes</h3>
+              <ul className="link-list">{mine.map((n) => <li key={n.key}><a href={n.href}>{n.title}</a><span className="shared">{n.text.slice(0, 90)}{n.text.length > 90 ? "…" : ""}</span></li>)}</ul>
+            </section>
+          )}
+          {nothing && !isRef && <Empty>Nothing matches "{query}". Check the spelling, or try a shorter word.</Empty>}
         </div>
       )}
     </div>
@@ -163,35 +231,44 @@ export function WordPage({ id }: { id: string }) {
   const g = gematria(entry.l ?? "");
   const senses = entry.m ?? [];
   const spot = readingSpot();
+  // The verse you came from, so it can be marked in the list and reached again.
+  const from = spot ? parseReadParts(spot.hash.replace(/^read-/, "")) : null;
+  const gloss = (senses[0]?.g || entry.k?.split(/[,;]/)[0] || entry.s?.split(/[.;]/)[0] || "").replace(/<[^>]+>/g, "").trim();
   return (
-    <div className="page prose">
+    <div className="page prose word-study">
       {spot && <a className="link-btn back-to-reading" href={`#${spot.hash}`}>Back to {spot.label}</a>}
       <p className="eyebrow">{clean} · {hebrew ? "Hebrew" : "Greek"}</p>
       <h1 className={`orig-big ${hebrew ? "hebrew" : "greek"}`} lang={hebrew ? "he" : "grc"} dir={hebrew ? "rtl" : "ltr"}>{entry.l}</h1>
-      <p className="sub">{entry.x}{entry.p ? ` · ${entry.p}` : ""}</p>
+      <p className="sub word-sound">{entry.x}{entry.p ? ` · ${entry.p}` : ""}</p>
+      {gloss && <p className="word-gloss">{gloss}</p>}
       <div className="stat-row">
         <span><strong>{entry.c.toLocaleString()}</strong> occurrences</span>
         <span><strong>{entry.v.toLocaleString()}</strong> verses</span>
-        {g.total > 0 && <span><strong>{g.total}</strong> letter value</span>}
       </div>
-      {entry.s && <><h3>Strong's definition</h3><p>{entry.s.trim()}{entry.d ? ` (${entry.d.trim()})` : ""}</p></>}
-      {entry.k && <p className="fine">KJV renders it: {entry.k}</p>}
-      {senses.length > 0 && (
-        <>
-          <h3>Lexicon</h3>
-          {senses.slice(0, 6).map((s, i) => (
-            <div key={i} className="sense">
-              <strong>{s.g}</strong>
-              {s.t && <div className="lex-text"><LexText text={s.t} /></div>}
-            </div>
-          ))}
-        </>
-      )}
+      <details className="study-detail word-details">
+        <summary>Definitions, forms and editions</summary>
+        {entry.s && <><h3>Strong's definition</h3><p>{entry.s.trim()}{entry.d ? ` (${entry.d.trim()})` : ""}</p></>}
+        {entry.k && <p className="fine">KJV renders it: {entry.k}</p>}
+        {senses.length > 0 && (
+          <>
+            <h3>Lexicon</h3>
+            {senses.slice(0, 6).map((s, i) => (
+              <div key={i} className="sense">
+                <strong>{s.g}</strong>
+                {s.t && <div className="lex-text"><LexText text={s.t} /></div>}
+              </div>
+            ))}
+          </>
+        )}
+        {g.total > 0 && <p className="fine">Letter value: {g.total}. <a href="#letters">Letter value calculator</a></p>}
+        <p className="fine">{hebrew ? "The Hebrew is STEP Bible's tagged Hebrew Old Testament (TAHOT), based on the Leningrad Codex." : "The Greek is STEP Bible's tagged Greek New Testament (TAGNT), which follows the Nestle-Aland text and notes where other editions differ, so wording can differ from the KJV's."} <a href={`#morph-${clean.toLowerCase()}`}>Every form of this word, by grammar</a></p>
+      </details>
       <h3>Every verse with this word</h3>
       {conc.data?.total === 0 && <Empty>This word isn't tagged in the text used here.</Empty>}
-      {verses.data?.map((v) => (
-        <a key={v.ref} className="hit" href={`#${readHash({ book: v.book, chapter: v.chapter, verse: v.verse })}`}><strong>{v.ref}</strong> <span>{v.text}</span></a>
-      ))}
+      {verses.data?.map((v) => {
+        const here = from?.book === v.book && from.chapter === v.chapter && from.verse !== undefined && v.verse >= from.verse && v.verse <= (from.verseEnd ?? from.verse);
+        return <a key={v.ref} className={`hit${here ? " hit-origin" : ""}`} href={`#${readHash({ book: v.book, chapter: v.chapter, verse: v.verse })}`}><strong>{v.ref}</strong>{here && <span className="tag">Where you were reading</span>} <span>{v.text}</span></a>;
+      })}
       {conc.data && conc.data.total > shown && <button type="button" className="btn" onClick={() => setShown((s) => s + 50)}>Show more ({(conc.data.total - shown).toLocaleString()} left)</button>}
       <p className="fine">Definitions from Strong's dictionaries (Open Scriptures) and the Translators Brief Lexicons (STEP Bible, CC BY 4.0).</p>
     </div>

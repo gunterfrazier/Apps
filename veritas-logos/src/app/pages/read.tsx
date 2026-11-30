@@ -754,7 +754,26 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     ? { book, chapter, translation: compare2Translation, lines: await getChapter(compare2Translation, book, chapter) }
     : null), [compare2Translation, book, chapter]);
   const compare2 = parallel2?.book === book && parallel2.chapter === chapter && parallel2.translation === compare2Translation ? parallel2.lines : undefined;
-  const showOriginal = wide && prefs.showOriginal;
+  // Parallel mode: a second (and on a computer a third) translation and the Hebrew or Greek, verse by verse. Columns on
+  // a computer, stacked under each verse on a phone.
+  const showOriginal = prefs.showOriginal;
+  const parallelOn = Boolean(compareTranslation) || showOriginal;
+  const [parallelBar, setParallelBar] = useState(parallelOn);
+  const toggleParallel = () => {
+    const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+    if (parallelOn) {
+      local.set("vl.parallel.last", JSON.stringify({ compare: prefs.compare, compare2: prefs.compare2, showOriginal: prefs.showOriginal }));
+      update((d) => ({ ...d, prefs: { ...d.prefs, compare: "", compare2: "", showOriginal: false } }));
+      setParallelBar(false);
+      return;
+    }
+    let last: { compare?: TranslationId | ""; compare2?: TranslationId | ""; showOriginal?: boolean } = {};
+    try { last = JSON.parse(local.get("vl.parallel.last") ?? "{}") ?? {}; } catch { /* start fresh */ }
+    const fallback: TranslationId = translation === "KJV" ? DEFAULT_TRANSLATION : "KJV";
+    const compare = last.compare && last.compare !== translation ? last.compare : last.showOriginal ? "" : fallback;
+    update((d) => ({ ...d, prefs: { ...d.prefs, compare, compare2: last.compare2 ?? "", showOriginal: Boolean(last.showOriginal) } }));
+    setParallelBar(true);
+  };
   const original = useChapterWords(book, chapter, passage?.lines.length ?? 0, showOriginal);
   const deskCols = wide ? 1 + (compareTranslation ? 1 : 0) + (compare2Translation ? 1 : 0) + (showOriginal ? 1 : 0) : 1;
   const showHeadings = translation === "BSB" && !prefs.hideSectionHeadings;
@@ -904,6 +923,11 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2" /><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z" /></svg>
             </button>
           )}
+          <button type="button" className={`reader-control parallel-toggle${parallelOn ? " on" : ""}`} aria-pressed={parallelOn} onClick={toggleParallel}
+            aria-label={parallelOn ? "Parallel, on. Turn off parallel translations" : "Parallel: show another translation beside this one"} title="Parallel translations">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 5h6v14H4zM14 5h6v14h-6z" /></svg>
+            <span className="parallel-label">Parallel</span>
+          </button>
           <button type="button" className="reader-control reading-options-toggle" aria-label="Reading options"
             aria-expanded={readingOptions} aria-controls="reading-options" onClick={toggleOptions}>Aa</button>
         </div>
@@ -914,12 +938,23 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
         )}
       </div>
 
-      {wide && (
-        <div className="desk-bar" role="group" aria-label="Beside the text">
-          <span className="desk-bar-label">Beside the text</span>
-          <TranslationSelect id="desk-compare" label="Second translation" value={prefs.compare} allowNone onChange={(t) => setPref("compare", t)} />
-          {compareTranslation && <TranslationSelect id="desk-compare2" label="Third translation" value={prefs.compare2} allowNone onChange={(t) => setPref("compare2", t)} />}
+      {(parallelOn || parallelBar) && (
+        <div className="desk-bar parallel-bar" role="group" aria-label="Parallel">
+          <span className="desk-bar-label">Parallel</span>
+          <TranslationSelect id="desk-compare" label="Second translation" short={!wide} value={prefs.compare} allowNone onChange={(t) => setPref("compare", t)} />
+          {wide && compareTranslation && <TranslationSelect id="desk-compare2" label="Third translation" value={prefs.compare2} allowNone onChange={(t) => setPref("compare2", t)} />}
           <label className="reader-check"><input type="checkbox" checked={prefs.showOriginal} onChange={(e) => setPref("showOriginal", e.target.checked)} /> {book <= 39 ? "Hebrew" : "Greek"}</label>
+          <label className="reader-check"><input type="checkbox" checked={prefs.highlightDifferences} disabled={!compareTranslation} onChange={(e) => setPref("highlightDifferences", e.target.checked)} /> Differences</label>
+          {wide && <button type="button" className="btn small desk-teach" onClick={() => { const sel = sheet ?? (route?.verse ? { verse: route.verse, end: route.verseEnd } : null);
+            if (openTeach(teachHashFor(book, chapter, sel?.verse, sel?.end))) toast("Drag the new window onto the projector or TV. Press F there for full screen. Pick a verse here to show it."); }}
+            title="Open a window for a projector or TV that shows the verse you pick">Second screen</button>}
+          {wide && teach.open && <button type="button" className="btn small" aria-pressed={blanked} onClick={() => { teachBlank(!blanked); setBlanked(!blanked); }}>{blanked ? "Show the screen" : "Blank the screen"}</button>}
+          {wide && <button type="button" className="link-btn desk-keys" onClick={() => setKeysHelp(true)}>Shortcuts <kbd>?</kbd></button>}
+          {!parallelOn && <button type="button" className="link-btn" onClick={() => setParallelBar(false)}>Close</button>}
+        </div>
+      )}
+      {wide && !parallelOn && !parallelBar && (
+        <div className="desk-bar" role="group" aria-label="Reader tools">
           <button type="button" className="btn small desk-teach" onClick={() => { const sel = sheet ?? (route?.verse ? { verse: route.verse, end: route.verseEnd } : null);
             if (openTeach(teachHashFor(book, chapter, sel?.verse, sel?.end))) toast("Drag the new window onto the projector or TV. Press F there for full screen. Pick a verse here to show it."); }}
             title="Open a window for a projector or TV that shows the verse you pick">Second screen</button>
@@ -930,15 +965,6 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
 
       <section id="reading-options" className="reading-options" aria-label="Reading options" ref={optionsPanel} hidden={!readingOptions}>
         <button type="button" className="icon-btn" aria-label="Close options" onClick={() => closeOptions(true)}>×</button>
-        <div>
-          <label className="label" htmlFor="compare-select">Compare with</label>
-          <TranslationSelect id="compare-select" value={prefs.compare} allowNone onChange={(t) => setPref("compare", t)} />
-          <label className="reader-check">
-            <input type="checkbox" checked={prefs.highlightDifferences} disabled={!compareTranslation}
-              onChange={(e) => setPref("highlightDifferences", e.target.checked)} />
-            Highlight differences
-          </label>
-        </div>
         <div>
           <label className="label" htmlFor="reader-theme">Appearance</label>
           <ThemeSelect id="reader-theme" />
@@ -1072,7 +1098,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                   {compare2Translation && (
                     <div className="compare">{compare2?.[v.verse - 1]?.text ?? (compare2 ? <em className="missing">Verse absent in this translation.</em> : "")}</div>
                   )}
-                  {showOriginal && <OriginalCell words={original?.[v.verse - 1]} hebrew={book <= 39} />}
+                  {showOriginal && (wide ? <OriginalCell words={original?.[v.verse - 1]} hebrew={book <= 39} /> : <div className="compare orig-stack"><strong>{book <= 39 ? "Hebrew" : "Greek"}</strong><OriginalCell words={original?.[v.verse - 1]} hebrew={book <= 39} /></div>)}
                 </div>
                 {continuous && " "}
               </Fragment>

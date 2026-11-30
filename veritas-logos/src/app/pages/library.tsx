@@ -12,6 +12,8 @@ import { BUILT_IN, mb } from "../speech";
 import { combineData, mergeData, setPref, toast, update, useData, useSyncState, useSyncTarget, getData, type SyncState, type SyncTarget, type UserData } from "../store";
 import { ACCOUNTS_ON, IN_CLAUDE, useAccount } from "../account";
 import { Empty, RefLink, TranslationSelect, ThemeSelect, LensSelect, useAsync } from "../ui";
+import { hashForReference, readHash, readingSpot } from "../routes";
+import { bookName } from "../../core/references";
 
 
 /** "NIV, NLT and NKJV": the licensed translations on offer, and a line for any still waiting for approval. */
@@ -45,12 +47,69 @@ export function SyncLine({ sync, target }: { sync: SyncState; target: SyncTarget
   return <p className={`sync-state${sync === "failed" ? " is-failed" : ""}`}>{text}</p>;
 }
 
-const LIBRARY_TABS = ["notes", "marks", "settings", "about"] as const;
+const LIBRARY_TABS = ["recent", "notes", "marks", "settings", "about"] as const;
 type LibraryTab = (typeof LIBRARY_TABS)[number];
-/** #library opens on your notes; #library-settings (the sidebar's Settings & downloads) on Settings. */
+const TAB_NAMES: Record<LibraryTab, string> = { recent: "Recent", notes: "Notebook", marks: "Saved", settings: "Settings", about: "About" };
+
+/** My Library's first view: what you were last working on, newest first, with the way back into each. */
+function RecentWork() {
+  const { guides, notes, notebook, bookmarks, memory, lastRead, chaptersRead } = useData();
+  const sync = useSyncState();
+  const target = useSyncTarget();
+  const acct = useAccount();
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    addEventListener("online", on); addEventListener("offline", off);
+    return () => { removeEventListener("online", on); removeEventListener("offline", off); };
+  }, []);
+  const recentGuides = [...guides].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 4);
+  const recentNotes = [
+    ...Object.values(notes).map((n) => ({ key: `v-${n.key}`, title: n.ref, text: n.text, href: `#${hashForReference(n.ref) ?? "notebook"}`, at: n.updatedAt })),
+    ...notebook.map((n) => ({ key: `n-${n.id}`, title: n.title || "Untitled note", text: n.body, href: `#note-${n.id}`, at: n.updatedAt })),
+  ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 4);
+  const saved = bookmarks.slice(0, 5);
+  const spot = readingSpot();
+  const empty = !guides.length && !recentNotes.length && !bookmarks.length;
+  return (
+    <div className="recent-work">
+      {!online && <p className="note" role="status">You're offline. Everything here is on this device; changes sync when you're back online.</p>}
+      {sync === "failed" && <p className="note warn" role="status">{SYNC_TEXT[target ?? "none"].failed || SYNC_TEXT.none.local}</p>}
+      {ACCOUNTS_ON && !IN_CLAUDE && acct.status !== "signed-in" && <p className="fine">Your library is kept in this browser. <a href="#account">Sign in</a> to have it on every device.</p>}
+      <a className="tool-row" href={`#${spot?.hash ?? readHash(lastRead)}`}><strong>Continue reading</strong><span>{spot?.label ?? `${bookName(lastRead.book)} ${lastRead.chapter}`}</span></a>
+      {empty && <p className="empty">Nothing saved yet. In the Reader, tap a verse to save it, add a note, or start a guide; it shows up here.</p>}
+      {recentGuides.length > 0 && (
+        <section>
+          <div className="sec-head"><h3>Study guides</h3><a className="link-btn" href="#guides">All {guides.length}</a></div>
+          <ul className="link-list spaced">{recentGuides.map((g) => <li key={g.id}><a href={`#guide-${g.id}`}>{g.title || "Untitled guide"}</a><span className="shared">{g.sections.length} {g.sections.length === 1 ? "section" : "sections"}{g.updatedAt ? ` · ${new Date(g.updatedAt).toLocaleDateString()}` : ""}</span></li>)}</ul>
+        </section>
+      )}
+      {recentNotes.length > 0 && (
+        <section>
+          <div className="sec-head"><h3>Notes</h3><a className="link-btn" href="#notebook">Notebook</a></div>
+          <ul className="link-list spaced">{recentNotes.map((n) => <li key={n.key}><a href={n.href}>{n.title}</a><span className="shared">{n.text.slice(0, 80)}{n.text.length > 80 ? "…" : ""}</span></li>)}</ul>
+        </section>
+      )}
+      {saved.length > 0 && (
+        <section>
+          <div className="sec-head"><h3>Saved passages</h3><a className="link-btn" href="#library-marks">All {bookmarks.length}</a></div>
+          <ul className="link-list">{saved.map((k) => <li key={k}><RefLink refText={passageMarkReference(k) ?? k} /></li>)}</ul>
+        </section>
+      )}
+      <div className="library-shortcuts" aria-label="More in My Library">
+        <a className="btn" href="#memorize">Memory verses{memory.length ? ` (${memory.length})` : ""}</a>
+        <a className="btn" href="#reading">Reading progress{Object.keys(chaptersRead).length ? ` (${Object.keys(chaptersRead).length} chapters)` : ""}</a>
+        <a className="btn" href="#sources">My sources</a>
+        <a className="btn" href="#family">Family library</a>
+      </div>
+    </div>
+  );
+}
+
+/** #library opens on recent work; #library-settings (the header's settings button) on Settings. */
 export function LibraryPage({ initialTab }: { initialTab?: string }) {
   const { prefs, notebook, notes, highlights, bookmarks, figures, guides } = useData();
-  const [tab, setTab] = useState<LibraryTab>(LIBRARY_TABS.find((t) => t === initialTab) ?? "notes");
+  const [tab, setTab] = useState<LibraryTab>(LIBRARY_TABS.find((t) => t === initialTab) ?? "recent");
   const file = useRef<HTMLInputElement | null>(null);
   const [ai, setAi] = useState<AiMode | null>(null);
   const sync = useSyncState();
@@ -84,15 +143,11 @@ export function LibraryPage({ initialTab }: { initialTab?: string }) {
   return (
     <div className="page prose library-page">
       <h1 className="page-title">My Library</h1>
-      <div className="library-shortcuts" aria-label="Your study work">
-        <a className="btn" href="#guides">Study guides</a>
-        <a className="btn" href="#sources-list">My sources</a>
-        <a className="btn" href="#memorize">Memory verses</a>
-        <a className="btn" href="#reading">Reading progress</a>
+      <div className="segmented" role="tablist" aria-label="My Library">
+        {LIBRARY_TABS.map((t) => <button type="button" key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{TAB_NAMES[t]}</button>)}
       </div>
-      <div className="segmented" role="tablist">
-        {(["notes", "marks", "settings", "about"] as const).map((t) => <button type="button" key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t === "notes" ? "Notebook" : t === "marks" ? "Saved" : t === "settings" ? "Settings" : "About"}</button>)}
-      </div>
+
+      {tab === "recent" && <RecentWork />}
 
       {tab === "notes" && <NotebookCollectionView />}
 

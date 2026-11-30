@@ -1477,3 +1477,26 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .guide-added a { font-weight: 600; }
 .study-toolbar .guide-added { width: 100%; }
 @media (max-width: 719px) { .verse-quick-actions .guide-added { flex: none; white-space: normal; } }
+
+/* ---------- Redesign P1: Parallel, Search, Word Study, My Library ---------- */
+.parallel-toggle { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.parallel-toggle.on { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+@media (max-width: 400px) { .parallel-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+.parallel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); font-size: .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.parallel-bar .desk-bar-label { color: var(--ink-3); font-weight: 600; }
+.parallel-bar select { min-height: 36px; padding: .2rem .5rem; font-size: .85rem; max-width: 220px; }
+.parallel-bar .reader-check { margin: 0; }
+.orig-stack .orig-cell { display: flex; flex-wrap: wrap; gap: .1rem .5rem; margin-top: var(--sp-1); }
+.orig-stack .ow { display: inline-flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--ink); }
+.orig-stack .ow small { font: 400 .62em/1.2 var(--font-sans); color: var(--ink-3); }
+.search-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0 var(--sp-1); }
+.search-filters select { min-height: 40px; }
+.advanced-filters summary { cursor: pointer; font-size: .88rem; color: var(--accent-strong); min-height: var(--touch); display: inline-flex; align-items: center; }
+.advanced-filters .filters { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; padding: var(--sp-2) 0; }
+.search-open { border-color: var(--accent); background: var(--accent-soft); }
+.search-page .results section + section { margin-top: var(--sp-5); }
+.word-study .word-sound { margin-bottom: var(--sp-1); }
+.word-study .word-gloss { font: 600 1.25rem/1.3 var(--font-serif); margin: 0 0 var(--sp-3); }
+.word-details { margin: var(--sp-3) 0; }
+.hit.hit-origin { box-shadow: inset 3px 0 0 var(--verse-marker); background: var(--accent-soft); }
+.hit .tag { margin-left: var(--sp-2); }
