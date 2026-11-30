@@ -1,5 +1,5 @@
 // Keeps the app shell available offline. Bump VERSION whenever you deploy a new build.
-const VERSION = "our-faithful-v33";
+const VERSION = "our-faithful-v34";
 // Pictures and videos a screen saved so it keeps playing without internet (see 71b-screens.js). Kept across updates.
 const MEDIA = "our-faithful-screen-media";
 const mediaSaved = new Set();

@@ -2627,7 +2627,13 @@ await step("offering count: counters, a second counter, and the depositor", asyn
     await d.fill("input[name=b20]", "5"); await d.fill("input[name=b1]", "3"); await d.click(".offer-tally h2");
     await d.waitForFunction(() => /^\$103(\.00)?$/.test(document.querySelector("#offer-tally-total")?.textContent || ""));
     // Keyboard first: Tab across the line, Enter adds it and starts the next.
-    await d.focus(".offer-entry [data-first]"); await d.keyboard.type("Dana Whitfield");
+    // Leaving the count for the line entry must not redraw the page under the counter (it once did, on the next tick,
+    // losing what they'd typed and putting the cursor back in Name).
+    await d.fill("input[name=b1]", "3");   // the same count again: it still starts the count's save
+    await d.evaluate(() => { window.__redrawn = 0; new MutationObserver(() => { window.__redrawn++; }).observe(document.querySelector("#app"), { childList: true }); });
+    await d.focus(".offer-entry [data-first]"); await d.waitForTimeout(150);
+    if (await d.evaluate(() => window.__redrawn)) throw new Error("moving from the cash count to the line entry redrew the page");
+    await d.keyboard.type("Dana Whitfield");
     // The name box suggests members. Chrome can show that list again just after Escape, and then a Tab only closes it,
     // so the Tabs start from Env # instead: the order checked is still Env #, Paid by, Check #.
     await d.focus(".offer-entry input[name=envelopeNo]"); await d.keyboard.press("Tab"); await d.keyboard.press("Tab");
@@ -2831,16 +2837,27 @@ await step("logos are saved as PNG with a plain background removed", async () =>
     return [[2, 2], [32, 14], [32, 32]].map(([x, y]) => g.getImageData(x, y, 1, 1).data[3] > 128 ? 1 : 0).join("");
   });
   const value = () => page.inputValue('form[data-form="admin-account"] input[name="logo"]');
+  // Waits for the preview to show the new picture with the expected pixels. The hidden field changes first and the
+  // browser paints the new image a moment later, so a single read on a busy machine can catch it before it's ready.
+  const alphaIs = async (want, why) => {
+    const t0 = Date.now(); let got = "", first = "";
+    while (Date.now() - t0 < 4000) {
+      const ready = await page.evaluate(() => { const img = document.querySelector('[data-preview="logo"] img'); return !!img && img.getAttribute("src") === document.querySelector('form[data-form="admin-account"] input[name="logo"]').value; });
+      if (ready) { got = await alpha(); first ||= got; if (got === want) return; }
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`${why}: expected ${want}, got ${got || "no preview"} (first read ${first || "none"})`);
+  };
   try {
     await page.evaluate(() => __app.render());
     await goTo("admin-account");
     await page.setInputFiles('input[data-field="logo"]', file("Church logo.jpg", logoJpg));
     await page.waitForFunction(() => document.querySelector('form[data-form="admin-account"] input[name="logo"]').value.startsWith("data:image/png"));
-    if ((await alpha()) !== "011") throw new Error(`the white background should be cleared and the white center kept, got ${await alpha()}`);
+    await alphaIs("011", "the white background should be cleared and the white center kept");
     await page.locator('[data-preview="logo"]').screenshot({ path: join(shots, "47l-logo-auto-clear.png") });
     // Undo puts the white background back, still a PNG.
     await page.click('[data-act="logo-undo"][data-field="logo"]');
-    if ((await alpha()) !== "111" || !(await value()).startsWith("data:image/png")) throw new Error("Undo should put the background back as a PNG");
+    await alphaIs("111", "Undo should put the background back"); if (!(await value()).startsWith("data:image/png")) throw new Error("Undo should put the background back as a PNG");
     if (await page.isVisible('[data-act="logo-undo"][data-field="logo"]')) throw new Error("Undo should hide once used");
     // Remove background opens the full sheet; its usual setting also clears inside closed shapes.
     await page.click('[data-act="logo-clean"][data-field="logo"]');
@@ -2848,12 +2865,12 @@ await step("logos are saved as PNG with a plain background removed", async () =>
     await sheet.locator("[data-logo-result]:not([hidden])").waitFor();
     if (await sheet.locator('input[name="name"]').count()) throw new Error("the logo field's sheet shouldn't ask to name a copy");
     await sheet.getByRole("button", { name: "Use this logo" }).click(); await sheetGone();
-    if ((await alpha()) !== "010") throw new Error(`the sheet's result should be used, got ${await alpha()}`);
+    await alphaIs("010", "the sheet's result should be used");
     // A photo keeps its background, but is still a PNG.
     const before = await value(); // read first: the photo can finish before a later read, and the wait would never end
     await page.setInputFiles('input[data-field="logo"]', file("Photo.jpg", photoJpg));
     await page.waitForFunction((v) => document.querySelector('form[data-form="admin-account"] input[name="logo"]').value !== v, before);
-    if ((await alpha()) !== "111" || !(await value()).startsWith("data:image/png")) throw new Error("a photo should be kept whole, as a PNG");
+    await alphaIs("111", "a photo should be kept whole"); if (!(await value()).startsWith("data:image/png")) throw new Error("a photo should be kept whole, as a PNG");
     if (await page.isVisible('[data-act="logo-undo"][data-field="logo"]')) throw new Error("nothing to undo for a photo");
     // An older JPEG logo becomes a PNG when the details are saved.
     await page.evaluate((d) => { const f = document.querySelector('form[data-form="admin-account"] input[name="logo"]'); f.value = d; }, logoJpg);
