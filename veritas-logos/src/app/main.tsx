@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode 
 import { createRoot } from "react-dom/client";
 import { clearAsk, connectCloud, getData, isOwnNavigation, navigate, noteNavigation, onLeave, useData, useRoute, useUi } from "./store";
 import { Loading, PassagePeek, Toast } from "./ui";
+import { applyContrast, useContrast } from "./contrast";
 import { Player } from "./player-ui";
 import { hashForReference, parseReadParts, readHash } from "./routes";
 import { refOf } from "../core/bible";
@@ -237,6 +238,7 @@ function App() {
   const { prefs } = useData();
   // A question from the search box, or from the verse menu (store.askAbout).
   const { ask: askFromMenu } = useUi();
+  const contrast = useContrast();
   // From 1,100 px wide: the sidebar instead of the tabs (desk.tsx).
   const wide = useMedia("(min-width: 1100px)");
   useEffect(() => prepareOffline(localTranslation(prefs.translation)), [prefs.translation]);
@@ -246,15 +248,17 @@ function App() {
     else el.setAttribute("data-theme", prefs.theme);
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const deviceScheme = window.matchMedia("(prefers-color-scheme: dark)");
+    // The palette for this theme at this device's contrast (contrast.ts), and the browser bar to match the page.
     const updateThemeColor = () => {
-      if (themeColor) themeColor.content = prefs.theme === "dark" || (prefs.theme === "system" && deviceScheme.matches)
-        ? "#171c23" : prefs.theme === "sepia" ? "#f4ead7" : "#faf8f4";
+      const theme = prefs.theme === "sepia" ? "sepia" : prefs.theme === "dark" || (prefs.theme === "system" && deviceScheme.matches) ? "dark" : "light";
+      applyContrast(theme, contrast);
+      if (themeColor) themeColor.content = getComputedStyle(el).getPropertyValue("--bg").trim() || (theme === "dark" ? "#171c23" : theme === "sepia" ? "#f4ead7" : "#faf8f4");
     };
     updateThemeColor();
     if (prefs.theme !== "system") return;
     deviceScheme.addEventListener("change", updateThemeColor);
     return () => deviceScheme.removeEventListener("change", updateThemeColor);
-  }, [prefs.theme]);
+  }, [prefs.theme, contrast]);
   const header = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = header.current;

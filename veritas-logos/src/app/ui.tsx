@@ -6,6 +6,7 @@ import { findReferences } from "../core/references";
 import { hashForReference } from "./routes";
 import { navigate, openPeek, setPref, THEMES, useData, useUi } from "./store";
 import { CLAUDE_URL } from "./ai-client";
+import { contrastName, setContrast, useContrast } from "./contrast";
 
 export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[]): { data?: T; error?: Error; loading: boolean } {
   const [s, setS] = useState<{ data?: T; error?: Error; loading: boolean }>({ loading: true });
@@ -151,6 +152,23 @@ export function TranslationSelect({ value, onChange, id = "translation", label =
       </select>
       {localOnly && <p className="fine" id={`${id}-why`}>{OFFERED.filter((t) => t.group === "online").map((t) => t.id).join(", ")}: read in the app only. Their licenses don't allow copying them into guides, handouts or study tools. <a href="#library-about">Compare translations</a></p>}
     </>
+  );
+}
+
+/** Contrast, from soft to high, for every appearance (contrast.ts). Kept on this device. */
+export function ContrastSlider({ id }: { id: string }) {
+  const value = useContrast();
+  return (
+    <div className="contrast-slider">
+      <div className="contrast-head"><label className="label" htmlFor={id}>Contrast</label><span className="fine" aria-hidden="true">{contrastName(value)}</span></div>
+      <div className="contrast-row">
+        <span className="fine" aria-hidden="true">Soft</span>
+        <input id={id} type="range" min="0" max="100" step="5" value={value} aria-valuetext={`${value}, ${contrastName(value)}`}
+          onChange={(e) => setContrast(Number(e.target.value))} />
+        <span className="fine contrast-high" aria-hidden="true">High</span>
+      </div>
+      {value !== 50 && <button type="button" className="link-btn" onClick={() => setContrast(50)}>Back to standard</button>}
+    </div>
   );
 }
 

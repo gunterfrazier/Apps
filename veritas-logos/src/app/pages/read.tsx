@@ -13,7 +13,7 @@ import { hashForReference, readHash, rememberReadingSpot, type ReadRoute } from 
 import { askAbout, getData, HIGHLIGHT_COLORS, navigate, saveNow, setPref, toast, update, useData, type HighlightColor } from "../store";
 import { copyText } from "../files";
 import { useAiOn } from "../ai-client";
-import { ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
+import { ContrastSlider, ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
 import { NotebookPicker } from "./notebook-collection";
 import { ReaderLexicon, ReaderWords, type WordSelection } from "./reader-words";
 import { namesInChapter, namesInVerse, type NameRef } from "../../core/names";
@@ -1009,6 +1009,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
           <label className="label" htmlFor="text-size">Text size</label>
           <input id="text-size" type="range" min="15" max="28" value={prefs.textSize} onChange={(e) => setPref("textSize", Number(e.target.value))} />
         </div>
+        <ContrastSlider id="reader-contrast" />
         <fieldset className="reader-mode">
           <legend className="label">Reader Mode</legend>
           <label className="reader-check"><input type="checkbox" checked={prefs.hideVerseNumbers}
