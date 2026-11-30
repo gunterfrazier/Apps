@@ -495,7 +495,11 @@ export const onLeave = (f: () => void) => { leaving.push(f); return () => { leav
 /** Marks a move the app or a link made, so it isn't mistaken for the Back button. Browsers report both as popstate. */
 export function noteNavigation() { ownNavigation = performance.now(); for (const f of leaving) f(); }
 export const isOwnNavigation = () => performance.now() - ownNavigation < 600;
+/** Lets the Reader's dock take a move made from inside it, so a page opened there stays beside the Reader (dock.tsx). */
+let navigateHook: ((hash: string) => boolean) | null = null;
+export const setNavigateHook = (hook: ((hash: string) => boolean) | null) => { navigateHook = hook; };
 export function navigate(hash: string) {
+  if (navigateHook?.(hash)) return;
   if (location.hash.slice(1) === hash) return;
   noteNavigation();
   location.hash = hash;

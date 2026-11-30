@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getVerse, localTranslation, refOf, searchText, decodeVerseCode, verseCount, type SearchHit, type TranslationId } from "../../core/bible";
 import { getBookMeta, getBooks, getTopic, getTopicIndex, searchTopics, type TopicRow } from "../../core/content";
 import { searchFigures } from "../../core/figure-search";
@@ -45,8 +45,8 @@ const TOOLS: [string, { hash: string; title: string; text: string }[]][] = [
 // your own notes. The query, filters and scroll are kept for this visit, so coming back from a result finds them as left.
 const SEARCH_KEY = "vl.search";
 interface SearchState { q: string; mode: "words" | "phrase"; scope: "all" | "ot" | "nt"; translation: TranslationId | "" }
-const loadSearch = (): SearchState => {
-  try { const v = JSON.parse(sessionStorage.getItem(SEARCH_KEY) ?? "null"); if (v && typeof v.q === "string") return v; } catch { /* storage off */ }
+const loadSearch = (key = SEARCH_KEY): SearchState => {
+  try { const v = JSON.parse(sessionStorage.getItem(key) ?? "null"); if (v && typeof v.q === "string") return v; } catch { /* storage off */ }
   return { q: "", mode: "words", scope: "all", translation: "" };
 };
 const LOOKS_LIKE_REF = /^\s*[1-3]?\s?[a-z][a-z .]*\s*\d+(\s*[:.]\s*\d+)?/i;
@@ -66,12 +66,25 @@ async function checkTypedReference(text: string): Promise<{ ok: true; label: str
   return hash ? { ok: true, label: segs.map((x) => formatSegment(x)).join("; "), hash } : null;
 }
 
+/** Puts a query into the search, as the Reader's search box does before the results open. */
+export function setSearchQuery(q: string) {
+  const st = loadSearch();
+  try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify({ ...st, q })); } catch { /* storage off */ }
+}
+
 export function ExplorePage() {
+  return <div className="page search-page"><h1 className="page-title">Search</h1><SearchView /></div>;
+}
+
+/** The search: on its own page, on the Tools tab (with the tool blocks while nothing is typed) and in the Reader's dock. */
+export function SearchView({ dock = false, idle, autoFocus = false, memory = SEARCH_KEY }: { dock?: boolean; idle?: ReactNode; autoFocus?: boolean; memory?: string }) {
   const { prefs, notes, notebook } = useData();
-  const [st, setSt] = useState<SearchState>(loadSearch);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (autoFocus) input.current?.focus({ preventScroll: true }); }, [autoFocus]);
+  const [st, setSt] = useState<SearchState>(() => loadSearch(memory));
   const [query, setQuery] = useState(st.q.trim());
   const set = (patch: Partial<SearchState>) => setSt((x) => ({ ...x, ...patch }));
-  useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify(st)); } catch { /* storage off */ } }, [st]);
+  useEffect(() => { try { sessionStorage.setItem(memory, JSON.stringify(st)); } catch { /* storage off */ } }, [st, memory]);
   useEffect(() => { const t = setTimeout(() => setQuery(st.q.trim()), 300); return () => clearTimeout(t); }, [st.q]);
   const translation = (st.translation || prefs.translation) as TranslationId;
   const searched = localTranslation(translation);
@@ -104,11 +117,17 @@ export function ExplorePage() {
   const d = results.data;
   const nothing = d && !d.text.hits.length && !d.lex.length && !d.topics.length && !d.people.length && !mine.length;
 
+  const scopes: [SearchState["scope"], string][] = [["all", "Whole Bible"], ["ot", "Old Testament"], ["nt", "New Testament"]];
   return (
-    <div className="page search-page">
-      <h1 className="page-title">Search</h1>
-      <input id="search" className="input big" type="search" placeholder="A passage, word, topic, person or G26" aria-label="Search or go to passage"
-        value={st.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") openRef(); }} aria-describedby="search-hint" />
+    <div className={dock ? "search-view dock-search-view" : "search-view"}>
+      <input ref={input} id={dock ? "dock-search" : "search"} className={dock ? "input" : "input big"} type="search" placeholder="A passage, word, topic, person or G26" aria-label="Search or go to passage"
+        value={st.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") openRef(); }} aria-describedby={dock ? undefined : "search-hint"} />
+      {dock ? (
+        <div className="chips" role="group" aria-label="Search in">
+          {scopes.map(([id, label]) => <button key={id} type="button" className={`chip${st.scope === id ? " on" : ""}`} aria-pressed={st.scope === id} onClick={() => set({ scope: id })}>{label}</button>)}
+          <button type="button" className={`chip${st.mode === "phrase" ? " on" : ""}`} aria-pressed={st.mode === "phrase"} onClick={() => set({ mode: st.mode === "phrase" ? "words" : "phrase" })}>Exact phrase</button>
+        </div>
+      ) : (
       <div className="search-filters">
         <label className="fine" htmlFor="search-translation">Translation</label>
         <TranslationSelect id="search-translation" label="Search in translation" value={translation} short onChange={(t) => set({ translation: t })} />
@@ -122,14 +141,15 @@ export function ExplorePage() {
           </div>
         </details>
       </div>
-      <p id="search-hint" className="fine">{searched !== translation ? `${translation} can't be searched here, so this searches the ${searched}.` : `Searching the ${searched}. Type a reference like Acts 28:3–6 and press Enter to read it.`}</p>
+      )}
+      {!dock && <p id="search-hint" className="fine">{searched !== translation ? `${translation} can't be searched here, so this searches the ${searched}.` : `Searching the ${searched}. Type a reference like Acts 28:3–6 and press Enter to read it.`}</p>}
 
       {ref.data?.ok && (
         <a className="tool-row search-open" href={`#${ref.data.hash}`}><strong>Open in Reader: {ref.data.label}</strong><span>Press Enter, or tap here</span></a>
       )}
       {ref.data && !ref.data.ok && <p className="note warn" role="status">{ref.data.reason} Check the reference, or search for the words instead.</p>}
 
-      {query.length < 2 && (
+      {query.length < 2 && (idle !== undefined ? idle : dock ? <p className="fine">Searching the {searched}. Type a reference like Acts 28:3–6 and press Enter to read it.</p> : (
         <>
           {TOOLS.map(([group, list]) => (
             <section key={group}>
@@ -138,7 +158,7 @@ export function ExplorePage() {
             </section>
           ))}
         </>
-      )}
+      ))}
 
       {results.loading && query.length >= 2 && <Loading label="Searching" />}
       <ErrorNote error={results.error} />

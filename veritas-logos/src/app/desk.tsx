@@ -14,6 +14,7 @@ import { readHash } from "./routes";
 import { bookName } from "../core/references";
 import { pushHighlights } from "./youversion";
 import { Sheet, useAsync } from "./ui";
+import { isReaderRoute, toggleSearchBox } from "./tools";
 
 /* ---------- Things kept on this computer only ---------- */
 const local = {
@@ -26,6 +27,7 @@ const I: Record<string, ReactNode> = {
   read: <path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5V5.5ZM12 6v13.5" />,
   study: <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  tools: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
   word: <path d="M4 19 9 5l5 14M6 14h6M15 9h5M17.5 9v10" />,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.7-3.4 3-5.2 6-5.2s5.3 1.8 6 5.2M16 4.8a3 3 0 0 1 0 6M18 14.6c1.6.6 2.6 2.4 3 5.4" /></>,
   timeline: <path d="M3 12h18M7 8v8M12 6v12M17 9v6" />,
@@ -50,11 +52,9 @@ type Item = { hash: string; label: string; icon: keyof typeof I; heads: string[]
 // app can still open it with a passage or word filled in.
 const NAV: { title: string; items: Item[] }[] = [
   { title: "Read", items: [{ hash: "read", label: "Reader", icon: "read", heads: ["", "read", "picture"] }] },
-  { title: "Search", items: [
+  { title: "Tools", items: [
     { hash: "explore", label: "Search", icon: "search", heads: ["explore", "search", "books", "book", "topics", "topic", "letters"] },
-  ] },
-  { title: "Study", items: [
-    { hash: "study", label: "Study this passage", icon: "study", heads: ["study", "compare", "synopsis", "textual", "dc", "originals", "af", "josephus", "symbols", "places", "place"] },
+    { hash: "tools", label: "Tool box", icon: "tools", heads: ["tools", "study", "compare", "synopsis", "textual", "dc", "originals", "af", "josephus", "symbols", "places", "place"] },
     { hash: "passages", label: "Compare passages", icon: "compare", heads: ["passages"] },
     { hash: "lexicon", label: "Hebrew and Greek", icon: "word", heads: ["lexicon", "word", "morph"] },
     { hash: "people", label: "People", icon: "people", heads: ["people", "person", "tree", "paths"] },
@@ -109,7 +109,10 @@ export function DeskNav({ route }: { route: string }) {
             <p className="desk-nav-title">{group.title}</p>
             {group.items.map((it) => {
               const on = active(it);
-              return <a key={it.hash} href={`#${it.hash}`} className={on ? "on" : ""} aria-current={on ? "page" : undefined} title={mini ? it.label : undefined}>{svg(I[it.icon])}<span>{it.label}</span></a>;
+              // In the Reader, Search opens the search beside the text instead of leaving it.
+              const inReader = it.hash === "explore" && isReaderRoute(route);
+              return <a key={it.hash} href={`#${it.hash}`} className={on ? "on" : ""} aria-current={on ? "page" : undefined} title={mini ? it.label : undefined}
+                onClick={inReader ? (e) => { e.preventDefault(); toggleSearchBox(); } : undefined}>{svg(I[it.icon])}<span>{it.label}</span></a>;
             })}
           </div>
         ))}

@@ -13,6 +13,7 @@ import { hashForReference, readHash, rememberReadingSpot, type ReadRoute } from 
 import { askAbout, getData, HIGHLIGHT_COLORS, navigate, saveNow, setPref, toast, update, useData, type HighlightColor } from "../store";
 import { copyText } from "../files";
 import { useAiOn } from "../ai-client";
+import { requestReader, setDeepDiveKept, useDeepDive, useReaderRequest } from "../tools";
 import { ContrastSlider, ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
 import { NotebookPicker } from "./notebook-collection";
 import { ReaderLexicon, ReaderWords, type WordSelection } from "./reader-words";
@@ -740,6 +741,14 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     const verse = route?.verse;
     setSheet(verse && wide ? { verse, end: route.verseEnd } : null);
   }, [route?.verse, route?.verseEnd, book, chapter]);
+  // A tool block that changes the Reader: the Related tab of the study panel, or parallel translations.
+  const readerRequest = useReaderRequest();
+  useEffect(() => {
+    if (!readerRequest) return;
+    requestReader(null);
+    if (readerRequest === "related") setSheet({ verse: route?.verse ?? 1, end: route?.verseEnd, panel: "study", tab: "related" });
+    else if (!parallelOn) toggleParallel();
+  }, [readerRequest]);
   // Follow the voice down the page, unless the full player is open.
   useEffect(() => { if (speaking && !player.open) document.getElementById(`v${speaking}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [speaking]);
   useEffect(() => setWordSelection(null), [book, chapter, route?.verse, route?.verseEnd, translation, prefs.compare, prefs.wordStudy]);
@@ -1025,6 +1034,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
             Tap words for the lexicon
           </label>
         </div>
+        <DeepDiveOption />
         <div>
           {isOnline(translation)
             ? <p className="fine read-aloud-off">Read aloud is available for built-in translations such as the BSB.</p>
@@ -1216,5 +1226,19 @@ function ChapterReadButton({ book, chapter }: { book: number; chapter: number })
       <button type="button" className={`btn${on ? "" : " primary"}`} aria-pressed={on} onClick={() => toggleChapterRead(book, chapter)}>{on ? "✓ Chapter read" : "Mark chapter read"}</button>
       {" "}<a className="fine" href="#reading">Reading progress</a>
     </p>
+  );
+}
+
+/** Aa: Deep dive view, kept on this device. While on, searches and tools open as tabs beside the Reader. */
+function DeepDiveOption() {
+  const deep = useDeepDive();
+  return (
+    <div className="deep-option">
+      <label className="reader-check">
+        <input type="checkbox" checked={deep.kept} onChange={(e) => setDeepDiveKept(e.target.checked)} aria-describedby="deep-dive-help" />
+        <strong>Deep dive view</strong>
+      </label>
+      <p id="deep-dive-help" className="fine">Open searches and tools as tabs beside the Reader, so you can swap back and forth.{deep.session && !deep.kept ? " On for this session now; tick to keep it on." : ""}</p>
+    </div>
   );
 }
