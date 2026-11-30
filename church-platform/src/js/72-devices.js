@@ -314,13 +314,14 @@ function followListen(draw, onRoom) {
   const on = (m) => {
     if (!followMatch(m)) return;
     if (mediaIntercept(m, draw)) return;
+    if (!followFresh(m)) return;
     if (m.ended) { if (!follow.msg || follow.msg.key === m.key) follow.msg = null; }
     else {
       // A new plan or sermon: get the latest copy of it before drawing.
       if (m.key !== follow.msg?.key) { if (!Backend.on) { S.load(); S.state.current = m.church; } else if (!routeData(m.key)) { follow.msg = m; Backend.pull().then(draw); return; } }
       follow.msg = m;
     }
-    follow.at = Date.now(); draw();
+    follow.at = Date.now(); followKeep(); draw();
   };
   if (presChannel) presChannel.onmessage = (e) => (e.data?.room ? onRoom?.(e.data) : on(e.data));
   if (Backend.on) Backend.onBroadcast(on);
@@ -358,6 +359,8 @@ function drawFollow(kind) {
 let followTimer = 0;
 function startFollow(kind) {
   document.body.classList.add("presenting");
+  document.body.classList.toggle("follow-stage", kind === "stage");
+  followRestore();
   document.documentElement.classList.toggle("overlay-page", kind === "overlay");
   drawFollow(kind); followListen(() => drawFollow(kind)); screenWindowFullscreen();
   // Without the booth, keep idle signage moving.

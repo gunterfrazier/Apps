@@ -2349,6 +2349,8 @@ html.calm .ec-media img, html.calm .feature-card img, html.calm .group-card img,
 
 /* Booth mode operator view (51b-booth-operator.js) */
 .booth-op { display: grid; gap: 12px; padding: 12px 16px 24px; }
+/* A stage display whose booth has gone quiet (72n-screens-reconnect.js): a small amber dot, the stage display only. */
+body.follow-stage.follow-stale::after { content: ""; position: fixed; top: 12px; right: 12px; width: 14px; height: 14px; border-radius: 50%; background: #ffc24b; box-shadow: 0 0 0 3px rgb(0 0 0 / .5); z-index: 99; }
 /* The booth workspace on a computer (51d-booth-desk.js) */
 .booth-desk { display: grid; grid-template-columns: 250px minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr) auto; gap: 0; min-height: calc(100vh - 56px); }
 .bd-left, .bd-right { padding: 12px; display: flex; flex-direction: column; gap: 12px; background: #111715; border-color: #2a3330; border-style: solid; border-width: 0; overflow-y: auto; max-height: calc(100vh - 96px); }

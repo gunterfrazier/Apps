@@ -123,6 +123,12 @@ function wallStage(live) {
     <p class="wall-now">${words}</p><p class="wall-next">${live.next ? `Next: ${slideLabel(live.next)}` : "End"}</p><p class="wall-clock">${fmtClock(new Date())}</p></div>`;
 }
 
+/** A booth tile's status: live, or how long since the booth was last heard (beats included). */
+function wallBoothDot(m) {
+  const last = Math.max(m.heardAt || 0, Backend.lastLive?.[m.key] || 0), quiet = Date.now() - last;
+  const live = quiet < 15e3;
+  return html`<span class="wall-status ${live ? "on" : "off"}">${live ? "Live" : `No word for ${quiet < 120e3 ? `${Math.round(quiet / 1000)} seconds` : fmtWhen(new Date(last))}`}</span>`;
+}
 function wallGrid() {
   const prefs = wallPrefs(); wall.nextAt = 0;
   const inLoc = (loc) => !prefs.loc || !loc || loc === prefs.loc, want = (kind) => !prefs.kind || prefs.kind === kind;
@@ -133,7 +139,7 @@ function wallGrid() {
     <header><button type="button" class="wall-name" data-act="wall-focus" data-id="${id}" aria-expanded="${wall.focus === id}" title="${wall.focus === id ? "Back to the grid" : "See it big"}"><b>${title}</b><span>${sub}</span></button>${status}</header>${body}${line ? html`<p class="wall-line">${line}</p>` : ""}</section>`;
   const boothTile = (m) => { const live = wallSlides(m); if (!live) return "";
     const cued = Number.isInteger(m.cueIdx) ? live.data.slides[m.cueIdx] : live.next;
-    return tile(`booth-${m.key}`, `Booth: ${live.data.title}`, [m.loc ? locName(m.loc) : "", m.live ? `${m.live.label} ${m.live.i + 1}/${m.live.slides.length}` : `${live.st.index + 1}/${live.data.slides.length}`].filter(Boolean).join(" · "), dot(true, "Live"),
+    return tile(`booth-${m.key}`, `Booth: ${live.data.title}`, [m.loc ? locName(m.loc) : "", m.live ? `${m.live.label} ${m.live.i + 1}/${m.live.slides.length}` : `${live.st.index + 1}/${live.data.slides.length}`].filter(Boolean).join(" · "), wallBoothDot(m),
       html`<div class="wall-pair"><div><span class="wall-cap program">Program</span><div class="stage">${slideHtml(live.shown)}</div></div><div><span class="wall-cap preview">${Number.isInteger(m.cueIdx) ? "Preview (cued)" : "Next"}</span><div class="stage">${cued ? slideHtml(timedSlide(cued, Date.now())) : slideHtml({ kind: "black" })}</div></div></div>`); };
   const devTile = (d) => { const [screen, line] = wallScreen(d), on = online(d), look = d.type === "display" && d.settings?.look && d.settings.look !== "full" ? lookName(d.settings.look) : "";
     return tile(d.id, d.name, [DEVICE_TYPES[d.type]?.[0], d.locationId ? locName(d.locationId) : "", d.type === "room" ? d.settings?.room : "", look].filter(Boolean).join(" · "),

@@ -237,6 +237,21 @@ await check("the Sunday worship demo walks the booth, and the booth is a workspa
   must(!(await b.$(".booth-desk")), "a narrow window still gets the workspace");
   await b.close();
 });
+await check("a screen window that reloads mid-service comes back on the booth's slide, not the logo", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const booth = await ctx.newPage(), scr = await ctx.newPage();
+  for (const p of [booth, scr]) { p.on("pageerror", (e) => errors.push(e.message)); await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); }
+  await booth.goto(base + "?demo&start=booth&debug#boothdemo-booth"); await booth.waitForSelector(".booth-desk");
+  await scr.goto(base + "?demo&debug#display-follow"); await scr.waitForTimeout(600);
+  await booth.click("[data-act=booth-take]"); await booth.click("[data-act=booth-take]");
+  const want = await booth.evaluate(() => __app.pres?.index ?? null);
+  await scr.waitForFunction(() => !!document.querySelector(".display .stage"));
+  const before = await scr.evaluate(() => document.querySelector(".display .stage").textContent.trim());
+  await scr.reload(); await scr.waitForSelector(".display .stage");
+  const after = await scr.evaluate(() => document.querySelector(".display .stage").textContent.trim());
+  must(before && after === before, `after a reload the screen showed "${after.slice(0, 60)}" instead of "${before.slice(0, 60)}" (booth at ${want})`);
+  await ctx.close();
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();
