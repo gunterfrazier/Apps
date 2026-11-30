@@ -1580,3 +1580,99 @@ select { border: 1px solid var(--control-line); }
 .contrast-row input { flex: 1; accent-color: var(--accent); min-height: var(--touch); }
 .contrast-high { font-weight: 700; color: var(--ink); }
 .contrast-slider .link-btn { align-self: flex-start; }
+
+/* ---------- Tools tab, the Reader's dock and Deep dive view (tools.ts, dock.tsx, pages/tools.tsx) ---------- */
+.tabbar { grid-template-columns: repeat(3, 1fr); }
+.vh, .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tool-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+.seg { display: flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg > button { flex: 1; min-height: 36px; border: 0; background: transparent; border-radius: 8px; font: 600 .84rem var(--font-sans, inherit); color: var(--ink-2); cursor: pointer; padding: 0 .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg > button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
+
+/* The tool box */
+.tools-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.tools-page .search-view { display: flex; flex-direction: column; gap: .6rem; }
+.tool-blocks { display: flex; flex-direction: column; gap: .7rem; margin: .4rem 0 1.4rem; }
+.sec-label { font: 700 .74rem var(--font-sans, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: .4rem 0 0; }
+.tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tool-block { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: .55rem; min-height: 96px; padding: .85rem .8rem .75rem; border: 0; border-radius: 16px; background: var(--surface-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+button.tool-block:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tool-block-text strong { display: block; font-size: .95rem; }
+.tool-block-text span { display: block; font-size: .78rem; color: var(--ink-3); }
+.tool-pin { position: absolute; top: 9px; right: 9px; color: var(--accent-strong); }
+.tool-grid.editing .tool-block { background: var(--surface); outline: 1.5px dashed var(--control-line, var(--line)); outline-offset: -1.5px; cursor: default; padding-bottom: 2.6rem; }
+.tool-grid.editing .tool-block.dragging { outline: 2px solid var(--accent); background: var(--accent-soft); transform: scale(1.03); box-shadow: var(--shadow-lg); z-index: 1; }
+.tool-grip { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink-3); cursor: grab; touch-action: none; border-radius: 8px; }
+.tool-grip:active { cursor: grabbing; }
+.tool-edit-row { position: absolute; left: 6px; right: 6px; bottom: 4px; display: flex; gap: 2px; }
+.tool-edit-row .icon-btn { width: 34px; height: 34px; font-size: 1.2rem; }
+.tool-edit-row .icon-btn:disabled { opacity: .35; }
+.tool-edit-row .pin-btn { margin-left: auto; display: grid; place-items: center; }
+.tool-edit-row .pin-btn.on { background: var(--accent-soft); color: var(--accent-strong); }
+.study-home.embedded { margin-top: 1rem; }
+
+/* The small search box over the Reader */
+.vdock-box { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(var(--tab-h) + 12px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: .75rem; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: .6rem; }
+.vdock-box-head { display: flex; align-items: center; justify-content: space-between; }
+.vdock-box-head .fine { font-weight: 600; color: var(--ink-2); }
+.vdock-field { display: flex; align-items: center; gap: .5rem; border: 1.5px solid var(--accent); border-radius: 14px; padding: 0 .35rem 0 .75rem; min-height: 48px; background: var(--surface); color: var(--ink-2); }
+.vdock-field input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 1rem; color: var(--ink); outline: 0; }
+.vdock-field:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); }
+.vdock-label { margin: .1rem 0 0; font: 700 .72rem var(--font-sans, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.vdock-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.vdock-top-tool { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .5rem .2rem; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--ink-2); font: 600 .76rem var(--font-sans, inherit); cursor: pointer; min-height: 72px; }
+.vdock-all { justify-content: center; text-align: center; }
+@media (min-width: 1100px) { .vdock-box { bottom: 20px; left: calc(var(--nav-w, 240px) + 20px); } }
+
+/* The page beside the Reader: the lower half on a phone, the right side on a wider screen, or the whole screen */
+.vdock-pane { position: fixed; z-index: 22; left: 0; right: 0; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; background: var(--surface); box-shadow: 0 -8px 24px rgb(17 24 39 / .1); border-top: 1px solid var(--line); }
+.vdock-pane.split { top: calc(var(--vdock-top) + (100dvh - var(--vdock-top) - var(--tab-h) - env(safe-area-inset-bottom, 0px)) * .45); border-radius: 18px 18px 0 0; }
+.vdock-pane.full { top: var(--vdock-top); }
+.vdock-pane.side.split { top: var(--vdock-top); left: auto; width: min(46vw, 560px); border-top: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: -8px 0 24px rgb(17 24 39 / .08); }
+.app { --vdock-top: calc(env(safe-area-inset-top, 0px) + var(--header-height, 58px)); }
+html.vdock-strip .app { --vdock-top: calc(env(safe-area-inset-top, 0px) + var(--header-height, 58px) + 50px); }
+.vdock-head { padding: .35rem .8rem .5rem 1rem; border-bottom: 1px solid var(--line); flex: none; }
+.vdock-grip { width: 38px; height: 5px; border-radius: 3px; background: var(--control-line, var(--line)); margin: .15rem auto .35rem; }
+.side .vdock-grip { display: none; }
+.vdock-head-row { display: flex; align-items: center; gap: .5rem; }
+.vdock-title { flex: 1; margin: 0; font: 600 1.05rem var(--font-serif); }
+.vdock-seg { flex: 1; min-width: 0; }
+.vdock-actions { display: flex; gap: .3rem; margin-left: auto; }
+.vdock-actions .icon-btn { display: grid; place-items: center; background: var(--surface-2); }
+.vdock-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .7rem 1rem 1.4rem; }
+.vdock-page > .page { padding: 0; max-width: none; margin: 0; }
+.dock-search-view { display: flex; flex-direction: column; gap: .6rem; }
+.dock-search-view .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.dock-search-view .chip.on { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+.dock-search-view h3 { font-size: .95rem; margin: .8rem 0 .3rem; }
+/* Room under the Reader for the half-screen view, or beside it on a wider screen */
+html.vdock-split main { padding-bottom: calc(55dvh + var(--tab-h)); }
+@media (min-width: 820px) { html.vdock-split main { padding-bottom: calc(var(--tab-h) + 24px); margin-right: min(46vw, 560px); } }
+@media (min-width: 1100px) { .vdock-pane { bottom: 0; } .vdock-pane.full { left: var(--nav-w, 240px); } }
+
+/* Deep dive tabs */
+.vdock-tabs { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--header-height, 58px)); z-index: 21; display: flex; gap: 6px; height: 50px; box-sizing: border-box; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); overflow-x: auto; scrollbar-width: none; }
+.vdock-tab { display: inline-flex; align-items: center; flex: none; max-width: 190px; border-radius: 10px; color: var(--ink-2); font: 600 .82rem var(--font-sans, inherit); }
+.vdock-tab > button, button.vdock-tab { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .55rem; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; border-radius: 10px; min-width: 0; }
+.vdock-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdock-tab.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(17 24 39 / .15), inset 0 -2px 0 var(--accent); }
+.vdock-tab .vdock-tab-x { padding: 0 .4rem; color: var(--ink-3); }
+html.vdock-strip main { padding-top: 50px; }
+@media (min-width: 1100px) { .vdock-tabs { left: var(--nav-w, 240px); } }
+.vdock-page h1.page-title:first-child, .vdock-page > .page > h1.page-title:first-child { display: none; }
+
+/* The Deep dive question, and the note after it */
+.deep-prompt { display: flex; flex-direction: column; gap: .7rem; padding: 0 1rem 1.2rem; }
+.deep-prompt p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.deep-prompt-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); }
+.deep-prompt .btn { justify-content: center; min-height: 46px; }
+.deep-notice { position: fixed; z-index: 45; left: 12px; right: 12px; bottom: calc(var(--tab-h) + 16px + env(safe-area-inset-bottom, 0px)); max-width: 520px; margin: 0 auto; background: var(--ink); color: var(--bg); border-radius: 14px; padding: .85rem 1rem; display: flex; flex-direction: column; gap: .6rem; box-shadow: var(--shadow-lg); }
+.deep-notice p { margin: .15rem 0 0; font-size: .9rem; opacity: .85; }
+.deep-notice-actions { display: flex; justify-content: flex-end; gap: .6rem; align-items: center; }
+.deep-notice .link-btn { color: var(--bg); }
+.deep-option { padding: .2rem 0; }
+.deep-option .fine { margin: .15rem 0 0 1.8rem; }
+/* With a page beside it on a computer, the Reader gives up its own study column so the text keeps its width. */
+@media (min-width: 1100px) { html.vdock-split .reader-wrap.with-dock { grid-template-columns: minmax(0, 1fr); } html.vdock-split .study-dock { display: none; } }

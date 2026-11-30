@@ -43,6 +43,9 @@ import { initJobs } from "./ai-jobs";
 import { initOnlineBible } from "./online-bible";
 import { finishYouVersionReturn } from "./youversion";
 import { DeskNav, SPLIT_LISTS, SplitView } from "./desk";
+import { Dock } from "./dock";
+import { ToolsPage } from "./pages/tools";
+import { isReaderRoute, toggleSearchBox, useDock } from "./tools";
 import { TeachScreen } from "./teach";
 import { useMedia } from "./pages/scholar-ui";
 
@@ -56,77 +59,78 @@ class Boundary extends Component<{ children: ReactNode; route: string }, { faile
   }
 }
 
-type MainTab = "read" | "study" | "search" | "library";
+type MainTab = "read" | "tools" | "library";
 
 function pageFor(route: string, askDraft: { text: string } | null, consumeAskDraft: () => void): { node: ReactNode; tab: MainTab } {
   const [head, ...rest] = route.split("-");
   const tail = rest.join("-");
   switch (head) {
     case "": case "read": return { node: <ReadPage route={tail ? parseReadParts(tail) : null} />, tab: "read" };
-    case "study": return { node: <StudyHome />, tab: "study" };
-    case "explore": return { node: <ExplorePage />, tab: "search" };
-    case "family": return { node: <FamilyPage />, tab: "study" };
-    case "morph": return { node: <MorphPage key={tail} initial={tail || undefined} />, tab: "study" };
-    case "passages": return { node: <ComparePassagesPage tail={tail || undefined} />, tab: "study" };
-    case "compare": return { node: <ComparePage key={tail} tail={tail || undefined} />, tab: "study" };
-    case "synopsis": return { node: <SynopsisPage key={tail} n={tail ? Number(tail) : undefined} />, tab: "study" };
-    case "textual": return { node: <TextualPage />, tab: "study" };
-    case "dc": return { node: <DcPage key={tail} tail={tail || undefined} />, tab: "study" };
-    case "originals": return { node: <OriginalsPage />, tab: "study" };
-    case "af": return { node: <ApostolicPage key={tail} tail={tail} />, tab: "study" };
-    case "josephus": return { node: <JosephusPage key={tail} tail={tail} />, tab: "study" };
-    case "history": return { node: <HistoryHub />, tab: "study" };
-    case "church": return { node: <ChurchHistoryPage />, tab: "study" };
-    case "event": return { node: <ChurchHistoryPage eventId={tail} />, tab: "study" };
-    case "dating": return { node: <DatingPage />, tab: "study" };
-    case "creeds": return { node: <CreedsPage />, tab: "study" };
-    case "creed": return { node: <CreedPage key={tail} id={tail} />, tab: "study" };
+    case "tools": return { node: <ToolsPage />, tab: "tools" };
+    case "study": return { node: <StudyHome />, tab: "tools" };
+    case "explore": return { node: <ExplorePage />, tab: "tools" };
+    case "family": return { node: <FamilyPage />, tab: "tools" };
+    case "morph": return { node: <MorphPage key={tail} initial={tail || undefined} />, tab: "tools" };
+    case "passages": return { node: <ComparePassagesPage tail={tail || undefined} />, tab: "tools" };
+    case "compare": return { node: <ComparePage key={tail} tail={tail || undefined} />, tab: "tools" };
+    case "synopsis": return { node: <SynopsisPage key={tail} n={tail ? Number(tail) : undefined} />, tab: "tools" };
+    case "textual": return { node: <TextualPage />, tab: "tools" };
+    case "dc": return { node: <DcPage key={tail} tail={tail || undefined} />, tab: "tools" };
+    case "originals": return { node: <OriginalsPage />, tab: "tools" };
+    case "af": return { node: <ApostolicPage key={tail} tail={tail} />, tab: "tools" };
+    case "josephus": return { node: <JosephusPage key={tail} tail={tail} />, tab: "tools" };
+    case "history": return { node: <HistoryHub />, tab: "tools" };
+    case "church": return { node: <ChurchHistoryPage />, tab: "tools" };
+    case "event": return { node: <ChurchHistoryPage eventId={tail} />, tab: "tools" };
+    case "dating": return { node: <DatingPage />, tab: "tools" };
+    case "creeds": return { node: <CreedsPage />, tab: "tools" };
+    case "creed": return { node: <CreedPage key={tail} id={tail} />, tab: "tools" };
     case "notebook": return { node: <NotebookPage />, tab: "library" };
     case "note": return { node: <NotePage key={tail} id={tail} />, tab: "library" };
     case "sources": return { node: <SourcesPage />, tab: "library" };
-    case "search": return { node: <AdvancedSearchPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "search" };
-    case "lexicon": return { node: <LexiconPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "study" };
-    case "word": return { node: <WordPage key={tail} id={tail} />, tab: "study" };
-    case "books": return { node: <BooksPage />, tab: "search" };
-    case "book": return { node: <BookPage slug={tail} />, tab: "study" };
-    case "topics": return { node: <TopicsPage />, tab: "search" };
-    case "topic": return { node: <TopicPage slug={tail} />, tab: "search" };
-    case "letters": return { node: <LettersPage />, tab: "study" };
+    case "search": return { node: <AdvancedSearchPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "tools" };
+    case "lexicon": return { node: <LexiconPage key={tail} initial={tail ? decodeURIComponent(tail).replace(/-/g, " ") : undefined} />, tab: "tools" };
+    case "word": return { node: <WordPage key={tail} id={tail} />, tab: "tools" };
+    case "books": return { node: <BooksPage />, tab: "tools" };
+    case "book": return { node: <BookPage slug={tail} />, tab: "tools" };
+    case "topics": return { node: <TopicsPage />, tab: "tools" };
+    case "topic": return { node: <TopicPage slug={tail} />, tab: "tools" };
+    case "letters": return { node: <LettersPage />, tab: "tools" };
     case "guides": return { node: <GuidesPage />, tab: "library" };
-    case "new": return { node: <NewGuidePage key={tail} initial={tail ? decodeTopic(tail) : undefined} />, tab: "study" };
+    case "new": return { node: <NewGuidePage key={tail} initial={tail ? decodeTopic(tail) : undefined} />, tab: "tools" };
     case "guide": return { node: <GuidePage key={tail} id={tail} />, tab: "library" };
     case "shared": return { node: <SharedGuidePage code={tail} />, tab: "library" };
     case "s": return { node: <ShortGuidePage key={tail} code={tail} />, tab: "library" };
-    case "people": return { node: tail === "data" ? <PeopleDataPage /> : <PeoplePage />, tab: "study" };
-    case "person": return { node: <PersonPage key={tail} id={tail} />, tab: "study" };
-    case "tree": return { node: <TreePage id={tail || undefined} />, tab: "study" };
-    case "paths": return { node: <PathsPage />, tab: "study" };
-    case "timeline": return { node: <TimelinePage at={parseTimelineRoute(tail)} />, tab: "study" };
-    case "writers": return { node: <WritersPage key={tail} initialSearch={tail.startsWith("q-") ? decodeURIComponent(tail.slice(2)).replace(/-/g, " ") : undefined} />, tab: "study" };
-    case "glossary": return { node: <GlossaryPage />, tab: "study" };
-    case "dictionary": return { node: <TyndaleDictionaryPage id={tail} />, tab: "study" };
-    case "term": return { node: <TermPage key={tail} id={tail} />, tab: "study" };
-    case "excerpt": return { node: <WriterExcerptPage key={tail} locator={tail} />, tab: "study" };
-    case "writer": return { node: <WriterPage key={tail} id={tail} />, tab: "study" };
+    case "people": return { node: tail === "data" ? <PeopleDataPage /> : <PeoplePage />, tab: "tools" };
+    case "person": return { node: <PersonPage key={tail} id={tail} />, tab: "tools" };
+    case "tree": return { node: <TreePage id={tail || undefined} />, tab: "tools" };
+    case "paths": return { node: <PathsPage />, tab: "tools" };
+    case "timeline": return { node: <TimelinePage at={parseTimelineRoute(tail)} />, tab: "tools" };
+    case "writers": return { node: <WritersPage key={tail} initialSearch={tail.startsWith("q-") ? decodeURIComponent(tail.slice(2)).replace(/-/g, " ") : undefined} />, tab: "tools" };
+    case "glossary": return { node: <GlossaryPage />, tab: "tools" };
+    case "dictionary": return { node: <TyndaleDictionaryPage id={tail} />, tab: "tools" };
+    case "term": return { node: <TermPage key={tail} id={tail} />, tab: "tools" };
+    case "excerpt": return { node: <WriterExcerptPage key={tail} locator={tail} />, tab: "tools" };
+    case "writer": return { node: <WriterPage key={tail} id={tail} />, tab: "tools" };
     case "on": {
       const r = tail ? parseReadParts(tail) : null;
-      return r ? { node: <PassageWritersPage key={tail} reference={refOf(r.book, r.chapter, r.verse, r.verseEnd)} />, tab: "study" } : { node: <WritersPage />, tab: "study" };
+      return r ? { node: <PassageWritersPage key={tail} reference={refOf(r.book, r.chapter, r.verse, r.verseEnd)} />, tab: "tools" } : { node: <WritersPage />, tab: "tools" };
     }
     case "ask": {
       const r = tail ? parseReadParts(tail) : null;
-      return { node: <AskPage initialQuestion={askDraft} onQuestionUsed={consumeAskDraft} contextRef={r ? refOf(r.book, r.chapter, r.verse, r.verseEnd) : undefined} />, tab: "study" };
+      return { node: <AskPage initialQuestion={askDraft} onQuestionUsed={consumeAskDraft} contextRef={r ? refOf(r.book, r.chapter, r.verse, r.verseEnd) : undefined} />, tab: "tools" };
     }
-    case "ai": return { node: <AiWorkPage />, tab: "study" };
+    case "ai": return { node: <AiWorkPage />, tab: "tools" };
     case "picture": return { node: <PicturePage key={tail} tail={tail} />, tab: "read" };
-    case "place": return { node: <PlacePage key={tail} id={tail} />, tab: "study" };
+    case "place": return { node: <PlacePage key={tail} id={tail} />, tab: "tools" };
     case "places": {
       const selection = parseReadParts(tail);
       const r = selection ?? getData().lastRead;
-      return { node: <PlacesPage key={tail} reference={refOf(r.book, r.chapter, selection?.verse, selection?.verseEnd)} />, tab: "study" };
+      return { node: <PlacesPage key={tail} reference={refOf(r.book, r.chapter, selection?.verse, selection?.verseEnd)} />, tab: "tools" };
     }
     case "symbols": {
       const r = tail ? parseReadParts(tail) : null;
-      return { node: <SymbolsPage key={tail} initial={r ? refOf(r.book, r.chapter, r.verse, r.verseEnd) : undefined} />, tab: "study" };
+      return { node: <SymbolsPage key={tail} initial={r ? refOf(r.book, r.chapter, r.verse, r.verseEnd) : undefined} />, tab: "tools" };
     }
     case "library": return { node: <LibraryPage key={tail} initialTab={tail} />, tab: "library" };
     case "memorize": return { node: <MemorizePage />, tab: "library" };
@@ -138,12 +142,11 @@ function pageFor(route: string, askDraft: { text: string } | null, consumeAskDra
 
 const TABS: { id: MainTab; hash: string; label: string; icon: ReactNode }[] = [
   { id: "read", hash: "read", label: "Read", icon: <path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5V5.5ZM12 6v13.5" /> },
-  { id: "search", hash: "explore", label: "Search", icon: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></> },
-  { id: "study", hash: "study", label: "Study", icon: <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /> },
+  { id: "tools", hash: "tools", label: "Tools", icon: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></> },
   { id: "library", hash: "library", label: "Library", icon: <path d="M4 4h4v16H4zM9 4h4v16H9zM15 5l3-1 4 15-4 1z" /> },
 ];
 
-const ROOTS = new Set(["", "read", "study", "explore", "library"]);
+const ROOTS = new Set(["", "read", "tools", "study", "explore", "library"]);
 // Settings and the account page open from the header's buttons. Tapping the lit button again, or Close, takes the
 // reader back to where they were, as closing a menu would.
 const PANELS = new Set(["library-settings", "account"]);
@@ -239,8 +242,11 @@ function App() {
   // A question from the search box, or from the verse menu (store.askAbout).
   const { ask: askFromMenu } = useUi();
   const contrast = useContrast();
+  const dockState = useDock();
   // From 1,100 px wide: the sidebar instead of the tabs (desk.tsx).
   const wide = useMedia("(min-width: 1100px)");
+  // Tablets and up: the dock sits beside the Reader instead of under it.
+  const narrowSide = useMedia("(min-width: 820px)");
   useEffect(() => prepareOffline(localTranslation(prefs.translation)), [prefs.translation]);
   useEffect(() => {
     const el = document.documentElement;
@@ -275,6 +281,9 @@ function App() {
   if (route.startsWith("kids-")) return <><Boundary route={route}><KidsPage route={route.slice(5)} /></Boundary><Player /></>;
   const { node, tab } = pageFor(route, askDraft ?? askFromMenu, () => { setAskDraft(null); clearAsk(); });
   const split = wide ? splitList(route) : null;
+  // In the Reader, Tools opens the search box over the text; on any other page it opens the tool box.
+  const searchHere = isReaderRoute(route);
+  const toolsLit = tab === "tools" || (searchHere && dockState.mode !== "closed" && !(dockState.mode === "open" && dockState.active === null));
   return (
     <div className={`app${wide ? " desk" : ""}`}>
       <header ref={header} className="top">
@@ -308,14 +317,20 @@ function App() {
       </main>
       {wide && <DeskNav route={route} />}
       <nav className="tabbar" aria-label="Main" hidden={wide}>
-        {TABS.map((t) => (
-          <a key={t.id} href={`#${t.hash}`} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined}>
+        {TABS.map((t) => {
+          const on = t.id === "tools" ? toolsLit : t.id === "read" ? tab === "read" && !toolsLit : tab === t.id;
+          return (
+          <a key={t.id} href={`#${t.hash}`} className={on ? "on" : ""} aria-current={on ? "page" : undefined}
+            aria-label={t.id === "tools" && searchHere ? (toolsLit ? "Close search" : "Tools: search or open a tool") : undefined}
+            onClick={t.id === "tools" && searchHere ? (e) => { e.preventDefault(); toggleSearchBox(); } : undefined}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
             <span>{t.label}</span>
           </a>
-        ))}
+          );
+        })}
       </nav>
       {palette && <CommandPalette onClose={() => setPalette(false)} onAsk={(text) => { setAskDraft({ text }); navigate("ask"); }} />}
+      <Dock route={route} wide={wide || narrowSide} render={(r) => <Boundary route={r}>{pageFor(r, null, () => {}).node}</Boundary>} />
       <PassagePeek />
       <Player />
       <AiWorkPill route={route} />

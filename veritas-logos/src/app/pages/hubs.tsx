@@ -144,7 +144,7 @@ const STUDY_GROUPS: { title: string; tools: [string, string, string][] }[] = [
   ] },
 ];
 
-export function StudyHome() {
+export function StudyHome({ embedded = false }: { embedded?: boolean } = {}) {
   const { lastRead: { book, chapter }, prefs } = useData();
   const spot = readingSpot();
   const reference = spot?.label && parseReference(spot.label) ? spot.label : refOf(book, chapter);
@@ -157,8 +157,8 @@ export function StudyHome() {
     navigate(strong ? `word-${strong.toLowerCase()}` : `lexicon-${encodeURIComponent(w).replace(/%20/g, "-")}`);
   };
   return (
-    <div className="page study-home">
-      <h1 className="page-title">Study</h1>
+    <div className={embedded ? "study-home embedded" : "page study-home"}>
+      {embedded ? <h2 className="study-group-title">Study the current passage</h2> : <h1 className="page-title">Study</h1>}
       <div className="study-lead">
         <section className="study-current" aria-labelledby="current-passage">
           <p className="fine">Study the current passage</p>
@@ -192,7 +192,7 @@ export function StudyHome() {
       ))}
       <a className="tool-row family-study-link" href="#family"><strong>Family library</strong><span>Bible stories, art, and profiles for kids and teens</span></a>
       <p className="fine"><a href="#ai">AI work</a> · <a href="#explore">Search everything</a></p>
-      <VerseOfTheDay />
+      {!embedded && <VerseOfTheDay />}
     </div>
   );
 }

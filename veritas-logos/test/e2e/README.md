@@ -13,6 +13,7 @@ CHROME=/path/to/chrome python3 test/e2e/p0_related_to_guide.py http://localhost:
 python3 test/e2e/p0_related_to_guide.py http://localhost:8080/app/ ./shot 1440
 python3 test/e2e/p1_search_parallel_words_library.py http://localhost:8080/app/ 390
 python3 test/e2e/p2_compare_to_guide.py http://localhost:8080/app/ 360
+python3 test/e2e/p4_tools_dock_deep_dive.py http://localhost:8080/app/ 390 [shots-dir]   # Tools tab, search dock, tool box, Deep dive
 ```
 
 Leave `CHROME` unset to use Playwright's own Chromium (`playwright install chromium`). Widths under 1,100 px take
