@@ -196,9 +196,10 @@ export function ComparePassagesPage({ tail }: { tail?: string }) {
 
       {refs.length > 0 && (
         <div className="cmp-save">
-          <SaveToGuide primary what={pickedCount === 1 ? refs.find((r) => chosen.includes(r))! : `${pickedCount} passages`} guideTitle={`Comparing ${refs.slice(0, 3).join(", ")}${refs.length > 3 ? "…" : ""}`}
-            label={`Save ${pickedCount === refs.length ? "all" : pickedCount} to a guide`} disabled={!pickedCount} sections={sections} />
-          <span className="fine">Saves the ticked passages{refs.length > 1 ? ", the connections between them" : ""}{notes.trim() ? " and your observations" : ""}.</span>
+          <SaveToGuide primary what={pickedCount === 1 ? refs.find((r) => chosen.includes(r))! : `${pickedCount} passages`}
+            guideTitle={(() => { const picked = refs.filter((r) => chosen.includes(r)); return `Comparing ${picked.slice(0, 3).join(", ")}${picked.length > 3 ? "…" : ""}`; })()}
+            label={pickedCount === refs.length ? "Save all to guide" : "Save selected to guide"} disabled={!pickedCount} sections={sections} />
+          <span className="fine" role="status"><strong>{pickedCount} of {refs.length} selected.</strong> Saves the ticked passages in this order{refs.length > 1 ? ", the connections between them" : ""}{notes.trim() ? " and your observations" : ""}.</span>
         </div>
       )}
     </div>
