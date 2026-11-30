@@ -16,6 +16,8 @@ To rename the app, change `name` in `PLATFORM` at the top of `src/js/00-util.js`
 
 **For everyone**
 - Home with the church's banner, landing page blocks, quick actions, the latest sermon, service times, an events carousel, reading plan and announcements.
+- **For you**, at the top of Home: checking your kids in from two hours before a service, the next time you're serving, and a new message you haven't opened, each only when it applies. On a computer it becomes **Your day** for staff: a teacher's next class with its lesson and roster, the booth's next service, and the office's approvals and new people not reached yet (`src/js/40c-home-next.js`).
+- **Invite a friend** can open straight to a page: the church, Plan your visit, an event or kids check-in. Links from the church open that page in the browser; the app only suggests adding itself to the Home Screen after someone has done what they came for (registered, given, joined, checked in).
 - A Home banner each church designs with a live preview: a gradient, color or photo background, its logo, built-in graphics (cross, dove, sparkle, sunburst and more) or uploaded ones that can be sized, placed, turned and faded, and text art in seven styles.
 - Sermons with notes, reading plans, a passage lookup, and links into Veritas Logos.
 - A Bible reader (Berean Standard Bible and King James Version, both public domain) in the Word tab: pick a book and chapter, tap verses to highlight them in four colors, write private notes, copy, share or see related passages. Highlights and notes sync with the account and show under My notes.
@@ -144,7 +146,7 @@ The preview keeps everything in the browser and starts with three sample churche
 
 The live app has the same sandbox, in two forms, for anyone to open without an account:
 
-- **Demo** (`?demo`, or **Try the demo** on the sign-in screen): a sample church with you as its primary account holder. Create and change anything; **View as** shows the church as any role.
+- **Demo** (`?demo`, or **Try the demo** on the sign-in screen): a sample church. The first visit asks how you serve (teacher, booth or worship team, pastor or office, member or visitor), puts you in that role and opens the screen that person starts from, with one task to try under the demo bar (`src/js/73b-demo-start.js`). Create and change anything; **View as** shows the church as any role, and **What's new** in the demo bar lists the newest features. The website's two guided demos open `?demo&start=teacher#kidsdemo` (Run kids ministry) and `?demo&start=booth` (Run Sunday worship) and skip the question.
 - **Kids ministry demo** (`?demo#kidsdemo`, linked from the website's Kids section): four steps through a Sunday morning for kids, each opening the real screen with a note on what to try: a Sunday school lesson, the check-in kiosk, check-out with the pickup code, and the parent portal. `#kidsdemo-lesson`, `-kiosk`, `-pickup` and `-parents` open one step. The website's pictures of it come from `node tools/site-shots-kids.mjs`.
 - **Training** (`?training`, or **practice in training**): the same, plus a checklist of 21 exercises across giving, events, groups, services, presenting, check-in, signage, roles and reports. Each ticks itself off when it's done. Staff who are signed in can also train on a practice copy of their own church from **Me, Practice, Training**.
 

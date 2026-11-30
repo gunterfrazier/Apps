@@ -29,7 +29,7 @@ const check = async (name, fn) => { try { await fn(); console.log("ok  ", name);
 const must = (ok, msg) => { if (!ok) throw new Error(msg); };
 const open = async (hash, sel) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForSelector(sel); };
 
-await page.goto(base + "?demo&debug");
+await page.goto(base + "?demo&debug&start=admin");
 await page.waitForFunction(() => window.__app?.S?.state?.gameNights?.length && __app.S.state.gameNights.every((p) => !p.games.some((g) => g.prepPending)));
 await page.evaluate(() => { const S = __app.S; S.membership().roleId = "admin"; S.save(); });
 
@@ -115,6 +115,26 @@ await check("a verse picture from Veritas Logos: in the sample sermon, and a lin
   const html = readFileSync(join(root, "index.html"), "utf8"), code = html.match(/#versepic-([\w-]+)/)?.[1];
   must(code, "the website has no verse picture link");
   await open(`versepic-${code}`, "#vpic-canvas"); must((await page.textContent("#main")).includes("John 15:5"), "the picture's reference isn't shown");
+});
+await check("a fresh demo asks how you serve, and each answer opens its starting screen with a task", async () => {
+  const fresh = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  fresh.on("pageerror", (e) => errors.push(e.message));
+  await fresh.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await fresh.goto(base + "?demo&debug"); await fresh.waitForSelector("#scrim [data-act=demo-start]");
+  must(!(await fresh.$(".whats-new")), "What's new is still a card on Home");
+  await fresh.click('#scrim [data-act=demo-start][data-id="teacher"]'); await fresh.waitForFunction(() => location.hash === "#build-riverside-doc-story");
+  must(/The lost sheep/.test(await fresh.textContent(".demo-task")), "no lesson task under the demo bar");
+  must(await fresh.evaluate(() => __app.S.role().id === "teacher" && __app.S.church().ownerId !== __app.S.me().id), "not a teacher, or still the primary account holder");
+  await fresh.evaluate(() => { location.hash = "home"; }); await fresh.waitForSelector(".home-next");
+  const day = await fresh.textContent(".home-next");
+  must(/Next lesson: The lost sheep/.test(day) && /roster/.test(day), `the teacher's day has no lesson and roster: ${day}`);
+  await fresh.click(".sandbox-bar [data-act=whats-new]"); await fresh.waitForSelector("#scrim .rows .row");
+  await fresh.close();
+  const kids = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await kids.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await kids.goto(base + "?demo&start=booth"); await kids.waitForFunction(() => location.hash === "#services");
+  must(!(await kids.$("#scrim [data-act=demo-start]")), "the guided demo still asked the question");
+  await kids.close();
 });
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 

@@ -303,6 +303,8 @@ Screens.home = () => {
       ${(() => { const asks = pendingAsks(); return asks.length ? html`<a class="alert ask" href="#serving">${icon("hand")}<div><b>Can you serve?</b><span>${asks[0][1].position}, ${planLabel(asks[0][0])}${asks.length > 1 ? ` and ${plural(asks.length - 1, "more request")}` : ""}</span></div></a>` : ""; })()}
       ${deactAlerts()}
       ${urgent.map((n) => html`<a class="alert" href="#news-${n.id}">${icon("bell")}<div><b>${n.title}</b><span>${n.body}</span></div></a>`)}
+      ${homeNext()}
+      ${installNudge()}
       ${homeLayout(c).filter((x) => x.on && sections[x.id]).map((x) => sections[x.id]())}`,
   };
 };
@@ -391,14 +393,26 @@ Actions["open-switcher"] = () => {
 // Invite a friend: the invitation opens ready to send in the phone's own messaging or email app (sms: and mailto:
 // links, so no permissions are needed and it goes from the person's own number or account), in any app through the
 // phone's share sheet, or onto the clipboard. The text can be changed first.
-const inviteText = (c) => `Come to church with me! ${c.name}${churchCity(c) ? ` in ${churchCity(c)}` : ""}. ${servicesSummary(c)}. Find "${c.name}" in the ${PLATFORM.name}: ${appLink(`church-${c.id}`)}`;
+const inviteText = (c, to = "") => {
+  const t = inviteTargets(c).find(([k]) => k === to);
+  if (!t || !t[2]) return `Come to church with me! ${c.name}${churchCity(c) ? ` in ${churchCity(c)}` : ""}. ${servicesSummary(c)}. Find "${c.name}" in the ${PLATFORM.name}: ${appLink(`church-${c.id}`)}`;
+  return `${t[2]} ${appLink(t[0])}`;
+};
+/** What an invitation can open straight to, so the link lands on the page itself: [route, label, message]. */
+function inviteTargets(c) {
+  const out = [[`church-${c.id}`, `${c.name} in the app`, ""], [`visit-${c.id}`, "Plan your visit", `Come visit ${c.name} with me! ${servicesSummary(c)}. Here's what to expect:`]];
+  if (S.on("events")) upcomingEvents().slice(0, 5).forEach((e) => out.push([`event-${e.id}`, e.title, `Come with me to ${e.title} at ${c.name}, ${fmtShort(new Date(e.start))}.`]));
+  if (S.on("checkin") && kids().length) out.push([`checkin-${c.id}`, "Kids check-in", `Check your kids in at ${c.name} before you get there:`]);
+  return out;
+}
 const inviteSubject = (c) => `Join me at ${c.name}`;
 // iPhones read the message after "sms:&body="; Android and others after "sms:?body=".
 const smsHref = (text) => `sms:${/iphone|ipad|ipod/i.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(text)}`;
 const mailHref = (c, text) => `mailto:?subject=${encodeURIComponent(inviteSubject(c))}&body=${encodeURIComponent(text)}`;
 Actions["invite"] = () => {
   const c = S.church(), text = inviteText(c);
-  openSheet("Invite a friend", html`<label class="field" style="margin-top:0"><span>Your invitation</span><textarea id="invite-text" data-input="invite-text" maxlength="1000">${text}</textarea><small>Change it however you like before you send it.</small></label>
+  const targets = inviteTargets(c);
+  openSheet("Invite a friend", html`${targets.length > 1 ? html`<label class="field" style="margin-top:0"><span>Invite them to</span><select data-change="invite-to">${targets.map(([k, label]) => html`<option value="${k}">${label}</option>`)}</select><small>The link opens that page right away, no download needed.</small></label>` : ""}<label class="field" ${attr(targets.length <= 1, 'style="margin-top:0"')}><span>Your invitation</span><textarea id="invite-text" data-input="invite-text" maxlength="1000">${text}</textarea><small>Change it however you like before you send it.</small></label>
     <div class="rows invite-ways">
       <a class="row" id="invite-sms" href="${smsHref(text)}"><span class="lead-ic">${icon("chat")}</span><span class="body"><span class="t">Text message</span><span class="s">Opens your messaging app with the invitation filled in</span></span>${icon("chev")}</a>
       <a class="row" id="invite-mail" href="${mailHref(c, text)}"><span class="lead-ic">${icon("mail")}</span><span class="body"><span class="t">Email</span><span class="s">Opens your email app, ready to send from your own account</span></span>${icon("chev")}</a>
@@ -406,6 +420,7 @@ Actions["invite"] = () => {
       <button type="button" class="row" data-act="invite-copy"><span class="lead-ic">${icon("copy")}</span><span class="body"><span class="t">Copy invitation</span><span class="s">Paste it anywhere</span></span></button>
     </div>`);
 };
+Inputs["invite-to"] = (el) => { const t = $("#invite-text"); t.value = inviteText(S.church(), el.value); Inputs["invite-text"](t); };
 Inputs["invite-text"] = (el) => { const c = S.church(); $("#invite-sms").href = smsHref(el.value); $("#invite-mail").href = mailHref(c, el.value); };
 Actions["invite-share"] = async () => {
   try { await navigator.share({ title: inviteSubject(S.church()), text: $("#invite-text").value }); }
@@ -617,9 +632,10 @@ function churchLinks(c) {
   return SOCIAL.map(([k, label]) => [label, k === "website" ? c.website : c.social?.[k]]).filter(([, u]) => isUrl(u));
 }
 
-/** "What's new" on Home in the demo and training, until it's closed. */
+/** "What's new" on Home in training, until it's closed. In the demo it's a button in the demo bar (73b-demo-start.js),
+ * so a first look at the app starts on the church rather than on release notes. */
 function whatsNewCard() {
-  if (!SANDBOX || S.state.whatsNewClosed === SEED_VERSION || !S.isMember()) return "";
+  if (!SANDBOX || SANDBOX === "demo" || S.state.whatsNewClosed === SEED_VERSION || !S.isMember()) return "";
   const rows = whatsNewFor();
   if (!rows.length) return "";
   return html`<section class="sec whats-new" aria-labelledby="whats-new-h"><div class="sec-head"><h2 id="whats-new-h">What's new</h2>
