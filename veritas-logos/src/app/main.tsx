@@ -1,7 +1,7 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { connectCloud, getData, isOwnNavigation, navigate, noteNavigation, onLeave, useData, useRoute } from "./store";
-import { PassagePeek, Toast } from "./ui";
+import { Loading, PassagePeek, Toast } from "./ui";
 import { Player } from "./player-ui";
 import { hashForReference, parseReadParts, readHash } from "./routes";
 import { refOf } from "../core/bible";
@@ -10,7 +10,12 @@ import { BookPage, BooksPage, ExplorePage, LettersPage, LexiconPage, TopicPage, 
 import { decodeTopic, GuidePage, GuidesPage, NewGuidePage, SharedGuidePage, ShortGuidePage } from "./pages/guides";
 import { PathsPage, PeopleDataPage, PeoplePage, PersonPage, TreePage } from "./pages/people";
 import { GlossaryPage, TermPage } from "./pages/glossary";
-import { ChurchHistoryPage, DatingPage, TimelinePage } from "./pages/timeline";
+// Loaded when first opened (scripts/build.mjs splits them out), so the Reader doesn't wait for them.
+const ChurchHistoryPage = lazy(() => import("./pages/timeline").then((m) => ({ default: m.ChurchHistoryPage })));
+const DatingPage = lazy(() => import("./pages/timeline").then((m) => ({ default: m.DatingPage })));
+const TimelinePage = lazy(() => import("./pages/timeline").then((m) => ({ default: m.TimelinePage })));
+const FamilyPage = lazy(() => import("./pages/family").then((m) => ({ default: m.FamilyPage })));
+const KidsPage = lazy(() => import("./pages/family").then((m) => ({ default: m.KidsPage })));
 import { ApostolicPage, ComparePage, DcPage, JosephusPage, MorphPage, OriginalsPage, SynopsisPage, TextualPage } from "./pages/texts";
 import { CreedPage, CreedsPage } from "./pages/creeds";
 import { AdvancedSearchPage, NotebookPage, NotePage, SourcesPage } from "./pages/notebook";
@@ -23,7 +28,6 @@ import { PlacesPage, PlacePage } from "./pages/study-resources";
 import { PicturePage } from "./pages/picture";
 import { LibraryPage } from "./pages/library";
 import { AccountPage } from "./pages/account";
-import { FamilyPage, KidsPage } from "./pages/family";
 import { MemorizePage, ReadingPage } from "./pages/practice";
 import { ACCOUNTS_ON, initAccounts, useAccount } from "./account";
 import { getGlossary } from "../core/glossary";
@@ -46,8 +50,8 @@ class Boundary extends Component<{ children: ReactNode; route: string }, { faile
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidUpdate(prev: { route: string }) { if (prev.route !== this.props.route && this.state.failed) this.setState({ failed: false }); }
   render() {
-    if (this.state.failed) return <div className="page"><p className="note warn">This screen hit a problem. Your saved work is safe. <a href="#read">Go to the reader</a></p></div>;
-    return this.props.children;
+    if (this.state.failed) return <div className="page"><p className="note warn">This screen hit a problem, or couldn't load. Your saved work is safe. <a href="#read">Go to the reader</a> or <a href="" onClick={() => location.reload()}>try again</a>.</p></div>;
+    return <Suspense fallback={<div className="page"><Loading /></div>}>{this.props.children}</Suspense>;
   }
 }
 

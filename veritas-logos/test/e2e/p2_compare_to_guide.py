@@ -1,0 +1,56 @@
+import asyncio, sys, json
+from playwright.async_api import async_playwright
+import os
+# Chrome to drive: set CHROME to its path, or leave unset for Playwright's own Chromium.
+LAUNCH = {"executable_path": os.environ["CHROME"], "args": ["--no-sandbox"]} if os.environ.get("CHROME") else {}
+base, w = sys.argv[1], int(sys.argv[2])
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(**LAUNCH)
+        ctx = await b.new_context(viewport={"width": w, "height": 900 if w > 1000 else 760}, accept_downloads=True)
+        pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.goto(base + "#study"); await pg.wait_for_selector(".study-lead")
+        print("hub lead:", [t.split("\n")[0] for t in await pg.locator(".study-lead > *").all_inner_texts()], "| groups:", await pg.locator(".study-group-title").all_inner_texts())
+        await pg.goto(base + "#passages"); await pg.wait_for_selector("#cmp-input")
+        await pg.fill("#cmp-input", "Genesis 3; Luke 10:19; Acts 28:3–6; Revelation 20:10; Hezekiah 4:2; Acts 29:1")
+        await pg.click(".cmp-add button[type=submit]"); await pg.wait_for_selector(".cmp-card")
+        print("cards:", await pg.locator(".cmp-head h2").all_inner_texts(), "| invalid:", await pg.locator(".cmp-bad li").all_inner_texts(), "| left in field:", await pg.input_value("#cmp-input"))
+        await pg.locator("[aria-label^='Move Revelation 20:10']").first.click()
+        print("after moving Revelation up:", await pg.locator(".cmp-head h2").all_inner_texts(), "| hash", await pg.evaluate("location.hash"))
+        card = pg.locator(".cmp-card", has_text="Luke 10:19").first
+        await card.locator("summary", has_text="Linked passages").click()
+        await card.locator(".cmp-linked input[type=checkbox]").first.wait_for()
+        first = (await card.locator(".cmp-linked .related-line label").first.inner_text()).strip()
+        await card.locator(".cmp-linked input[type=checkbox]").first.check()
+        await card.locator(".cmp-linked .btn", has_text="Add 1").click()
+        print("added linked", first, "->", await pg.locator(".cmp-head h2").all_inner_texts())
+        await pg.wait_for_selector(".cmp-evidence h3")
+        await pg.wait_for_timeout(1500)
+        print("evidence:", (await pg.locator(".cmp-evidence").inner_text())[:300].replace("\n", " | "))
+        await pg.fill("#cmp-notes", "Each passage sets the serpent under God's power: cursed, trampled, shaken off, thrown down.")
+        await pg.locator(".cmp-card", has_text="Revelation 20:10").first.locator("input[type=checkbox]").first.uncheck()
+        await pg.locator(".cmp-save .btn").click(); await pg.locator(".guide-pick .btn.primary").click()
+        await pg.wait_for_selector(".cmp-save .guide-added")
+        print("saved:", await pg.locator(".cmp-save .guide-added").inner_text())
+        await pg.screenshot(path=f"./p2-compare-{w}.png", full_page=False)
+        await pg.locator(".cmp-save .guide-added a").click(); await pg.wait_for_selector(".guide")
+        print("guide sections:", await pg.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('veritas.logos.v2'));return d.guides[0].sections.map(s=>s.kind+':'+s.heading+':'+s.origin)})()"))
+        print("save state:", await pg.locator(".save-state").inner_text(), "| tabs:", await pg.locator(".guide .segmented button").all_inner_texts())
+        await pg.fill("#guide-title-edit", "Serpent under God's power — a comparison across Genesis, Luke, Acts and the Psalms")
+        await pg.wait_for_timeout(50); s1 = await pg.locator(".save-state").inner_text(); await pg.wait_for_timeout(500); s2 = await pg.locator(".save-state").inner_text()
+        print("while editing:", s1, "->", s2)
+        await pg.locator(".guide .segmented button", has_text="Preview").click(); await pg.wait_for_timeout(1200)
+        prev = await pg.locator("main").inner_text()
+        print("preview has labels:", [x for x in ["Quoted", "Found", "Recorded cross-reference", "Observations"] if x in prev])
+        await pg.locator(".guide .segmented button", has_text="Export").click(); await pg.wait_for_selector(".guide-export")
+        async with pg.expect_download() as dl:
+            await pg.locator(".guide-export .btn", has_text="Markdown").click()
+        d = await dl.value; path = await d.path(); md = open(path).read()
+        print("export:", d.suggested_filename, len(md), "chars | has Psalm/Luke/Acts:", all(x in md for x in ["Luke 10:19", "Acts 28:3"]), "| observations:", "serpent under God" in md)
+        await pg.goto(base + "#library"); await pg.wait_for_selector(".recent-work")
+        await pg.locator(".recent-work a", has_text="Serpent under").click(); await pg.wait_for_selector(".guide")
+        print("reopened from Library:", (await pg.input_value("#guide-title-edit"))[:40])
+        print("errors:", errs)
+        assert not errs, errs
+        await b.close()
+asyncio.run(main())

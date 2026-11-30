@@ -1549,3 +1549,6 @@ select { border: 1px solid var(--control-line); }
 .save-state.ok span { color: var(--accent-strong); font-weight: 700; }
 .guide-mode legend { margin-bottom: var(--sp-1); }
 .study-lead .study-current { display: block; }
+/* Long option names (translation titles) wrap the form instead of pushing it wider than a 320 px screen. */
+.form > * { min-width: 0; }
+.form select { width: 100%; }
