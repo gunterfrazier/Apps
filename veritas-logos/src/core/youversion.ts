@@ -2,7 +2,7 @@
 // tested. YouVersion keeps each highlight as a passage ("JHN.3.16", or a range "JHN.3.16-18") in one Bible version, with
 // a 6-digit hex color. Veritas Logos keeps one of four colors per verse.
 
-export type HighlightColor = "amber" | "green" | "blue" | "rose";
+export type HighlightColor = "amber" | "orange" | "green" | "blue" | "purple" | "rose";
 
 /** USFM book codes, Genesis to Revelation. */
 export const USFM = ["GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI", "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO",
@@ -23,7 +23,7 @@ export function passageVerses(id: string): { book: number; chapter: number; vers
 }
 
 /** The hex sent to YouVersion for each of the app's colors, close to the Bible App's own highlight colors. */
-export const TO_HEX: Record<HighlightColor, string> = { amber: "fff59d", green: "c5e1a5", blue: "90caf9", rose: "f8bbd0" };
+export const TO_HEX: Record<HighlightColor, string> = { amber: "fff59d", orange: "ffcc80", green: "c5e1a5", blue: "90caf9", purple: "ce93d8", rose: "f8bbd0" };
 
 /** The app's nearest color for a hex from YouVersion, by hue. */
 export function fromHex(hex: string): HighlightColor {
@@ -34,10 +34,12 @@ export function fromHex(hex: string): HighlightColor {
   if (d < 0.08) return "amber"; // gray or white: the usual highlight
   let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h = (h * 60 + 360) % 360;
-  if (h < 15 || h >= 290) return "rose";
+  if (h < 15 || h >= 315) return "rose";
+  if (h < 42) return "orange";
   if (h < 75) return "amber";
   if (h < 170) return "green";
-  return "blue";
+  if (h < 255) return "blue";
+  return "purple";
 }
 
 /** What YouVersion sent for a chapter -> "book:chapter:verse" -> color. */

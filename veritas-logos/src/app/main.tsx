@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { connectCloud, getData, isOwnNavigation, navigate, noteNavigation, onLeave, useData, useRoute } from "./store";
+import { clearAsk, connectCloud, getData, isOwnNavigation, navigate, noteNavigation, onLeave, useData, useRoute, useUi } from "./store";
 import { Loading, PassagePeek, Toast } from "./ui";
 import { Player } from "./player-ui";
 import { hashForReference, parseReadParts, readHash } from "./routes";
@@ -235,6 +235,8 @@ function App() {
     if (label.trim()) rememberPlace(route, label);
   }, [route]);
   const { prefs } = useData();
+  // A question from the search box, or from the verse menu (store.askAbout).
+  const { ask: askFromMenu } = useUi();
   // From 1,100 px wide: the sidebar instead of the tabs (desk.tsx).
   const wide = useMedia("(min-width: 1100px)");
   useEffect(() => prepareOffline(localTranslation(prefs.translation)), [prefs.translation]);
@@ -267,7 +269,7 @@ function App() {
   useEffect(() => { document.documentElement.classList.toggle("no-tabbar", route.startsWith("kids-")); }, [route.startsWith("kids-")]);
   if (route.startsWith("teach-")) return <Boundary route={route}><TeachScreen route={route.slice(6)} /></Boundary>;
   if (route.startsWith("kids-")) return <><Boundary route={route}><KidsPage route={route.slice(5)} /></Boundary><Player /></>;
-  const { node, tab } = pageFor(route, askDraft, () => setAskDraft(null));
+  const { node, tab } = pageFor(route, askDraft ?? askFromMenu, () => { setAskDraft(null); clearAsk(); });
   const split = wide ? splitList(route) : null;
   return (
     <div className={`app${wide ? " desk" : ""}`}>

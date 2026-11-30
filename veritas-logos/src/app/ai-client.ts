@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { TranslationId } from "../core/bible";
 import type { LensId } from "../core/content";
 import { aiTools, AI_RULES, chatPreamble, coerceDraftSections, coerceExplore, coerceInsight, coerceTopicReading, topicPrompt, versesOutside, type TopicReading, coerceGenre, coerceSymbols, genrePrompt, gradeSymbols, symbolPrompt, type GenreReading, type SymbolReading, exegesisStagePrompt, explorePrompt, guideDraftPrompt, insightPrompt, parseJsonReply, type AiInsight, type ExegesisStage, type ExploreContext, type ExploreDraft } from "../core/ai";
@@ -37,6 +38,13 @@ export function detectAi(): Promise<AiMode> {
   return modePromise;
 }
 export const resetAiDetection = () => { modePromise = null; };
+/** Whether the AI assistant works in this copy (the Claude version, or a site with an AI server). The verse menu's
+ * Explain, Ask and Summarize show only then, so the website has no buttons that lead to "not set up". */
+export function useAiOn(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => { let live = true; detectAi().then((m) => live && setOn(m !== "none")); return () => { live = false; }; }, []);
+  return on;
+}
 
 const authHeaders = (): Record<string, string> => {
   const key = getData().prefs.apiKey;

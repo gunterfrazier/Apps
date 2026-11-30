@@ -10,7 +10,9 @@ import { BOOKS, bookName, parseReference } from "../../core/references";
 import { BUILT_IN, builtInSaved, canReadAloud, mb, NO_SPEECH, usesBuiltIn } from "../speech";
 import { openPlayer, playChapter, resumeVerse, usePlayer } from "../player";
 import { hashForReference, readHash, rememberReadingSpot, type ReadRoute } from "../routes";
-import { getData, HIGHLIGHT_COLORS, navigate, saveNow, setPref, toast, update, useData, type HighlightColor } from "../store";
+import { askAbout, getData, HIGHLIGHT_COLORS, navigate, saveNow, setPref, toast, update, useData, type HighlightColor } from "../store";
+import { copyText } from "../files";
+import { useAiOn } from "../ai-client";
 import { ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
 import { NotebookPicker } from "./notebook-collection";
 import { ReaderLexicon, ReaderWords, type WordSelection } from "./reader-words";
@@ -24,7 +26,7 @@ import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
 import { Backlinks, ScholarshipLinks, useMedia } from "./scholar-ui";
 import { creedsCiting } from "../../core/scholar";
 import { openTeach, teachBlank, teachHashFor, teachVerse, useTeachState } from "../teach";
-import { canShare, DockHandle, OriginalCell, setHighlight, sharePassage, ShortcutsSheet, useChapterWords, VerseMenu, type VerseMenuAt } from "../desk";
+import { canShare, DockHandle, OriginalCell, passageForSharing, setHighlight, sharePassage, ShortcutsSheet, useChapterWords, VerseMenu, type VerseMenuAt } from "../desk";
 
 const vKey = (b: number, c: number, v: number) => `${b}:${c}:${v}`;
 const passageKey = (book: number, chapter: number, verse: number, end = verse) =>
@@ -420,8 +422,39 @@ function VerseNamesRow({ book, chapter, verse, end, onName }: { book: number; ch
   );
 }
 
-function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onWords, onRelated, onNote, onClose, onName }: {
-  book: number; chapter: number; verse: number; end?: number; total: number;
+/** The verse menu's study helpers: Explain, Ask and Summarize open Ask with the question written; Search looks for the
+ * selected words. With words selected inside the verses, they act on those words. */
+export function SelectionTools({ book, chapter, verse, end, quote, translation, small }: { book: number; chapter: number; verse: number; end: number; quote?: string | null; translation: TranslationId; small?: boolean }) {
+  const reference = refOf(book, chapter, verse, end > verse ? end : undefined);
+  const passage = readHash({ book, chapter, verse, verseEnd: end > verse ? end : undefined }).slice(5);
+  const about = quote ? `“${quote}” (${reference}, ${translation})` : `${reference} (${translation})`;
+  const cls = small ? "btn small" : "btn";
+  const ai = useAiOn();
+  const copy = async () => {
+    if (!quote) { await sharePassage("copy", translation, book, chapter, verse, end); return; }
+    const p = await passageForSharing(translation, book, chapter, verse, end);
+    await copyText(`“${quote}”\n\n(${p.reference}, ${p.translation}, ${p.url})`, "Copied with the reference");
+  };
+  const search = () => {
+    try { sessionStorage.setItem("vl.search", JSON.stringify({ q: quote, mode: "phrase", scope: "all", translation: "" })); } catch { /* storage off */ }
+    navigate("explore");
+  };
+  return (
+    <>
+      <button type="button" className={cls} onClick={() => void copy()}>Copy</button>
+      {ai && <button type="button" className={`${cls} ai-btn`} onClick={() => askAbout(`Explain ${about}: what it means in its context, and any words, customs or ideas a reader today might miss.`, passage)}>Explain</button>}
+      {ai && <button type="button" className={`${cls} ai-btn`} onClick={() => askAbout(`About ${about}: `, passage)}>Ask</button>}
+      {ai && (end > verse || (quote?.length ?? 0) > 160) && <button type="button" className={`${cls} ai-btn`} onClick={() => askAbout(`Summarize ${about} in a few sentences, then list its main points.`, passage)}>Summarize</button>}
+      {quote && <button type="button" className={cls} onClick={search}>Search</button>}
+    </>
+  );
+}
+
+/** “Since, then, you …rthly nature: sexu”: the start and end of a long selection, as the Logos app shows it. */
+const shortQuote = (q: string) => (q.length <= 60 ? q : `${q.slice(0, 22).trimEnd()} …${q.slice(-22).trimStart()}`);
+
+function VerseActions({ book, chapter, verse, end, total, quote, translation, onEndChange, onStudy, onWords, onRelated, onNote, onClose, onName }: {
+  book: number; chapter: number; verse: number; end?: number; total: number; quote?: string | null; translation: TranslationId;
   onEndChange: (end: number) => void; onStudy: () => void; onWords: () => void; onRelated: () => void; onNote: () => void; onClose: () => void; onName: (n: NameRef) => void;
 }) {
   const { bookmarks, highlights } = useData();
@@ -439,14 +472,15 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
         <h2>{heading}</h2>
         <button type="button" className="icon-btn" aria-label="Close verse actions" onClick={onClose}>×</button>
       </div>
-      <div className="verse-actions-range">
+      {quote && <p className="verse-actions-quote" title={quote}>“{shortQuote(quote)}”</p>}
+      {!quote && <div className="verse-actions-range">
         <span className="fine">{whole ? "The whole chapter. Tap a verse to pick just that one." : last > verse ? `${last - verse + 1} verses. Tap another verse to add it.` : "Tap another verse to make a passage."}</span>
         {total > verse && (
           <label className="fine">Through <select value={last} onChange={(e) => onEndChange(Number(e.target.value))} aria-label="Through verse">
             {Array.from({ length: total - verse + 1 }, (_, i) => verse + i).map((v) => <option key={v} value={v}>{v}</option>)}
           </select></label>
         )}
-      </div>
+      </div>}
       <div className="verse-study-row">
         <button type="button" className="btn primary verse-study-action" onClick={onStudy}>{whole ? "Study chapter" : last > verse ? "Study passage" : "Study verse"}</button>
         <button type="button" className="btn verse-words-action" onClick={onWords} aria-label={`Hebrew and Greek words in ${reference}`}>Words</button>
@@ -460,8 +494,9 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
         {keys.some((k) => highlights[k]) && <button type="button" className="link-btn" onClick={() => setHighlight(book, chapter, verse, last, null)}>Clear</button>}
       </div>
       <div className="verse-quick-actions">
+        <SelectionTools book={book} chapter={chapter} verse={verse} end={last} quote={quote} translation={translation} />
         <button type="button" className="btn" onClick={onNote}>Add note</button>
-        <ShareButtons book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
+        {canShare() && <button type="button" className="btn" onClick={() => void sharePassage("share", translation, book, chapter, verse, last, whole)}>Share</button>}
         <PictureButton book={book} chapter={chapter} verse={verse} end={last} whole={whole} />
         <AddToGuide reference={reference} />
         <button type="button" className="btn" aria-pressed={saved} onClick={() => toggleBookmark(key)}>{saved ? "Saved ✓" : last > verse ? "Save passage" : "Save verse"}</button>
@@ -529,6 +564,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
         <button type="button" className="btn small" onClick={() => setShowNote(true)}>Add note</button>
         <AddToGuide reference={reference} small />
         <MemorizeButton book={book} chapter={chapter} verse={verse} end={end} />
+        <SelectionTools book={book} chapter={chapter} verse={verse} end={end} translation={prefs.translation} small />
         {docked && <VerseCompare compact />}
       </div>
       {docked && onName && <VerseNamesRow book={book} chapter={chapter} verse={verse} end={end} onName={onName} />}
@@ -574,7 +610,6 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
           <NotebookPicker entry={`passage:${rangeKey}`} title={reference} onSave={(d) =>
             d.bookmarks.includes(rangeKey) || d.notes[rangeKey] || d.highlights[rangeKey]
               ? d : { ...d, bookmarks: [rangeKey, ...d.bookmarks] }} />
-          <a className="btn small" href={`#ask-${passage}`} onClick={onClose}>Ask AI</a>
         </div>
       </details>
     </>
@@ -645,6 +680,10 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     };
   }, [readingOptions]);
   const [sheet, setSheet] = useState<{ verse: number; end?: number; panel?: "study" | "note"; tab?: StudyTab } | null>(null);
+  // Words selected inside the text (press and hold, then drag): the menu acts on them. Cleared by a tap on a verse.
+  const [quote, setQuote] = useState<string | null>(null);
+  const suppressWordTap = useRef(false);
+  const holdTimer = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
   const verseTrigger = useRef<HTMLElement>(null);
   const [wordSelection, setWordSelection] = useState<WordSelection | null>(null);
   // A person or place opened from the text: beside it on a computer, in a sheet on a phone.
@@ -790,6 +829,35 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
     const t = setTimeout(() => setArrived(null), 1800);
     return () => clearTimeout(t);
   }, [arrived]);
+
+  useEffect(() => {
+    if (prefs.wordStudy) return;
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const read = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      const verseOf = (n: Node | null) => (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>(".reader .scripture .verse");
+      const a = verseOf(range.startContainer), b = verseOf(range.endContainer);
+      if (!a || !b) return;
+      // The words only: no verse numbers, note marks, parallel text or Hebrew and Greek.
+      const frag = range.cloneContents();
+      frag.querySelectorAll("sup, .tag, .compare, .orig-cell, .verse-number").forEach((el) => el.remove());
+      const text = (frag.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (text.length < 2) return;
+      const va = Number(a.id.slice(1)), vb = Number(b.id.slice(1));
+      const from = Math.min(va, vb), to = Math.max(va, vb);
+      setQuote(text);
+      if (wide) {
+        const box = range.getBoundingClientRect();
+        setMenu({ x: box.left, y: box.bottom + 6, verse: from, end: to, quote: text });
+      } else setSheet({ verse: from, end: to > from ? to : undefined });
+    };
+    const onChange = () => { if (t) clearTimeout(t); t = setTimeout(read, 350); };
+    document.addEventListener("selectionchange", onChange);
+    return () => { document.removeEventListener("selectionchange", onChange); if (t) clearTimeout(t); };
+  }, [prefs.wordStudy, wide, book, chapter]);
+  useEffect(() => { if (!sheet) setQuote(null); }, [sheet]);
 
   const go = (b: number, c: number, v?: number) => {
     const hash = readHash({ book: b, chapter: c, verse: v });
@@ -978,7 +1046,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
             setSheet({ verse: 1, end: verses.length > 1 ? verses.length : undefined });
             if (!wide) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".verse-study-action")?.focus({ preventScroll: true }));
           }}>Study this chapter</button>
-          <span className="fine">{prefs.wordStudy ? "Tap any word to look it up." : "or tap any verse for insights, Hebrew and Greek, its history and links"}</span>
+          <span className="fine">{prefs.wordStudy ? "Tap any word to look it up. Press and hold a verse for its menu." : "or tap any verse for its menu. Select words to explain, search or copy them."}</span>
         </div>
       )}
 
@@ -1006,12 +1074,16 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
             const parallelWords = comparedText && (prefs.wordStudy || diff) ? readingWords(comparedText) : [];
             const [primaryDiff, parallelDiff] = diff ? wordDifferences(primaryWords, parallelWords) : [];
             const onWord = (source: TranslationId, words: typeof primaryWords) => prefs.wordStudy
-              ? (index: number, trigger: HTMLButtonElement) => setWordSelection((current) =>
+              ? (index: number, trigger: HTMLButtonElement) => suppressWordTap.current ? (suppressWordTap.current = false, undefined) : setWordSelection((current) =>
                 current?.trigger === trigger ? null : { verse: v.verse, translation: source, words, index, trigger })
               : undefined;
             // On a phone, with the menu open, tapping another verse makes a passage from the first to it; tapping inside
             // the passage starts again from that verse.
             const studyVerse = (trigger: HTMLElement, extend = false) => {
+              // Letting go after selecting words isn't a tap on the verse.
+              const sel = window.getSelection();
+              if (sel && !sel.isCollapsed && trigger.contains(sel.anchorNode)) return;
+              setQuote(null);
               verseTrigger.current = trigger;
               setSheet((s) => {
                 if (wide && extend && s) {
@@ -1037,7 +1109,25 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
                 {headings?.[v.verse]?.map((heading, i) => <h3 className="section-heading" key={i}>{heading}</h3>)}
                 <div id={`v${v.verse}`} className={`verse ${hl ? `hl-${hl}` : ""} ${speaking === v.verse ? "speaking" : ""} ${selected ? "picked" : ""} ${route?.verse === v.verse && selected ? "target" : ""} ${arrived === v.verse ? "arrive" : ""} ${prefs.wordStudy ? "word-study" : ""}`}
                   role={prefs.wordStudy ? undefined : "button"} tabIndex={prefs.wordStudy ? undefined : 0} aria-pressed={prefs.wordStudy ? undefined : selected}
-                  onContextMenu={wide ? (event) => {
+                  onPointerDown={prefs.wordStudy && !wide ? (event) => {
+                    // With word lookup on, a tap looks up a word, so pressing and holding opens the verse's menu.
+                    const el = event.currentTarget;
+                    if (holdTimer.current) clearTimeout(holdTimer.current.t);
+                    holdTimer.current = { x: event.clientX, y: event.clientY, t: setTimeout(() => {
+                      holdTimer.current = null;
+                      suppressWordTap.current = true;
+                      setTimeout(() => { suppressWordTap.current = false; }, 900);
+                      setWordSelection(null);
+                      focusVerseActions(el);
+                    }, 550) };
+                  } : undefined}
+                  onPointerMove={prefs.wordStudy && !wide ? (event) => {
+                    const h = holdTimer.current;
+                    if (h && Math.hypot(event.clientX - h.x, event.clientY - h.y) > 10) { clearTimeout(h.t); holdTimer.current = null; }
+                  } : undefined}
+                  onPointerUp={prefs.wordStudy && !wide ? () => { if (holdTimer.current) { clearTimeout(holdTimer.current.t); holdTimer.current = null; } } : undefined}
+                  onPointerCancel={prefs.wordStudy && !wide ? () => { if (holdTimer.current) { clearTimeout(holdTimer.current.t); holdTimer.current = null; } } : undefined}
+                  onContextMenu={!wide && prefs.wordStudy ? (event) => event.preventDefault() : wide ? (event) => {
                     event.preventDefault();
                     verseTrigger.current = event.currentTarget;
                     const range = selected && selection ? { verse: selection.verse, end: selection.end ?? selection.verse } : { verse: v.verse, end: v.verse };
@@ -1092,12 +1182,12 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
           selection={wordSelection} onClose={closeWord} onStudy={() => { setSheet({ verse: wordSelection.verse, panel: "study" }); closeWord(false); }}
           names={chapterNames?.get(wordSelection.verse)} onOpenName={wide ? openName : undefined} />
       )}
-      {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end} total={verses?.length ?? sheet.end ?? sheet.verse}
+      {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end} total={verses?.length ?? sheet.end ?? sheet.verse} quote={quote} translation={translation}
         onEndChange={(end) => setSheet({ ...sheet, end: end > sheet.verse ? end : undefined })}
         onStudy={() => setSheet({ ...sheet, panel: "study" })} onWords={() => setSheet({ ...sheet, panel: "study", tab: "words" })} onRelated={() => setSheet({ ...sheet, panel: "study", tab: "related" })}
         onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} onName={openName} />}
       {!wide && verseSheet}
-      {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => setMenu(null)}
+      {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => { setMenu(null); setQuote(null); }}
         onStudy={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined })}
         onNote={() => setSheet({ verse: menu.verse, end: menu.end > menu.verse ? menu.end : undefined, panel: "note" })} />}
       {keysHelp && <ShortcutsSheet onClose={() => setKeysHelp(false)} />}
