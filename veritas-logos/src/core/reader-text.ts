@@ -72,6 +72,26 @@ export function readingWordTag(words: ReadingWord[], index: number, tags: Tagged
   return partners.length === 1 ? partners[0].strong : "";
 }
 
+// ---------- Any translation, through the BSB's tags ----------
+// Only the BSB (and the YLT, through Clear Bible's alignment) is tagged word by word with Strong's numbers. Another
+// translation borrows the BSB's tags where the two say the same English word in the same order: the same unambiguous
+// alignment as above, run on the tapped verse against the BSB's tagged wording. Where the exact words differ only by an
+// old or plural ending ("believeth", "heaven"), a second pass compares the words' stems. Either way a word is matched
+// only when exactly one alignment fits, and the reader is told the match came through the BSB.
+const NAME_KEYS: Record<string, string> = { jehovah: "lord", yahweh: "lord" };
+export function stemKey(key: string): string {
+  if (NAME_KEYS[key]) return NAME_KEYS[key];
+  if (key.length <= 4) return key;
+  return key.replace(/(?:eth|est|ing|ed|es|s)$/, "").replace(/(.)\1$/, "$1");
+}
+export function alignedWordTag(words: ReadingWord[], index: number, tags: TaggedWord[]): { strong: string; loose: boolean } {
+  const exact = readingWordTag(words, index, tags);
+  if (exact) return { strong: exact, loose: false };
+  const stem = (w: ReadingWord) => ({ ...w, key: stemKey(w.key) });
+  const loose = readingWordTag(words.map(stem), index, tags.map((t) => ({ ...t, text: readingWords(t.text).map((w) => stemKey(w.key)).join(" ") })));
+  return { strong: loose, loose: Boolean(loose) };
+}
+
 type ChapterHeadings = Record<number, string[]>;
 export async function getSectionHeadings(book: number, chapter: number): Promise<ChapterHeadings> {
   const headings = await load<Record<number, ChapterHeadings>[]>("bible/BSB-headings.json");
