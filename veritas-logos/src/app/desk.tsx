@@ -64,6 +64,7 @@ const NAV: { title: string; items: Item[] }[] = [
     { hash: "new", label: "New guide", icon: "plus", heads: ["new"] },
   ] },
   { title: "My Library", items: [
+    { hash: "library", label: "Recent work", icon: "recent", heads: [] },
     { hash: "guides", label: "Study guides", icon: "guides", heads: ["guides", "guide", "shared", "s"] },
     { hash: "notebook", label: "Notebook", icon: "note", heads: ["notebook", "note"] },
     { hash: "library-marks", label: "Saved passages", icon: "library", heads: [] },
@@ -87,7 +88,7 @@ export function DeskNav({ route }: { route: string }) {
   const head = route.split("-")[0];
   // Settings & downloads lives behind the header's settings button, so "library-settings" isn't My Library's home.
   // The Library page's own tabs: #library-marks is Saved passages, its notes tab sits with the Notebook.
-  const active = (it: Item) => it.hash === route || it.heads.includes(head) || (it.hash === "notebook" && (route === "library" || route === "library-notes"));
+  const active = (it: Item) => it.hash === route || it.heads.includes(head) || (it.hash === "library" && route === "library-recent") || (it.hash === "notebook" && route === "library-notes");
   // A short list of places you've been, without repeats of the same passage or of a link already in the sidebar.
   const permanent = new Set(NAV.flatMap((g) => g.items.map((it) => it.hash)));
   const seen = new Set<string>();

@@ -200,7 +200,7 @@ function App() {
       const restore = (tries: number) => {
         if (stop) return;
         window.scrollTo(0, y);
-        if (Math.abs(window.scrollY - y) > 2 && tries < 40) requestAnimationFrame(() => restore(tries + 1));
+        if (Math.abs(window.scrollY - y) > 2 && tries < 150) requestAnimationFrame(() => restore(tries + 1));
       };
       requestAnimationFrame(() => requestAnimationFrame(() => restore(0)));
     } else if (!route.startsWith("event-") && !/^read-.*-\d+-\d+/.test(route) && pageKey(route) !== pageKey(was)) {
