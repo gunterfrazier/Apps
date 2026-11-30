@@ -1558,3 +1558,8 @@ select { border: 1px solid var(--control-line); }
   .reader .toolbar .reader-translation { position: static; }
   .reader .toolbar .translation-popover { left: 0; right: 0; width: auto; max-height: min(28rem, calc(100dvh - var(--header-height, 46px) - var(--tab-h) - 7rem)); overflow: auto; }
 }
+
+/* Settings and the account page open like menus from the header: Close takes the reader back. */
+.panel-close { display: flex; justify-content: flex-end; max-width: 720px; margin: 0 auto; padding: var(--sp-3) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.panel-close + .page { padding-top: 0; }
+.panel-close .btn span { font-size: 1.2em; line-height: 1; margin-right: var(--sp-1); }

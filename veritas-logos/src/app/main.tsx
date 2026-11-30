@@ -143,6 +143,18 @@ const TABS: { id: MainTab; hash: string; label: string; icon: ReactNode }[] = [
 ];
 
 const ROOTS = new Set(["", "read", "study", "explore", "library"]);
+// Settings and the account page open from the header's buttons. Tapping the lit button again, or Close, takes the
+// reader back to where they were, as closing a menu would.
+const PANELS = new Set(["library-settings", "account"]);
+let panelFrom: string | null = null;
+/** Set while closing steps back, so the page underneath comes back where it was, as with the Back button. */
+let closingBack = false;
+function closePanel() {
+  if (panelFrom !== null) { closingBack = true; history.back(); }
+  else navigate("read");
+}
+/** The header button for a page that opens like a menu: a second tap closes it. */
+const toggleOnSecondTap = (on: boolean) => (e: React.MouseEvent) => { if (on) { e.preventDefault(); closePanel(); } };
 /** On a computer, the list a detail page sits beside (desk.tsx). */
 function splitList(route: string): ReactNode | null {
   const [head, ...rest] = route.split("-"), tail = rest.join("-");
@@ -179,7 +191,12 @@ function App() {
     const save = () => { if (location.hash.slice(1) === lastRoute.current) places.current.set(lastRoute.current, window.scrollY); };
     const stopLeave = onLeave(save);
     // A link tap or navigate() also fires popstate, so only a move the app didn't make counts as Back or Forward.
-    const onPop = () => { const own = isOwnNavigation(); wasPop.current = !own; if (!own) places.current.set(lastRoute.current, window.scrollY); };
+    const onPop = () => {
+      const own = isOwnNavigation() && !closingBack;
+      closingBack = false;
+      wasPop.current = !own;
+      if (!own && !PANELS.has(lastRoute.current)) places.current.set(lastRoute.current, window.scrollY);
+    };
     const onClick = (e: MouseEvent) => { if ((e.target as Element | null)?.closest?.('a[href^="#"]')) { noteNavigation(); wasPop.current = false; } };
     window.addEventListener("popstate", onPop);
     document.addEventListener("click", onClick, true);
@@ -194,6 +211,8 @@ function App() {
   useEffect(() => {
     if (route === lastRoute.current) return;
     const was = lastRoute.current;
+    if (PANELS.has(route) && !PANELS.has(was)) panelFrom = was;
+    else if (!PANELS.has(route)) panelFrom = null;
     lastRoute.current = route;
     if (wasPop.current) {
       wasPop.current = false;
@@ -264,17 +283,21 @@ function App() {
           </a>
         </div>
         <div className="top-right">
-          <button type="button" className="find-btn" aria-label="Search or go to passage" onClick={() => setPalette(true)}>
+          <button type="button" className="find-btn" aria-label="Search or go to passage" aria-expanded={palette} onClick={() => setPalette((p) => !p)}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
             <span className="find-label">Search or go to passage</span><kbd className="find-kbd">Ctrl K</kbd>
           </button>
-          <a href="#library-settings" className={`acct-btn settings-btn${route === "library-settings" ? " on" : ""}`} aria-label="Settings and downloads" title="Settings and downloads">
+          <a href="#library-settings" onClick={toggleOnSecondTap(route === "library-settings")} aria-expanded={route === "library-settings"} className={`acct-btn settings-btn${route === "library-settings" ? " on" : ""}`} aria-label={route === "library-settings" ? "Close settings" : "Settings and downloads"} title={route === "library-settings" ? "Close settings" : "Settings and downloads"}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
           </a>
           {ACCOUNTS_ON && <AccountButton on={route === "account"} />}
         </div>
       </header>
       <main key={split ? `split-${SPLIT_LISTS[route.split("-")[0]].list}` : pageKey(route)} className={`route-fade${split ? " split-main" : ""}`}>
+        {PANELS.has(route) && (
+          <div className="panel-close"><button type="button" className="btn small" onClick={closePanel} aria-label={route === "account" ? "Close your account" : "Close settings"}>
+            <span aria-hidden="true">×</span> Close</button></div>
+        )}
         <Boundary route={route}>{split ? <SplitView route={route} list={split} detail={node} /> : node}</Boundary>
       </main>
       {wide && <DeskNav route={route} />}
@@ -300,7 +323,7 @@ function AccountButton({ on }: { on: boolean }) {
   const { status, user } = useAccount();
   const initial = status === "signed-in" ? (user?.email || "?").trim().charAt(0).toUpperCase() : "";
   return (
-    <a href="#account" className={`acct-btn${on ? " on" : ""}${initial ? " signed-in" : ""}`} aria-label={initial ? `Your account, ${user?.email}` : "Sign in"} title={initial ? user?.email : "Sign in"}>
+    <a href="#account" onClick={toggleOnSecondTap(on)} aria-expanded={on} className={`acct-btn${on ? " on" : ""}${initial ? " signed-in" : ""}`} aria-label={on ? "Close your account" : initial ? `Your account, ${user?.email}` : "Sign in"} title={on ? "Close" : initial ? user?.email : "Sign in"}>
       {initial || <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.9-3.6 3.6-5.6 7-5.6s6.1 2 7 5.6" /></svg>}
     </a>
   );
