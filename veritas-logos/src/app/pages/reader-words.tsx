@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { decodeVerseCode, getVerse, refOf, type TranslationId } from "../../core/bible";
 import { getConcordance, getLexEntry, normalizeStrongs } from "../../core/lexicon";
-import { readingWords, readingWordTag, yltWordTag, type ReadingWord } from "../../core/reader-text";
+import { alignedWordTag, readingWords, yltWordTag, type ReadingWord } from "../../core/reader-text";
 import { taggedVerse } from "../../core/scholar";
 import { readHash } from "../routes";
 import { ErrorNote, LexText, Loading, useAsync } from "../ui";
@@ -102,16 +102,18 @@ export function ReaderLexicon({ book, chapter, selection, onClose, onStudy, name
   const { data, loading, error } = useAsync(async () => {
     if (translation === "YLT") {
       const id = await yltWordTag(book, chapter, verse, words, index).catch(() => "");
-      if (id) return { id, tags: [], source: "Clear Bible" };
+      if (id) return { id, tags: [], source: "Clear Bible", borrowed: false };
     }
     const [tags, bsb] = await Promise.all([
       taggedVerse(book, chapter, verse),
-      translation === "BSB" ? Promise.resolve("") : getVerse("BSB", book, chapter, verse),
+      translation === "BSB" ? Promise.resolve("") : getVerse("BSB", book, chapter, verse).catch(() => ""),
     ]);
     const bsbWords = readingWords(bsb);
-    const sameWording = bsbWords.length === words.length && bsbWords.every((word, i) => word.key === words[i].key);
-    const strong = translation === "BSB" || sameWording ? readingWordTag(words, index, tags) : "";
-    return { id: normalizeStrongs(strong), tags, source: "" };
+    const sameWording = translation === "BSB" || (bsbWords.length === words.length && bsbWords.every((word, i) => word.key === words[i].key));
+    // Only the BSB is tagged word by word. Other translations borrow its tags where the wording lines up
+    // (core/reader-text.ts), and say so.
+    const { strong } = alignedWordTag(words, index, tags);
+    return { id: normalizeStrongs(strong), tags, source: "", borrowed: !sameWording && Boolean(strong) };
   }, [book, chapter, selection]);
 
   useLayoutEffect(() => {
@@ -195,8 +197,9 @@ export function ReaderLexicon({ book, chapter, selection, onClose, onStudy, name
       {loading && <Loading label="Looking up word" />}
       <ErrorNote error={error} />
       {id && <Lemma key={id} id={id} book={book} chapter={chapter} verse={verse} />}
+      {id && !picked && data?.borrowed && <p className="fine">The {translation} isn't tagged word by word, so “{words[index].text}” was matched to the same word in the BSB's tagged wording. Check it against the {book <= 39 ? "Hebrew" : "Greek"} above.</p>}
       {data?.source && <p className="fine">YLT word alignment from <a href="https://github.com/Clear-Bible/Alignments">Clear Bible</a> (CC BY 4.0).</p>}
-      {data && !loading && !id && <p>This word has no confirmed original-language match in the available alignment.</p>}
+      {data && !loading && !id && <p>{translation === "BSB" ? `“${words[index].text}” isn't tied to one ${book <= 39 ? "Hebrew" : "Greek"} word here.` : `“${words[index].text}” doesn't line up with a word in the BSB's tagged wording, which is how the ${translation} is matched.`} Pick the word in the BSB wording below.</p>}
       {data && !loading && !data.id && data.tags.some((tag) => normalizeStrongs(tag.strong)) && (
         <div className="reader-tagged">
           <h4>Tagged BSB wording</h4>
