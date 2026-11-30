@@ -61,9 +61,7 @@ function offeringDesk(id) {
     <td class="num">${editing ? html`<button type="button" class="icon-btn" data-act="offer-line-del" data-id="${g.id}" aria-label="Remove ${g.name} ${money(g.amount)}">${icon("trash")}</button>` : ""}</td></tr>`;
   const members = S.members().map((m) => S.user(m.userId)?.name).filter(Boolean).sort();
   const funds = c.funds || [], cats = giftCategoriesOf(c);
-  const diffNote = !t.tallied ? html`<span class="faint">Count the cash on the left.</span>`
-    : t.diff === 0 ? html`<span class="tag ok">${icon("check")}Cash matches the count</span>`
-      : html`<span class="tag warn">${t.diff > 0 ? `${money(t.diff)} counted but not entered` : `${money(-t.diff)} more entered than counted`}</span>${editing && t.diff > 0 ? html` <button type="button" class="btn ghost sm" data-act="offer-loose" data-id="${b.id}">Add ${money(t.diff)} as loose offering</button>` : ""}`;
+  const diffNote = offerDiffNote(b, t, editing);
   // What happens next, for this person and this step.
   let next = "";
   if (st === "open" && canCount()) next = html`<button class="btn" data-act="offer-counted" data-id="${b.id}" ${attr(!t.gifts.length, "disabled")}>${icon("check")}Done counting</button><span class="faint">Then someone else verifies it.</span>`;
@@ -109,6 +107,20 @@ function offeringDesk(id) {
 }
 
 // Tally: saves as you type, and the totals follow without redrawing the page.
+/** The note under the lines: whether the cash entered matches the cash counted. */
+function offerDiffNote(b, t, editing) {
+  return !t.tallied ? html`<span class="faint">Count the cash on the left.</span>`
+    : t.diff === 0 ? html`<span class="tag ok">${icon("check")}Cash matches the count</span>`
+      : html`<span class="tag warn">${t.diff > 0 ? `${money(t.diff)} counted but not entered` : `${money(-t.diff)} more entered than counted`}</span>${editing && t.diff > 0 ? html` <button type="button" class="btn ghost sm" data-act="offer-loose" data-id="${b.id}">Add ${money(t.diff)} as loose offering</button>` : ""}`;
+}
+/** After the cash count changes. The whole page redraws only when the cursor isn't in a field: a counter who has already
+ *  moved on to the next line (or a scanner typing into it) would otherwise have the line rebuilt under them, losing
+ *  what they typed and the cursor jumping back to Name. While they type, only the note changes. */
+function offerTallyDone(b) {
+  if (!document.activeElement?.matches?.("input, select, textarea, [contenteditable]")) { render(); return; }
+  const note = $(".offer-diff"); if (!note || !b) return;
+  note.innerHTML = flat(offerDiffNote(b, batchTotals(b), !!$(".offer-entry")));
+}
 let offerTallyTimer = 0;
 Inputs["offer-tally"] = (el) => {
   const b = S.get("batches", el.dataset.id); if (!b || offerStatus(b) !== "open") return;
@@ -116,9 +128,9 @@ Inputs["offer-tally"] = (el) => {
   const v = el.name.startsWith("b") ? +el.name.slice(1) : +el.name.slice(1), out = el.parentElement.querySelector("output");
   if (out) out.textContent = money(b.tally[el.name] * v);
   const t = batchTotals(b); $("#offer-tally-total").textContent = money(t.tally);
-  clearTimeout(offerTallyTimer); offerTallyTimer = setTimeout(() => { S.save(); const d = $(".offer-diff"); if (d && document.activeElement !== el) render(); }, 700);
+  clearTimeout(offerTallyTimer); offerTallyTimer = setTimeout(() => { S.save(); if (document.activeElement !== el) { offerTallyTimer = 0; offerTallyDone(b); } }, 700);   // still in the box: leaving it updates the note
 };
-document.addEventListener("focusout", (e) => { if (e.target.matches?.("[data-input=offer-tally]") && offerTallyTimer) { clearTimeout(offerTallyTimer); offerTallyTimer = 0; S.save(); setTimeout(() => { if (!document.activeElement?.matches?.("[data-input=offer-tally]")) render(); }, 0); } });
+document.addEventListener("focusout", (e) => { if (e.target.matches?.("[data-input=offer-tally]") && offerTallyTimer) { clearTimeout(offerTallyTimer); offerTallyTimer = 0; S.save(); const b = S.get("batches", e.target.dataset.id); setTimeout(() => { if (!document.activeElement?.matches?.("[data-input=offer-tally]")) offerTallyDone(b); }, 0); } });
 
 Forms["offer-line"] = (d, f) => {
   const b = S.get("batches", d.id); if (!b || offerStatus(b) !== "open" || !canCount()) return;
