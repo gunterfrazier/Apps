@@ -1447,3 +1447,16 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 /* Active destinations are marked by shape and weight as well as color. */
 .tabbar a.on span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .desk-nav a.on span { font-weight: 600; }
+
+/* ---------- Redesign: the Reader ---------- */
+/* A comfortable reading measure: about 65 characters a line at any text size, one column only. */
+.reader .scripture:not(.desk-cols) { max-width: var(--measure); }
+/* Selected verses carry a bar at the edge as well as a tint, so the selection doesn't rest on color alone. */
+.reader :is(.verse.picked, .verse.target) { box-shadow: inset 3px 0 0 var(--verse-marker); }
+.verse-quote-source { margin-top: calc(-1 * var(--sp-1)); }
+/* On a phone the verse actions sit in one row you can swipe, so the tray stays short and the next verse stays in reach. */
+@media (max-width: 719px) {
+  .verse-quick-actions { display: flex !important; flex-wrap: nowrap; overflow-x: auto; gap: var(--sp-2); scrollbar-width: none; margin-inline: calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); scroll-padding-inline: var(--sp-4); }
+  .verse-quick-actions::-webkit-scrollbar { display: none; }
+  .verse-quick-actions > .btn { flex: none; white-space: nowrap; }
+}
