@@ -16,6 +16,8 @@ const DEMO_STARTS = [
     role: "member", to: "home", task: "Check your kids in for Sunday, then post a prayer request." },
 ];
 const demoStartOf = (id) => DEMO_STARTS.find((s) => s.id === id);
+/** The link the demo opened with: a walk-through step redirects to its screen before the role check runs. */
+const DEMO_START_HASH = location.hash;
 /** ?start=teacher on the demo link: which guided demo the website opened, read once as the app starts. */
 const DEMO_START_ASKED = (() => {
   try {
@@ -74,7 +76,7 @@ function demoStartCheck() {
   if (demoStartChecked || SANDBOX !== "demo" || !S.church() || !S.membership()) return;
   demoStartChecked = true;
   // The kids ministry and Sunday worship walk-throughs (#kidsdemo, #boothdemo) keep their own screens and cards.
-  const tour = /^#(kids|booth)demo/.test(location.hash);
+  const tour = /^#(kids|booth)demo/.test(DEMO_START_HASH) || /^#(kids|booth)demo/.test(location.hash);
   if (DEMO_START_ASKED) { demoStartAs(DEMO_START_ASKED, tour); return; }
   if (!S.state.demoStart && !tour && !$("#scrim")) demoStartSheet(true);
 }

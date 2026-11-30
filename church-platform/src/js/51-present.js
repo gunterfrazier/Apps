@@ -184,10 +184,17 @@ function songBar(slides, cur) {
 let presChannel = null;
 try { presChannel = "BroadcastChannel" in window ? new BroadcastChannel("our-faithful-present") : null; } catch { presChannel = null; }
 const presLoc = (key) => { const [k, ...r] = key.split("-"); return S.get(k === "doc" ? "docs" : "services", r.join("-"))?.locationId || null; };
-function presBroadcast() {
+/** Every change the booth sends carries a number that only goes up (time-based, so a reloaded booth still counts up),
+ *  so a screen never steps back to an older slide that arrives late. A beat (every few seconds while presenting) repeats
+ *  the current state with the same number, so a screen that reconnects or reloads catches up without a click. */
+let presSeq = 0;
+const presNextSeq = () => (presSeq = Math.max(presSeq + 1, Date.now()));
+function presBroadcast(beatArg) {
+  const beat = beatArg === true;   // called from timers and handlers with other arguments too
+  if (!beat || !presSeq) presNextSeq();
   try {
     const c = S.church();
-    if (c?.livePew?.active && pres.key) {
+    if (!beat && c?.livePew?.active && pres.key) {
       const data = routeData(pres.key), cur = data?.slides?.[pres.index];
       if (cur && typeof broadcastPewSync === "function") {
         if (cur.kind === "scripture" && cur.ref) broadcastPewSync({ activeRef: cur.ref, activeSlideText: (cur.verses || []).join(" ") });
@@ -195,10 +202,11 @@ function presBroadcast() {
       }
     }
   } catch {}
-  const msg = { key: pres.key, loc: presLoc(pres.key), index: pres.index, live: pres.live, black: pres.black, logo: pres.logo, church: S.state.current, segAt: pres.segAt, startedAt: pres.startedAt, msg: pres.msg, captions: pres.cc ? pres.captions : "", media: pres.media ? { ...pres.media } : null, fade: pres.mode === "booth" ? pres.fade : 0, cueIdx: pres.mode === "booth" ? pres.cue : null };
+  const msg = { key: pres.key, loc: presLoc(pres.key), index: pres.index, live: pres.live, black: pres.black, logo: pres.logo, church: S.state.current, segAt: pres.segAt, startedAt: pres.startedAt, msg: pres.msg, captions: pres.cc ? pres.captions : "", media: pres.media ? { ...pres.media } : null, fade: pres.mode === "booth" ? pres.fade : 0, cueIdx: pres.mode === "booth" ? pres.cue : null, seq: presSeq, ...(beat ? { beat: true } : {}) };
   // Presenting in a room: only that room's display hears it, on the room's own channel.
-  if (pres.room) { Object.assign(msg, { room: pres.room.token, loc: pres.room.loc, msg: "", captions: "" }); try { presChannel?.postMessage(msg); } catch {} if (Backend.on) Backend.broadcast(msg, roomTopic(pres.room.token)); return; }
-  try { presChannel?.postMessage(msg); } catch {}
+  if (pres.room) { Object.assign(msg, { room: pres.room.token, loc: pres.room.loc, msg: "", captions: "" }); if (!beat) try { presChannel?.postMessage(msg); } catch {} if (Backend.on) Backend.broadcast(msg, roomTopic(pres.room.token)); return; }
+  // Beats only go over the network: windows on this computer hear every change, so they never fall behind.
+  if (!beat) try { presChannel?.postMessage(msg); } catch {}
   if (Backend.on) Backend.broadcast(msg);
 }
 
@@ -209,7 +217,7 @@ window.addEventListener("hashchange", (e) => {
   // Leaving a presentation in a room ends it, and only that room's display hears about it.
   if (pres.room) { roomStop(); pres.wasRoom = false; return; }
   if (pres.wasRoom) { pres.wasRoom = false; return; }
-  const msg = { key: was.slice(9), loc: presLoc(was.slice(9)), ended: true, church: S.state.current };
+  const msg = { key: was.slice(9), loc: presLoc(was.slice(9)), ended: true, church: S.state.current, seq: presNextSeq() };
   try { presChannel?.postMessage(msg); } catch {}
   if (Backend.on) Backend.broadcast(msg);
 });

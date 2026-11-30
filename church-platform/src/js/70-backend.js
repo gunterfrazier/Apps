@@ -347,7 +347,18 @@ const Backend = {
     const opts = name.startsWith("present:") ? undefined : { config: { private: true } };
     return this.client.channel(name, opts).on("broadcast", { event }, ({ payload }) => { if (this.firstTime(payload)) onMsg(payload); }).subscribe();
   },
+  /** When each presentation (by key, or room token) was last heard from, beats included (72n-screens-reconnect.js). */
+  lastLive: {},
+  liveSeq: {},
   firstTime(payload) {
+    // A beat repeats the booth's current state with the same number. Everyone who already has that state ignores it
+    // (so no screen redraws every few seconds); a screen that missed it, because it reconnected or reloaded, takes it.
+    if (payload?.key && payload.seq) {
+      const k = payload.room || payload.key;
+      this.lastLive[k] = Date.now();
+      if (payload.beat && this.liveSeq[k] >= payload.seq) return false;
+      this.liveSeq[k] = Math.max(this.liveSeq[k] || 0, payload.seq);
+    }
     const id = payload?._id; if (!id) return true;
     if (this.seen.includes(id)) return false;
     this.seen.push(id); if (this.seen.length > 100) this.seen.shift();
