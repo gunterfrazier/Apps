@@ -14,7 +14,8 @@ import { readHash } from "./routes";
 import { bookName } from "../core/references";
 import { pushHighlights } from "./youversion";
 import { Sheet, useAsync } from "./ui";
-import { isReaderRoute, toggleSearchBox } from "./tools";
+import { isReaderRoute, orderTools, toggleSearchBox, useToolPrefs } from "./tools";
+import { currentPassage, Icon, openTool } from "./dock";
 
 /* ---------- Things kept on this computer only ---------- */
 const local = {
@@ -48,34 +49,13 @@ const I: Record<string, ReactNode> = {
   recent: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
 };
 type Item = { hash: string; label: string; icon: keyof typeof I; heads: string[] };
-// The four destinations, in the order of the phone's tab bar. Every tool has one home here; links elsewhere in the
-// app can still open it with a passage or word filled in.
-const NAV: { title: string; items: Item[] }[] = [
-  { title: "Read", items: [{ hash: "read", label: "Reader", icon: "read", heads: ["", "read", "picture"] }] },
-  { title: "Tools", items: [
-    { hash: "explore", label: "Search", icon: "search", heads: ["explore", "search", "books", "book", "topics", "topic", "letters"] },
-    { hash: "tools", label: "Tool box", icon: "tools", heads: ["tools", "study", "compare", "synopsis", "textual", "dc", "originals", "af", "josephus", "symbols", "places", "place"] },
-    { hash: "passages", label: "Compare passages", icon: "compare", heads: ["passages"] },
-    { hash: "lexicon", label: "Hebrew and Greek", icon: "word", heads: ["lexicon", "word", "morph"] },
-    { hash: "people", label: "People", icon: "people", heads: ["people", "person", "tree", "paths"] },
-    { hash: "timeline", label: "Bible timeline", icon: "timeline", heads: ["timeline", "dating"] },
-    { hash: "church", label: "Church history", icon: "church", heads: ["church", "event", "history"] },
-    { hash: "creeds", label: "Creeds", icon: "creed", heads: ["creeds", "creed"] },
-    { hash: "writers", label: "Writers", icon: "writer", heads: ["writers", "writer", "excerpt", "on"] },
-    { hash: "glossary", label: "Theological terms", icon: "term", heads: ["glossary", "term", "dictionary"] },
-    { hash: "ask", label: "Ask", icon: "ask", heads: ["ask", "ai"] },
-    { hash: "new", label: "New guide", icon: "plus", heads: ["new"] },
-  ] },
-  { title: "My Library", items: [
-    { hash: "library", label: "Recent work", icon: "recent", heads: [] },
-    { hash: "guides", label: "Study guides", icon: "guides", heads: ["guides", "guide", "shared", "s"] },
-    { hash: "notebook", label: "Notebook", icon: "note", heads: ["notebook", "note"] },
-    { hash: "library-marks", label: "Saved passages", icon: "library", heads: [] },
-    { hash: "memorize", label: "Memory verses", icon: "memory", heads: ["memorize"] },
-    { hash: "reading", label: "Reading progress", icon: "progress", heads: ["reading"] },
-    { hash: "sources", label: "My sources", icon: "sources", heads: ["sources"] },
-    { hash: "family", label: "Family library", icon: "family", heads: ["family"] },
-  ] },
+// The main destinations, in the order of the phone's tab bar: Read, Search, Tools and My Library. Every tool lives in
+// the tool box; the sidebar adds only the tools the reader has pinned there, and a few recent places.
+const NAV: Item[] = [
+  { hash: "read", label: "Read", icon: "read", heads: ["", "read", "picture"] },
+  { hash: "explore", label: "Search", icon: "search", heads: ["explore", "search"] },
+  { hash: "tools", label: "Tools", icon: "tools", heads: [] },
+  { hash: "library", label: "My Library", icon: "library", heads: [] },
 ];
 const svg = (d: ReactNode) => <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 
@@ -85,37 +65,49 @@ export function useMini() {
   return [mini, setMini] as const;
 }
 
-export function DeskNav({ route }: { route: string }) {
+export function DeskNav({ route, tab }: { route: string; tab: string }) {
   const { recent } = useData();
   const [mini, setMini] = useMini();
+  const prefs = useToolPrefs();
   const head = route.split("-")[0];
-  // Settings & downloads lives behind the header's settings button, so "library-settings" isn't My Library's home.
-  // The Library page's own tabs: #library-marks is Saved passages, its notes tab sits with the Notebook.
-  const active = (it: Item) => it.hash === route || it.heads.includes(head) || (it.hash === "library" && route === "library-recent") || (it.hash === "notebook" && route === "library-notes");
-  // A short list of places you've been, without repeats of the same passage or of a link already in the sidebar.
-  const permanent = new Set(NAV.flatMap((g) => g.items.map((it) => it.hash)));
+  // A direct link into a tool lights its destination: Search for searches, Tools for the rest, My Library for guides,
+  // notes and saved work.
+  const active = (it: Item) => it.heads.includes(head)
+    || (it.hash === "tools" && tab === "tools" && !NAV[1].heads.includes(head))
+    || (it.hash === "library" && tab === "library" && route !== "library-settings");
+  const pinned = prefs.mode === "used" ? orderTools(prefs).filter((t) => prefs.pinned[t.id] !== undefined) : [];
+  // A short list of places you've been, without repeats of the same passage or of a main destination.
+  const permanent = new Set(NAV.map((it) => it.hash));
   const seen = new Set<string>();
   const recents = recent.filter((r) => {
     const label = r.label.trim();
     if (r.hash === route || !label || permanent.has(r.hash) || seen.has(label.toLowerCase())) return false;
     seen.add(label.toLowerCase());
     return true;
-  }).slice(0, 5);
+  }).slice(0, 3);
   return (
     <nav className="desk-nav" aria-label="Main">
       <div className="desk-nav-scroll">
-        {NAV.map((group) => (
-          <div className="desk-nav-group" key={group.title}>
-            <p className="desk-nav-title">{group.title}</p>
-            {group.items.map((it) => {
-              const on = active(it);
-              // In the Reader, Search opens the search beside the text instead of leaving it.
-              const inReader = it.hash === "explore" && isReaderRoute(route);
-              return <a key={it.hash} href={`#${it.hash}`} className={on ? "on" : ""} aria-current={on ? "page" : undefined} title={mini ? it.label : undefined}
-                onClick={inReader ? (e) => { e.preventDefault(); toggleSearchBox(); } : undefined}>{svg(I[it.icon])}<span>{it.label}</span></a>;
-            })}
+        <div className="desk-nav-group">
+          {NAV.map((it) => {
+            const on = active(it);
+            // In the Reader, Search opens the search beside the text instead of leaving it.
+            const inReader = it.hash === "explore" && isReaderRoute(route);
+            return <a key={it.hash} href={`#${it.hash}`} className={on ? "on" : ""} aria-current={on ? "page" : undefined} title={mini ? it.label : undefined}
+              onClick={inReader ? (e) => { e.preventDefault(); toggleSearchBox(); } : undefined}>{svg(I[it.icon])}<span>{it.label}</span></a>;
+          })}
+        </div>
+        {pinned.length > 0 && (
+          <div className="desk-nav-group desk-nav-pinned">
+            <p className="desk-nav-title">Pinned</p>
+            {pinned.map((t) => (
+              <a key={t.id} href={"page" in t.action ? `#${t.action.page(currentPassage())}` : "#read"} title={mini ? t.name : undefined}
+                onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openTool(t, "toolbox"); }}>
+                <span className="desk-pin-ic" style={{ color: t.color }}><Icon name={t.icon} size={19} width={1.7} /></span><span>{t.name}</span>
+              </a>
+            ))}
           </div>
-        ))}
+        )}
         {recents.length > 0 && (
           <div className="desk-nav-group desk-nav-recent">
             <p className="desk-nav-title">Recent</p>
