@@ -201,6 +201,24 @@ await check("volunteer screening and encrypted backups", async () => {
   await page.fill("form[data-form=vault-open] input[name=words]", words.trim()); await page.click("form[data-form=vault-open] button");
   await page.waitForSelector("text=Families with kids");
 });
+await check("the kids demo ends with reunification in Security Command", async () => {
+  await open("kidsdemo-reunify", ".kids-tour"); must(/Reunification/.test(await page.textContent(".kids-tour")), "no reunification card");
+  must(/Awaiting Reunification/i.test(await page.textContent("#main")), "the reunification screen didn't open");
+});
+await check("bank and books: a journal for the books, and a bank statement matched", async () => {
+  await page.evaluate(() => { const S = __app.S; S.membership().roleId = "admin"; S.save(); });
+  await open("treasurer-bank", "form[data-form=bank-export]");
+  await page.fill("form[data-form=bank-export] input[name=from]", "2000-01-01"); await page.fill("form[data-form=bank-export] input[name=to]", "2099-12-31");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("form[data-form=bank-export] button")]);
+  const csv = readFileSync(await dl.path(), "utf8"), lines = csv.trim().split("\n").slice(1).map((l) => [...l.matchAll(/("([^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, "")).slice(0, 8));
+  const sum = (i) => lines.reduce((n, l) => n + (+l[i] || 0), 0);
+  must(lines.length > 2 && Math.abs(sum(3) - sum(4)) < 0.01, `the journal doesn't balance: ${sum(3)} vs ${sum(4)}`);
+  const b = await page.evaluate(() => { const x = __app.S.list("batches").find((y) => y.status === "closed"); return x && { date: x.date }; });
+  const stmt = `Date,Description,Amount\n${b?.date || "2026-01-01"},DEPOSIT,1.23\n${b?.date || "2026-01-01"},INTEREST,0.50\n`;
+  await page.setInputFiles("input[data-change=bank-file]", { name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(stmt) });
+  await page.waitForSelector("[data-act=bank-report]");
+  must(/On the statement, not expected/.test(await page.textContent("#main")), "unmatched credits aren't listed");
+});
 await check("no script errors", async () => must(!errors.length, errors.join(" | ")));
 
 await browser.close(); server.close();

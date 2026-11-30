@@ -1,5 +1,5 @@
 // ---------- Kids ministry demo: a guided walk through a Sunday morning for kids ----------
-// The website links here: app/?demo#kidsdemo (the overview) and #kidsdemo-lesson, -kiosk, -pickup, -parents (one step).
+// The website links here: app/?demo#kidsdemo (the overview) and #kidsdemo-lesson, -kiosk, -pickup, -parents, -reunify (one step).
 // Each step sets the demo church up so there is something to see, opens the real screen, and puts a short card at the
 // top of it: what this is, what to try, and the next step. Only in the demo or training sandbox, or the preview, where
 // nothing is real. The card goes away when you close it or leave the steps' screens.
@@ -11,6 +11,7 @@ const KIDS_STEPS = [
   ["kiosk", "Check-in kiosk", "kid", "Families check themselves in on a tablet at the kids area. Name tags print with allergies, and the parent keeps a pickup code."],
   ["pickup", "Check-out", "check", "At pickup, a volunteer types the code from the parent's tag and releases each child only to someone on the family's list."],
   ["parents", "Parent portal", "people", "On their own phone, parents see that their kids are checked in, the pickup code, each class and teacher, and what their class is learning."],
+  ["reunify", "If there's an emergency", "shield", "Security Command uses the same check-in: every child still in a room, and a reunification gate that releases each one only with the matching pickup code and ID."],
 ];
 const kidsTourOk = () => !!(SANDBOX || IN_PREVIEW);
 const kidsTourStep = () => { try { return sessionStorage.getItem(KIDS_TOUR_KEY) || ""; } catch { return ""; } };
@@ -29,6 +30,10 @@ function kidsTourSetup(step) {
   if (lesson) Object.assign(lesson, { published: true, shareWithParents: true });
   const svc = kidsTourService(), key = svc && serviceKey(svc);
   if (step === "kiosk" && key) Object.assign(kiosk, { serviceKey: key, size: kiosk.size || "4x2", pin: "", step: "find", q: "", family: null, picked: [], records: [] });
+  // Reunification: some children still in class (the Bell family), so the gate has someone to release.
+  if (step === "reunify" && key && !S.list("checkins").some((x) => x.serviceKey === key && !x.out && x.by !== S.me().id)) {
+    checkInKids(familyOf("u-marcus").filter((p) => p.kind === "child").map((p) => p.id), key, "u-marcus", "kiosk");
+  }
   if (step === "pickup" && key) {
     // Someone to pick up: whoever was just checked in at the kiosk, or the Bell family.
     if (!S.list("checkins").some((x) => x.serviceKey === key && !x.out && x.by !== S.me().id)) checkInKids(familyOf("u-marcus").filter((p) => p.kind === "child").map((p) => p.id), key, "u-marcus", "kiosk");
@@ -52,7 +57,7 @@ function kidsTourSetup(step) {
   }
   S.save();
 }
-const KIDS_GO = { lesson: `build-${KIDS_LESSON}`, kiosk: "kiosk", pickup: "admin-checkin", parents: "parents" };
+const KIDS_GO = { lesson: `build-${KIDS_LESSON}`, kiosk: "kiosk", pickup: "admin-checkin", parents: "parents", reunify: "security-reunify" };
 
 Screens.kidsdemo = (step = "") => {
   if (!kidsTourOk()) return { redirect: "home" };
@@ -85,6 +90,8 @@ function kidsTourCardHtml(step, head, tail) {
     const fam = here.length ? here.filter((x) => x.by === here[here.length - 1].by) : [];
     say = fam.length ? html`<p><b>Pickup.</b> ${listJoin(fam.map((x) => firstName(x.childName)))} ${fam.length > 1 ? "are" : "is"} in class. Type <b>${fam[0].code}</b>, the code on the parent's tag, under Check out with a pickup code, then tap who's picking up.</p>`
       : html`<p><b>Everyone's been picked up.</b> Each child was released to someone on their family's list, and the roster shows who and when.</p>`;
+  } else if (step === "reunify") {
+    say = html`<p><b>Reunification.</b> If the building has to be cleared, the safety team sees every child still checked in, by room, from the same check-in records. At the family gate each child is released only to someone on their list, with the code from their tag and an ID, and every release is logged. In a real church, only the people given Security Command see this.</p>`;
   } else if (step === "parents") {
     say = html`<p><b>The parent portal.</b> On their own phone, a parent sees who's checked in and the pickup code, each class with its teacher and room, and what the class is learning. Try Check out, or open the lesson.</p>`;
   }
@@ -94,7 +101,7 @@ function kidsTourCardHtml(step, head, tail) {
 function kidsTourOn(head, tail) {
   const step = kidsTourStep();
   if (!step || !kidsTourOk()) return "";
-  const ok = { lesson: (head === "build" || head === "familypage") && tail === KIDS_LESSON, kiosk: head === "kiosk", pickup: head === "admin" && tail === "checkin" || head === "admin-checkin", parents: head === "parents" || head === "familypage" }[step];
+  const ok = { reunify: head === "security" && tail === "reunify", lesson: (head === "build" || head === "familypage") && tail === KIDS_LESSON, kiosk: head === "kiosk", pickup: head === "admin" && tail === "checkin" || head === "admin-checkin", parents: head === "parents" || head === "familypage" }[step];
   return ok ? step : "";
 }
 function kidsTourCard(head) {
