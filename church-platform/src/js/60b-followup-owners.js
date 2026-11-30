@@ -44,7 +44,7 @@ Forms["follow-remind"] = (d) => {
 };
 /** Sends each due reminder once, to whoever is following up. Runs on any staff device that's open. */
 function followRemindTick() {
-  if (!S.state?.current || !S.isMember() || !canFollow()) return;
+  if (!S.state?.current || !S.church() || !S.isMember() || !canFollow()) return;
   const t = today();
   S.list("followups").forEach((f) => {
     if (!f.remindAt || f.reminded === f.remindAt || f.remindAt > t || f.status === "closed" || !f.assignedTo) return;

@@ -23,7 +23,7 @@ const SENSITIVE_DOWNLOADS = [["statements-all", "finance", "Downloaded year-end 
 const sensitiveSeen = new Set();
 /** One line in the activity log when someone opens a sensitive screen, once per screen per sign-in. */
 function sensitiveNote(route) {
-  if (!S.state?.current || !S.isMember() || SANDBOX === "demo") return;
+  if (!S.state?.current || !S.church() || !S.isMember() || SANDBOX === "demo") return;
   for (const a of SENSITIVE_AREAS) for (const [r, what] of a.routes) {
     if (!what || !(route === r || route.startsWith(`${r}-`))) continue;
     const key = `${S.state.current}|${S.me().id}|${r}`;
