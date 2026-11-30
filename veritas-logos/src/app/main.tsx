@@ -315,7 +315,7 @@ function App() {
         )}
         <Boundary route={route}>{split ? <SplitView route={route} list={split} detail={node} /> : node}</Boundary>
       </main>
-      {wide && <DeskNav route={route} />}
+      {wide && <DeskNav route={route} tab={tab} />}
       <nav className="tabbar" aria-label="Main" hidden={wide}>
         {TABS.map((t) => {
           const on = t.id === "tools" ? toolsLit : t.id === "read" ? tab === "read" && !toolsLit : tab === t.id;

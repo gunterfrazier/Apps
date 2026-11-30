@@ -142,7 +142,7 @@ export function LibraryPage({ initialTab }: { initialTab?: string }) {
 
   return (
     <div className="page prose library-page">
-      <h1 className="page-title">My Library</h1>
+      <div className="tools-head"><h1 className="page-title">My Library</h1><a className="btn small" href="#new">New guide</a></div>
       <div className="segmented" role="tablist" aria-label="My Library">
         {LIBRARY_TABS.map((t) => <button type="button" key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{TAB_NAMES[t]}</button>)}
       </div>
