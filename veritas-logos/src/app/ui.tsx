@@ -8,8 +8,12 @@ import { navigate, openPeek, setPref, THEMES, useData, useUi } from "./store";
 import { CLAUDE_URL } from "./ai-client";
 import { contrastName, setContrast, useContrast } from "./contrast";
 
+// A failed load can be tried again from its error message: the message's button asks every failed load on the page
+// to run once more, so pages don't each need their own retry wiring.
+const RETRY = "vl-retry";
 export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[]): { data?: T; error?: Error; loading: boolean } {
   const [s, setS] = useState<{ data?: T; error?: Error; loading: boolean }>({ loading: true });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setS((p) => ({ ...p, loading: true, error: undefined }));
@@ -18,13 +22,30 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[]): { d
       (error) => live && setS({ error, loading: false }),
     );
     return () => { live = false; };
-  }, deps);
+  }, [...deps, attempt]);
+  const failed = Boolean(s.error);
+  useEffect(() => {
+    if (!failed) return;
+    const again = () => setAttempt((n) => n + 1);
+    window.addEventListener(RETRY, again);
+    window.addEventListener("online", again);
+    return () => { window.removeEventListener(RETRY, again); window.removeEventListener("online", again); };
+  }, [failed]);
   return s;
 }
 
 export const Loading = ({ label = "Loading" }: { label?: string }) => <div className="loading" role="status"><span className="dot" />{label}…</div>;
-export const ErrorNote = ({ error }: { error?: Error | null }) =>
-  error ? <p className="note warn">This couldn't load. Check your connection and try again.</p> : null;
+/** One way to say a load failed, everywhere: what happened, and a button to try again. */
+export const ErrorNote = ({ error }: { error?: Error | null }) => {
+  if (!error) return null;
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  return (
+    <div className="note warn error-note" role="alert">
+      <p>{offline ? "You're offline, so this couldn't load. It will try again when you're back online." : "This couldn't load. Check your connection and try again."}</p>
+      <button type="button" className="btn small" onClick={() => window.dispatchEvent(new Event(RETRY))}>Try again</button>
+    </div>
+  );
+};
 
 export function RefLink({ refText, children }: { refText: string; children?: ReactNode }) {
   return <button type="button" className="ref" onClick={() => openPeek(refText)}>{children ?? refText}</button>;
