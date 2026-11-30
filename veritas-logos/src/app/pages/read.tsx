@@ -1,22 +1,23 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useChapterRead, useMemorizing, toggleChapterRead, toggleMemory } from "./practice";
 import { pushHighlights, syncChapter } from "../youversion";
-import { chapterCount, getChapter, getVerseIn, isOnline, onlineNotice, OnlineTextError, GROUP_NAMES, OFFERED, refOf, translationInfo, verseCount, DEFAULT_TRANSLATION, type TranslationId } from "../../core/bible";
-import { getCrossRefs, decodeMorph, getVerseWords, normalizeStrongs, type WordTuple } from "../../core/lexicon";
+import { chapterCount, getChapter, getPassage, getVerseIn, isOnline, onlineNotice, OnlineTextError, GROUP_NAMES, OFFERED, refOf, translationInfo, verseCount, DEFAULT_TRANSLATION, type TranslationId } from "../../core/bible";
+import { decodeMorph, getVerseWords, normalizeStrongs, type WordTuple } from "../../core/lexicon";
 import { getSectionHeadings, readingWords, wordDifferences } from "../../core/reader-text";
 import { newId } from "../../core/guide";
 import { peopleInPassage } from "../../core/people";
 import { BOOKS, bookName, parseReference } from "../../core/references";
 import { BUILT_IN, builtInSaved, canReadAloud, mb, NO_SPEECH, usesBuiltIn } from "../speech";
 import { openPlayer, playChapter, resumeVerse, usePlayer } from "../player";
-import { readHash, rememberReadingSpot, type ReadRoute } from "../routes";
-import { getData, HIGHLIGHT_COLORS, navigate, setPref, toast, update, useData, type HighlightColor } from "../store";
+import { hashForReference, readHash, rememberReadingSpot, type ReadRoute } from "../routes";
+import { getData, HIGHLIGHT_COLORS, navigate, saveNow, setPref, toast, update, useData, type HighlightColor } from "../store";
 import { ErrorNote, Loading, Sheet, Tag, ThemeSelect, TranslationSelect, RefLink, useAsync, Empty } from "../ui";
 import { NotebookPicker } from "./notebook-collection";
 import { ReaderLexicon, ReaderWords, type WordSelection } from "./reader-words";
 import { namesInChapter, namesInVerse, type NameRef } from "../../core/names";
 import { NameOverview } from "./name-overview";
 import { addSectionsToGuide, InsightsPanel } from "./insights";
+import { RELATED_GROUPS, relatedPassages, type RelatedItem } from "../../core/related";
 import { HistoryOfInterpretation, passageWritersHash } from "./writers";
 import { EditionsPanel, Interlinear, VerseColumns } from "./texts";
 import { Backlinks, ScholarshipLinks, useMedia } from "./scholar-ui";
@@ -241,26 +242,80 @@ function CreedsCiting({ book, chapter, verse }: { book: number; chapter: number;
   return <><h4>Cited in creeds and confessions</h4><div className="chips">{data.map((d) => <a key={d.id} className="chip" href={`#creed-${d.id}`}>{d.name}</a>)}</div></>;
 }
 
-function LinksTab({ book, chapter, verse, translation }: { book: number; chapter: number; verse: number; translation: TranslationId }) {
-  const { data, loading, error } = useAsync(async () => {
-    const list = await getCrossRefs(book, chapter, verse, bookName);
-    const people = await peopleInPassage(refOf(book, chapter, verse));
-    return { list, people };
-  }, [book, chapter, verse, translation]);
-  if (loading) return <Loading />;
-  if (error) return <ErrorNote error={error} />;
+// ---------- Related passages ----------
+// Everything the app knows links to the passage, each with the relationship it was recorded under: quotations and
+// parallel wording, OpenBible.info cross-references, and possible allusions. Each can be read here without leaving the
+// verse, and added to a guide.
+function RelatedPreview({ refText, translation }: { refText: string; translation: TranslationId }) {
+  const { data, loading } = useAsync(() => getPassage(translation, refText), [refText, translation]);
+  if (loading) return <Loading label={`Loading ${refText}`} />;
+  if (!data) return <p className="note warn">{refText} isn't a reference this app can find.</p>;
   return (
-    <div>
-      <h4>Cross-references</h4>
-      {data!.list.length ? <ul className="link-list">{data!.list.map((x) => <li key={x.ref}><RefLink refText={x.ref} /></li>)}</ul> : <Empty>No cross-references for this verse.</Empty>}
-      <p className="fine">From OpenBible.info, strongest first.</p>
+    <div className="related-preview">
+      <div className="scripture small">
+        {data.parts.map((p, i) => <p key={i}>{data.parts.length > 1 && <strong>{p.label} </strong>}{p.verses.map((v) => <span key={v.verse}><sup>{v.verse}</sup>{v.text || "(not in this translation)"} </span>)}</p>)}
+      </div>
+      <p className="fine">{translationInfo(data.translation).name}</p>
+    </div>
+  );
+}
+
+function RelatedRow({ item, translation, from }: { item: RelatedItem; translation: TranslationId; from: string }) {
+  const [open, setOpen] = useState(false);
+  const id = `rel-${item.ref.replace(/[^a-z0-9]+/gi, "-")}`;
+  const hash = hashForReference(item.ref);
+  return (
+    <li className={`related-row${open ? " open" : ""}`}>
+      <div className="related-line">
+        <button type="button" className="related-ref" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <span className="related-chev" aria-hidden="true">{open ? "▾" : "▸"}</span>{item.ref}
+        </button>
+        {item.shared && <span className="shared">“{item.shared}”</span>}
+      </div>
+      {open && (
+        <div id={id} className="related-body">
+          <RelatedPreview refText={item.ref} translation={translation} />
+          <div className="action-row">
+            <AddToGuide reference={item.ref} small guideTitle={from} note={`${item.label === "Possible link" ? "Possible link to" : item.label === "Cross-reference" ? "Cross-reference from" : `${item.label} (with)`} ${from}`} />
+            {hash && <a className="btn small" href={`#${hash}`}>Open in Reader</a>}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function RelatedTab({ book, chapter, verse, end, translation }: { book: number; chapter: number; verse: number; end: number; translation: TranslationId }) {
+  const from = refOf(book, chapter, verse, end > verse ? end : undefined);
+  const { data, loading, error } = useAsync(async () => ({
+    items: await relatedPassages(book, chapter, verse, end),
+    people: await peopleInPassage(from),
+  }), [book, chapter, verse, end]);
+  if (loading) return <Loading label="Finding related passages" />;
+  if (error || !data) return <ErrorNote error={error} />;
+  return (
+    <div className="related">
+      <p className="fine">Tap a passage to read it here. Your place in {from} stays put.</p>
+      {RELATED_GROUPS.map((g) => {
+        const items = data.items.filter((x) => x.label === g.label);
+        if (!items.length) return null;
+        return (
+          <section key={g.label}>
+            <h4>{g.title}</h4>
+            {g.note && <p className="fine">{g.note}</p>}
+            <ul className="related-list">{items.map((x) => <RelatedRow key={x.ref} item={x} translation={translation} from={from} />)}</ul>
+          </section>
+        );
+      })}
+      {!data.items.length && <Empty>No related passages are recorded for {from}.</Empty>}
       <CreedsCiting book={book} chapter={chapter} verse={verse} />
-      {data!.people.length > 0 && (
+      {data.people.length > 0 && (
         <>
-          <h4>People named in this verse</h4>
-          <ul className="link-list">{data!.people.map((p) => <li key={p.id}><a href={`#person-${p.id}`}>{p.name}</a><span className="shared">{p.title}</span></li>)}</ul>
+          <h4>People named here</h4>
+          <ul className="link-list">{data.people.map((p) => <li key={p.id}><a href={`#person-${p.id}`}>{p.name}</a><span className="shared">{p.title}</span></li>)}</ul>
         </>
       )}
+      <p className="fine">Quotations and parallels are found by matching the wording of OpenBible.info cross-references across translations. A loose paraphrase can be missed.</p>
     </div>
   );
 }
@@ -291,7 +346,7 @@ function NoteEditor({ noteKey, reference }: { noteKey: string; reference: string
 }
 
 // ---------- The sheet for a verse or passage ----------
-const STUDY_TABS = [["context", "Context"], ["words", "Words"], ["sources", "Sources"]] as const;
+const STUDY_TABS = [["context", "Context"], ["words", "Words"], ["related", "Related"]] as const;
 type StudyTab = (typeof STUDY_TABS)[number][0];
 
 function VerseCompare({ compact = false }: { compact?: boolean }) {
@@ -316,23 +371,38 @@ function VerseCompare({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Adds a verse, a passage or a chapter to a study guide: the one you choose, or a new one. */
-function AddToGuide({ reference, small }: { reference: string; small?: boolean }) {
+/**
+ * Adds a verse, a passage or a chapter to a study guide: one you already have, or a new one. Says where it went with a
+ * link to open the guide, and if this browser won't save, keeps the choice so you can try again.
+ */
+function AddToGuide({ reference, small, note, guideTitle }: { reference: string; small?: boolean; note?: string; guideTitle?: string }) {
   const { guides, prefs } = useData();
   const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<{ ok: true; id: string; title: string; created: boolean } | { ok: false; target: string | null } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const add = (id: string | null) => {
     setOpen(false);
-    addSectionsToGuide([{ id: newId(), kind: "passage", heading: reference, origin: "assembled", ref: reference }], reference, guides, id, prefs.translation, prefs.lens);
+    const section = { id: newId(), kind: "passage" as const, heading: reference, origin: "assembled" as const, ref: reference, ...(note ? { body: note } : {}) };
+    const where = addSectionsToGuide([section], guideTitle ?? reference, getData().guides, id, prefs.translation, prefs.lens, true);
+    setResult(saveNow() ? { ok: true, ...where } : { ok: false, target: id });
   };
   const recent = [...guides].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 8);
   return (
     <>
-      <button type="button" className={small ? "btn small" : "btn"} onClick={() => (recent.length ? setOpen(true) : add(null))}>Add to guide</button>
+      <button type="button" ref={button} className={small ? "btn small" : "btn"} onClick={() => { setResult(null); setOpen(true); }}>Add to guide</button>
+      {result && (
+        <p className={`guide-added${result.ok ? "" : " note warn"}`} role="status">
+          {result.ok
+            ? <>{result.created ? <>Started the guide “{result.title}” with {reference}.</> : <>Added {reference} to “{result.title}”.</>} <a href={`#guide-${result.id}`}>Open guide</a></>
+            : <>Couldn't save {reference} to this browser. <button type="button" className="link-btn" onClick={() => add(result.target)}>Try again</button></>}
+        </p>
+      )}
       {open && (
-        <Sheet title={`Add ${reference} to a guide`} onClose={() => setOpen(false)}>
+        <Sheet title={`Add ${reference} to a guide`} onClose={() => { setOpen(false); button.current?.focus({ preventScroll: true }); }}>
           <div className="guide-pick">
-            {recent.map((g) => <button type="button" key={g.id} className="btn" onClick={() => add(g.id)}>{g.title || "Untitled guide"}</button>)}
-            <button type="button" className="btn primary" onClick={() => add(null)}>Start a new guide</button>
+            <button type="button" className="btn primary" onClick={() => add(null)}>New guide: {guideTitle ?? reference}</button>
+            {recent.length > 0 && <h4>Or add to an existing guide</h4>}
+            {recent.map((g) => <button type="button" key={g.id} className="btn" onClick={() => add(g.id)}>{g.title || "Untitled guide"}<span className="fine"> · {g.sections.length} {g.sections.length === 1 ? "section" : "sections"}</span></button>)}
           </div>
         </Sheet>
       )}
@@ -382,9 +452,9 @@ function VerseNamesRow({ book, chapter, verse, end, onName }: { book: number; ch
   );
 }
 
-function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onWords, onNote, onClose, onName }: {
+function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, onWords, onRelated, onNote, onClose, onName }: {
   book: number; chapter: number; verse: number; end?: number; total: number;
-  onEndChange: (end: number) => void; onStudy: () => void; onWords: () => void; onNote: () => void; onClose: () => void; onName: (n: NameRef) => void;
+  onEndChange: (end: number) => void; onStudy: () => void; onWords: () => void; onRelated: () => void; onNote: () => void; onClose: () => void; onName: (n: NameRef) => void;
 }) {
   const { bookmarks, highlights } = useData();
   const last = end ?? verse;
@@ -412,6 +482,7 @@ function VerseActions({ book, chapter, verse, end, total, onEndChange, onStudy, 
       <div className="verse-study-row">
         <button type="button" className="btn primary verse-study-action" onClick={onStudy}>{whole ? "Study chapter" : last > verse ? "Study passage" : "Study verse"}</button>
         <button type="button" className="btn verse-words-action" onClick={onWords} aria-label={`Hebrew and Greek words in ${reference}`}>Words</button>
+        <button type="button" className="btn verse-related-action" onClick={onRelated} aria-label={`Passages related to ${reference}`}>Related</button>
       </div>
       {!whole && <VerseNamesRow book={book} chapter={chapter} verse={verse} end={last} onName={onName} />}
       <div className="verse-colors" role="group" aria-label="Highlight">
@@ -488,6 +559,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
         </div>
         <button type="button" className="btn small" aria-pressed={marked} onClick={() => toggleBookmark(rangeKey)}>{marked ? "Saved ✓" : end > verse ? "Save passage" : "Save verse"}</button>
         <button type="button" className="btn small" onClick={() => setShowNote(true)}>Add note</button>
+        <AddToGuide reference={reference} small />
         <MemorizeButton book={book} chapter={chapter} verse={verse} end={end} />
         {docked && <VerseCompare compact />}
       </div>
@@ -509,8 +581,8 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
       <div id="study-tab-content" role="tabpanel" aria-labelledby={`study-tab-${tab}`}>
         {tab === "context" && (
           <>
-            <InsightsPanel reference={reference} translation={prefs.translation} />
-            <details className="study-detail"><summary>Cross-references and people</summary><LinksTab book={book} chapter={chapter} verse={verse} translation={prefs.translation} /></details>
+            <InsightsPanel reference={reference} translation={prefs.translation} linksElsewhere />
+            <details className="study-detail"><summary>History of interpretation</summary><HistoryOfInterpretation reference={reference} compact /></details>
             <a className="btn small" href={`#places-${passage}`}>Places</a>
           </>
         )}
@@ -520,7 +592,7 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
             <details className="study-detail"><summary>Text comparison and editions</summary><TextTab book={book} chapter={chapter} verse={verse} /></details>
           </>
         )}
-        {tab === "sources" && <HistoryOfInterpretation reference={reference} compact />}
+        {tab === "related" && <RelatedTab book={book} chapter={chapter} verse={verse} end={end} translation={prefs.translation} />}
       </div>
       <details className="study-detail">
         <summary>More verse actions</summary>
@@ -529,7 +601,6 @@ function VerseSheet({ book, chapter, verse, end, onEndChange, onClose, docked, i
             aria-label={`Highlight ${color}`} aria-pressed={selectedColor === color} onClick={() => setColor(selectedColor === color ? null : color)} />)}
         </div>
         <div className="action-row">
-          <AddToGuide reference={reference} small />
           <ShareButtons book={book} chapter={chapter} verse={verse} end={end} whole={verse === 1 && end === total && end > 1} small />
           <PictureButton book={book} chapter={chapter} verse={verse} end={end} whole={verse === 1 && end === total && end > 1} small />
           <NotebookPicker entry={`passage:${rangeKey}`} title={reference} onSave={(d) =>
@@ -1029,7 +1100,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       )}
       {showTray && sheet && <VerseActions key={sheet.verse} book={book} chapter={chapter} verse={sheet.verse} end={sheet.end} total={verses?.length ?? sheet.end ?? sheet.verse}
         onEndChange={(end) => setSheet({ ...sheet, end: end > sheet.verse ? end : undefined })}
-        onStudy={() => setSheet({ ...sheet, panel: "study" })} onWords={() => setSheet({ ...sheet, panel: "study", tab: "words" })}
+        onStudy={() => setSheet({ ...sheet, panel: "study" })} onWords={() => setSheet({ ...sheet, panel: "study", tab: "words" })} onRelated={() => setSheet({ ...sheet, panel: "study", tab: "related" })}
         onNote={() => setSheet({ ...sheet, panel: "note" })} onClose={closeTray} onName={openName} />}
       {!wide && verseSheet}
       {menu && <VerseMenu at={menu} book={book} chapter={chapter} translation={translation} onClose={() => setMenu(null)}

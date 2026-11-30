@@ -1393,8 +1393,8 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
 .art-photo .fine { flex: 1 1 240px; }
 
 /* Study and Words side by side at the top of the verse menu (read.tsx VerseActions). */
-.verse-study-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
-.verse-study-row .verse-words-action { padding-inline: 1.1rem; }
+.verse-study-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .4rem; }
+.verse-study-row :is(.verse-words-action, .verse-related-action) { padding-inline: 1rem; }
 .back-to-reading { display: inline-block; margin-bottom: .6rem; }
 
 /* ---------- Choose linking Scriptures (guides.tsx LinkPicker) ---------- */
@@ -1460,3 +1460,20 @@ html.no-tabbar.has-mini-player .kids-app { padding-bottom: calc(var(--mini-h) + 
   .verse-quick-actions::-webkit-scrollbar { display: none; }
   .verse-quick-actions > .btn { flex: none; white-space: nowrap; }
 }
+
+/* ---------- Redesign: related passages and guides ---------- */
+/* Read each related passage in place, then add it to a guide. */
+.related-list { list-style: none; padding: 0; margin: var(--sp-1) 0 var(--sp-3); }
+.related-row { border-bottom: 1px solid var(--line); }
+.related-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); }
+.related-ref { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--touch); padding: 0 var(--sp-1) 0 0; border: 0; background: none; color: var(--accent-strong); font-weight: 600; cursor: pointer; text-align: left; }
+.related-ref:hover { text-decoration: underline; }
+.related-chev { display: inline-block; width: 1em; color: var(--ink-3); }
+.related-row .shared { color: var(--ink-3); font-size: .85rem; }
+.related-body { padding: 0 0 var(--sp-3) calc(1em + var(--sp-2)); }
+.related-preview { background: var(--surface-2); border-radius: var(--radius-m); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2); }
+.related-preview .scripture.small { font-size: 1.02rem; }
+.guide-added { flex-basis: 100%; margin: var(--sp-2) 0 0; font-size: .88rem; }
+.guide-added a { font-weight: 600; }
+.study-toolbar .guide-added { width: 100%; }
+@media (max-width: 719px) { .verse-quick-actions .guide-added { flex: none; white-space: normal; } }
