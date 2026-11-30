@@ -17,13 +17,31 @@ export function SaveToGuide({ what, guideTitle, sections, label = "Add to guide"
 }) {
   const { guides, prefs } = useData();
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<{ ok: true; id: string; title: string; created: boolean } | { ok: false; target: string | null } | null>(null);
+  const [result, setResult] = useState<{ ok: true; id: string; title: string; created: boolean; already?: boolean } | { ok: false; target: string | null; where: { id: string; title: string; created: boolean } } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const busy = useRef(false);
   const add = (id: string | null) => {
+    // One save per choice: a second tap, or a retry after it worked, doesn't add the passage twice.
+    if (busy.current) return;
+    busy.current = true;
+    setTimeout(() => { busy.current = false; }, 600);
     setOpen(false);
-    const where = addSectionsToGuide(sections(), guideTitle, getData().guides, id, prefs.translation, prefs.lens, true);
-    setResult(saveNow() ? { ok: true, ...where } : { ok: false, target: id });
+    const adding = sections();
+    const refs = adding.map((x) => x.ref).filter(Boolean);
+    const all = getData().guides;
+    const target = id ? all.find((g) => g.id === id) : all.find((g) => g.title === guideTitle && refs.length > 0 && refs.every((r) => g.sections.some((x) => x.ref === r)));
+    if (target && refs.length && refs.every((r) => target.sections.some((x) => x.ref === r))) {
+      setResult({ ok: true, id: target.id, title: target.title || "Untitled guide", created: false, already: true });
+      return;
+    }
+    const where = addSectionsToGuide(adding, guideTitle, all, id, prefs.translation, prefs.lens, true);
+    setResult(saveNow() ? { ok: true, ...where } : { ok: false, target: id, where });
   };
+  // The passage is already in the guide on this page; trying again only writes it to the browser.
+  const retry = (failed: { where: { id: string; title: string; created: boolean } }) => {
+    if (saveNow()) setResult({ ok: true, ...failed.where });
+  };
+  const targetName = (id: string | null) => (id ? `“${guides.find((g) => g.id === id)?.title || "Untitled guide"}”` : `a new guide, “${guideTitle}”`);
   const recent = [...guides].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 8);
   return (
     <>
@@ -31,8 +49,8 @@ export function SaveToGuide({ what, guideTitle, sections, label = "Add to guide"
       {result && (
         <p className={`guide-added${result.ok ? "" : " note warn"}`} role="status">
           {result.ok
-            ? <>{result.created ? <>Started the guide “{result.title}” with {what}.</> : <>Added {what} to “{result.title}”.</>} <a href={`#guide-${result.id}`}>Open guide</a></>
-            : <>Couldn't save {what} to this browser. <button type="button" className="link-btn" onClick={() => add(result.target)}>Try again</button></>}
+            ? <>{result.already ? <>{what} is already in “{result.title}”.</> : result.created ? <>Started the guide “{result.title}” with {what}.</> : <>Added {what} to “{result.title}”.</>} <a href={`#guide-${result.id}`}>Open guide</a></>
+            : <>Couldn't save {what} to {result.where.created ? `a new guide, “${result.where.title}”` : targetName(result.target)}: this browser's storage is full or turned off. Your choice is kept. <button type="button" className="link-btn" onClick={() => retry(result)}>Try again</button></>}
         </p>
       )}
       {open && (

@@ -10,7 +10,9 @@ npm run build
 cd dist && python3 -m http.server 8080 &          # any static server
 pip install playwright                              # once
 CHROME=/path/to/chrome python3 test/e2e/p0_related_to_guide.py http://localhost:8080/app/ ./shot 390
+python3 test/e2e/p0_guide_destinations.py http://localhost:8080/app/ 390   # new, existing, repeat, failed save + retry, reload
 python3 test/e2e/p0_related_to_guide.py http://localhost:8080/app/ ./shot 1440
+python3 test/e2e/p0_guide_destinations.py http://localhost:8080/app/ 390   # new, existing, repeat, failed save + retry, reload
 python3 test/e2e/p1_search_parallel_words_library.py http://localhost:8080/app/ 390
 python3 test/e2e/p2_compare_to_guide.py http://localhost:8080/app/ 360
 python3 test/e2e/p4_tools_dock_deep_dive.py http://localhost:8080/app/ 390 [shots-dir]   # Tools tab, search dock, tool box, Deep dive
