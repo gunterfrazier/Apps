@@ -114,7 +114,7 @@ const secretKey = (k) => k.startsWith("sb_secret_") || (k.split(".").length === 
 if (accounts && secretKey(accounts.key)) throw new Error("site.config.json: accounts.key must be the publishable key, never a secret one");
 const browserConfig = JSON.stringify({ bibleTextsUrl: site.bibleTextsUrl || undefined, claudeUrl: site.claudeUrl || undefined, accounts }).replaceAll("<", "\\u003c");
 const siteConfig = `<script>window.VERITAS_CONFIG = ${browserConfig};</script>`;
-fs.writeFileSync("dist/index.html", shell("Veritas Logos: Free Bible Study &amp; Teaching Guides", "app", siteConfig));
+fs.writeFileSync("dist/index.html", shell("Veritas Logos: Free Bible Study &amp; Teaching Guides", "app", siteConfig).replace('content="#ffffff"', 'content="#faf8f4"'));
 fs.writeFileSync("dist/embed.html", shell("Veritas Logos", "embed"));
 
 const options = {
@@ -137,14 +137,17 @@ fs.mkdirSync("src/.gen", { recursive: true });
 fs.writeFileSync("src/.gen/app-entry.ts", 'import "../app/styles.css";\nimport "../app/main";\n');
 fs.writeFileSync("src/.gen/embed-entry.ts", `${cssEntry}import "../embed/embed-styles.css";\nimport "../embed/embed";\n`);
 // account.js is the sign-in code for the website (src/account). The app loads it only where accounts are on.
-options.entryPoints = { app: "src/.gen/app-entry.ts", embed: "src/.gen/embed-entry.ts", "voice-worker": "src/voice/worker.ts", account: "src/account/account.ts" };
+options.entryPoints = { embed: "src/.gen/embed-entry.ts", "voice-worker": "src/voice/worker.ts", account: "src/account/account.ts" };
+// The app on its own, split: screens the Reader never needs (the Family library and its stories, the timelines) load
+// when first opened, from dist/chunks/, so opening a chapter doesn't wait for them. The offline worker keeps the chunks.
+const appOptions = { ...options, entryPoints: { app: "src/.gen/app-entry.ts" }, splitting: true, chunkNames: "chunks/[name]-[hash]" };
 
 function writeOfflineWorker() {
   const files = (dir) => fs.readdirSync(path.join("dist", dir), { withFileTypes: true }).flatMap((entry) => {
     const rel = `${dir}/${entry.name}`;
     return entry.isDirectory() ? files(rel) : [rel];
   }).sort();
-  const shell = ["index.html", "app.js", "app.css", "manifest.webmanifest", ...files("icons")];
+  const shell = ["index.html", "app.js", "app.css", "manifest.webmanifest", ...files("icons"), ...(fs.existsSync("dist/chunks") ? files("chunks") : [])];
   if (voice) shell.push("voice-worker.js", voice.manifest);
   const data = files("data").filter((rel) => rel.endsWith(".json"));
   const translations = {};
@@ -168,13 +171,21 @@ function writeOfflineWorker() {
 
 if (watch) {
   const ctx = await esbuild.context(options);
+  const appCtx = await esbuild.context(appOptions);
   await ctx.rebuild();
+  await appCtx.rebuild();
   writeOfflineWorker();
   await ctx.watch();
+  await appCtx.watch();
   const { port } = await ctx.serve({ servedir: "dist", port: 5173 });
   console.log(`Serving at http://localhost:${port}`);
 } else {
   await esbuild.build(options);
+  await esbuild.build(appOptions);
+  // The chunks app.js imports at once are fetched alongside it rather than after it's read.
+  const preload = [...new Set([...fs.readFileSync("dist/app.js", "utf8").matchAll(/from"\.\/(chunks\/chunk-[A-Z0-9]+\.js)"/g)].map((m) => m[1]))]
+    .map((f) => `<link rel="modulepreload" href="${f}">`).join("");
+  fs.writeFileSync("dist/index.html", fs.readFileSync("dist/index.html", "utf8").replace('<link rel="stylesheet" href="app.css">', `<link rel="stylesheet" href="app.css">${preload}`));
   writeOfflineWorker();
   await esbuild.build({ entryPoints: ["server/server.ts"], bundle: true, platform: "node", format: "esm", target: "node22", outfile: "dist-server/server.js", external: ["node:*"], banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" }, logLevel: "warning" });
   const size = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).reduce((a, f) => a + size(path.join(p, f)), 0) : fs.statSync(p).size);

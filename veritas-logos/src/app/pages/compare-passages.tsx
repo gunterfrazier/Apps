@@ -44,7 +44,7 @@ function PassageText({ refText, translation }: { refText: string; translation: T
   if (loading) return <Loading label={`Loading ${refText}`} />;
   if (!data) return <p className="note warn">{refText} couldn't be read.</p>;
   return (
-    <div className="scripture small cmp-text">
+    <div className="scripture small cmp-text" tabIndex={0} role="region" aria-label={`${refText} text`}>
       {data.parts.map((p, i) => <p key={i}>{data.parts.length > 1 && <strong>{p.label} </strong>}{p.verses.map((v) => <span key={v.verse}><sup>{v.verse}</sup>{v.text || "(not in this translation)"} </span>)}</p>)}
     </div>
   );

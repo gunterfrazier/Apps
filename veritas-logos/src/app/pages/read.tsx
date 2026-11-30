@@ -686,7 +686,7 @@ export function ReadPage({ route }: { route: ReadRoute | null }) {
       else if (e.key === "n" || e.key === "N") { const v = sheet?.verse ?? route?.verse; if (v) { e.preventDefault(); setSheet({ verse: v, end: sheet?.end, panel: "note" }); } }
       else if (e.key === "o" || e.key === "O") { e.preventDefault(); setPref("showOriginal", !getData().prefs.showOriginal); }
       else if (e.key === "?") { e.preventDefault(); setKeysHelp(true); }
-      else if (e.key === "Escape" && sheet) { setSheet(null); }
+      else if (e.key === "Escape" && sheet) { setSheet(null); requestAnimationFrame(() => verseTrigger.current?.focus({ preventScroll: true })); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
