@@ -97,6 +97,8 @@ function RecentWork() {
         </section>
       )}
       <div className="library-shortcuts" aria-label="More in My Library">
+        <a className="btn" href="#guides">Study guides{guides.length ? ` (${guides.length})` : ""}</a>
+        <a className="btn" href="#library-marks">Saved passages{bookmarks.length ? ` (${bookmarks.length})` : ""}</a>
         <a className="btn" href="#memorize">Memory verses{memory.length ? ` (${memory.length})` : ""}</a>
         <a className="btn" href="#reading">Reading progress{Object.keys(chaptersRead).length ? ` (${Object.keys(chaptersRead).length} chapters)` : ""}</a>
         <a className="btn" href="#sources">My sources</a>
@@ -153,12 +155,12 @@ export function LibraryPage({ initialTab }: { initialTab?: string }) {
 
       {tab === "marks" && (
         <>
-          <h3>Bookmarks</h3>
-          {bookmarks.length ? <ul className="link-list">{bookmarks.map((k) => <li key={k}><RefLink refText={passageMarkReference(k) ?? k} /></li>)}</ul> : <Empty>No bookmarks yet.</Empty>}
+          <h3>Saved passages</h3>
+          {bookmarks.length ? <ul className="link-list">{bookmarks.map((k) => <li key={k}><RefLink refText={passageMarkReference(k) ?? k} /></li>)}</ul> : <Empty>No saved passages yet. In the Reader, tap a verse and choose Save verse.</Empty>}
           <h3>Highlights</h3>
-          {hlList.length ? <ul className="link-list">{hlList.map(([k, c]) => <li key={k}><span className={`swatch inline hl-${c}`} /><RefLink refText={passageMarkReference(k) ?? k} /></li>)}</ul> : <Empty>No highlights yet.</Empty>}
+          {hlList.length ? <ul className="link-list">{hlList.map(([k, c]) => <li key={k}><span className={`swatch inline hl-${c}`} /><RefLink refText={passageMarkReference(k) ?? k} /></li>)}</ul> : <Empty>No highlights yet. Tap a verse in the Reader and pick a colour.</Empty>}
           <h3>Saved people</h3>
-          {figures.length ? <ul className="link-list">{figures.map((id) => <li key={id}><a href={`#person-${id}`}>{getFigure(id)?.name ?? id}</a></li>)}</ul> : <Empty>No saved people yet.</Empty>}
+          {figures.length ? <ul className="link-list">{figures.map((id) => <li key={id}><a href={`#person-${id}`}>{getFigure(id)?.name ?? id}</a></li>)}</ul> : <Empty>No saved people yet. Open a person from People and choose Save.</Empty>}
         </>
       )}
 
