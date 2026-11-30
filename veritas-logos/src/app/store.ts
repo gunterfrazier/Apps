@@ -148,15 +148,22 @@ const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveFailed = false;
 
-function writeNow() {
+function writeNow(): boolean {
   saveTimer = null;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     saveFailed = false;
+    return true;
   } catch {
     if (!saveFailed) toast("Couldn't save to this browser. Back up your work from Library.");
     saveFailed = true;
+    return false;
   }
+}
+/** Writes to this browser now, for an action that confirms it saved (adding to a guide). False if the browser refused. */
+export function saveNow(): boolean {
+  if (saveTimer) clearTimeout(saveTimer);
+  return writeNow();
 }
 function persist() {
   if (saveTimer) clearTimeout(saveTimer);

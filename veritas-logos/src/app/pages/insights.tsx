@@ -16,16 +16,19 @@ import { symbolsHash } from "./symbols-link";
 import { Empty, ErrorNote, Loading, LensSelect, OriginTag, RefLink, RefText, Tag, useAsync, NoAiNote } from "../ui";
 
 /** Adds sections to the guide being worked on, starting one if needed. */
-export function addSectionsToGuide(sections: GuideSection[], title: string, guides: Guide[], activeId: string | null, translation: TranslationId, lens: LensId) {
+/** Adds sections to a guide, or starts a new one. Returns where they went, so the caller can link to it. */
+export function addSectionsToGuide(sections: GuideSection[], title: string, guides: Guide[], activeId: string | null, translation: TranslationId, lens: LensId, quiet = false): { id: string; title: string; created: boolean } {
   const active = guides.find((g) => g.id === activeId);
   if (active) {
     saveGuide({ ...active, sections: [...active.sections, ...sections] });
-    toast(`Added to "${active.title}"`);
-  } else {
-    const now = new Date().toISOString();
-    saveGuide({ id: newId("g"), title, format: "inductive", lens, translation: localTranslation(translation), createdAt: now, updatedAt: now, sections, subtitle: "Started from the reader" });
-    toast("Started a new guide. Find it under Guides.");
+    if (!quiet) toast(`Added to "${active.title}"`);
+    return { id: active.id, title: active.title || "Untitled guide", created: false };
   }
+  const now = new Date().toISOString();
+  const id = newId("g");
+  saveGuide({ id, title, format: "inductive", lens, translation: localTranslation(translation), createdAt: now, updatedAt: now, sections, subtitle: "Started from the reader" });
+  if (!quiet) toast("Started a new guide. Find it in My Library.");
+  return { id, title, created: true };
 }
 
 function LinkList({ items }: { items: { ref: string; shared?: string }[] }) {
@@ -36,16 +39,16 @@ function LinkList({ items }: { items: { ref: string; shared?: string }[] }) {
   );
 }
 
-export function InsightsPanel({ reference, translation }: { reference: string; translation: TranslationId }) {
+export function InsightsPanel({ reference, translation, linksElsewhere }: { reference: string; translation: TranslationId; linksElsewhere?: boolean }) {
   return (
     <>
       <TyndaleNotes key={reference} reference={reference} />
-      <PassageInsights reference={reference} translation={translation} />
+      <PassageInsights reference={reference} translation={translation} linksElsewhere={linksElsewhere} />
     </>
   );
 }
 
-function PassageInsights({ reference, translation }: { reference: string; translation: TranslationId }) {
+function PassageInsights({ reference, translation, linksElsewhere }: { reference: string; translation: TranslationId; linksElsewhere?: boolean }) {
   const { prefs, guides, activeGuideId } = useData();
   const lens = prefs.lens;
   const [explore, setExplore] = useState<{ heading: string; kind: string; text: string } | null>(null);
@@ -74,7 +77,7 @@ function PassageInsights({ reference, translation }: { reference: string; transl
       <ExegesisBlock compact reference={data.reference} translation={translation} lens={lens} onAdd={(n) => addSectionsToGuide(n, data.reference, guides, activeGuideId, translation, lens)} />
       {explore && <ExploreSheet where={data.reference} context={{ ...explore, refs: [data.reference], lens, translation }} onClose={() => setExplore(null)} onAdd={(n) => { addSectionsToGuide([n], data.reference, guides, activeGuideId, translation, lens); setExplore(null); }} />}
 
-      <section>
+      {!linksElsewhere && <section>
         <div className="sec-head"><h3>Quoted and referenced</h3><span className="sec-actions">{linkCount > 0 && <button type="button" className="link-btn" onClick={() => setExplore({ heading: `Quoted and referenced: ${data.reference}`, kind: "crossrefs", text: [...data.quotes, ...data.quotedBy, ...data.parallels, ...data.possibleAllusions].map((q) => q.ref).join("; ") })}>Explore</button>}{linkCount > 0 && <button type="button" className="link-btn" onClick={addLinks}>Add to guide</button>}</span></div>
         {data.quotes.length > 0 && <><h4>This passage quotes</h4><LinkList items={data.quotes} /></>}
         {data.quotedBy.length > 0 && <><h4>Quoted in</h4><LinkList items={data.quotedBy} /></>}
@@ -88,7 +91,7 @@ function PassageInsights({ reference, translation }: { reference: string; transl
         )}
         {!linkCount && <Empty>No direct quotations were found for this passage.</Empty>}
         <p className="fine">Quotations and parallels are found by matching the wording of OpenBible.info cross-references across translations, so you can check each one by its shared words. A loose paraphrase can be missed.</p>
-      </section>
+      </section>}
 
       <section>
         <div className="sec-head"><h3>Cited in historic confessions</h3><span className="sec-actions">{data.confessions.length > 0 && <button type="button" className="link-btn" onClick={() => setExplore({ heading: `Confessions on ${data.reference}`, kind: "views", text: data.confessions.map((c) => `${c.docName} ${c.label}: ${c.text}`).join("\n") })}>Explore</button>}{data.confessions.length > 0 && <button type="button" className="link-btn" onClick={addConfessions}>Add to guide</button>}</span></div>
