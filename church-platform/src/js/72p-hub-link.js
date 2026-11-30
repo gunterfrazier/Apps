@@ -105,7 +105,7 @@ function hubTakeRecords(list) {
   if (changed) { S.save(); render(); }
 }
 setInterval(() => { if (HubLink.status === "on" && S.state?.current) { const list = hubOutgoing(); if (list.length) hubSend({ type: "records", list }); } }, 2000);
-setTimeout(() => { hubResume().catch(() => {}); }, 1200);
+setTimeout(() => { if (HubLink.addr) hubResume().catch(() => {}); }, 1200);
 
 // ----- #hub: the booth computer's page -----
 let hubStatus = null;
