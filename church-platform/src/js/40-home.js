@@ -303,9 +303,10 @@ Screens.home = () => {
       ${(() => { const asks = pendingAsks(); return asks.length ? html`<a class="alert ask" href="#serving">${icon("hand")}<div><b>Can you serve?</b><span>${asks[0][1].position}, ${planLabel(asks[0][0])}${asks.length > 1 ? ` and ${plural(asks.length - 1, "more request")}` : ""}</span></div></a>` : ""; })()}
       ${deactAlerts()}
       ${urgent.map((n) => html`<a class="alert" href="#news-${n.id}">${icon("bell")}<div><b>${n.title}</b><span>${n.body}</span></div></a>`)}
-      ${(() => { const on = homeLayout(c).filter((x) => x.on && sections[x.id]), hero = on.find((x) => x.id === "hero");
-        // The next service and its directions come first, under any urgent news; then what's personal, then the rest.
-        return html`${hero ? sections.hero() : ""}${homeNext()}${installNudge()}${on.filter((x) => x !== hero).map((x) => sections[x.id]())}`; })()}`,
+      ${(() => { const on = homeLayout(c).filter((x) => x.on && sections[x.id]), lead = on[0]?.id === "hero" ? on[0] : null;
+        // With Next service first in the church's Home layout (the default), it leads, under any urgent news, then
+        // what's personal; a church that moved something else to the top keeps its order, with For you at the top.
+        return html`${lead ? sections.hero() : ""}${homeNext()}${installNudge()}${on.filter((x) => x !== lead).map((x) => sections[x.id]())}`; })()}`,
   };
 };
 /** "Next service": its day and time, campus, Directions and Watch, first on Home. It carries the hero photo (Admin,
