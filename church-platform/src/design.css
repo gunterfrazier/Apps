@@ -1103,3 +1103,11 @@ html[data-theme="dark"] :is(.rows, .panel), html[data-theme="sanctuary"] :is(.ro
 .hero-card.next .hero-btns .hero-btn:nth-child(3) { grid-column: 1 / -1; }
 .tabs a { font-size: .78rem; }
 .tabs a svg.i { width: 50px; height: 30px; padding: 2px 12px; }
+
+/* ---------- The opening animation (src/index.html) ---------- */
+#intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #1b2f4a; transition: opacity .45s ease; cursor: pointer; }
+#intro[hidden] { display: none; }
+#intro.out { opacity: 0; pointer-events: none; }
+#intro video { width: 100%; height: 100%; object-fit: contain; background: #1b2f4a; }
+#intro .intro-skip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: rgba(243, 238, 228, .14); color: #f3eee4; font: 600 .9rem Inter, system-ui, sans-serif; cursor: pointer; }
+#intro .intro-skip:focus-visible { outline: 3px solid #e0be82; outline-offset: 2px; }
