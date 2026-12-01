@@ -17,7 +17,7 @@ const THEME_FONTS = [
 const THEME_CORNERS = [["round", "Round", "Soft cards, pill buttons"], ["soft", "Soft", "Gently rounded"], ["square", "Square", "Crisp and minimal"]];
 const THEME_HEADERS = [["light", "Light", "Matches the page"], ["brand", "Your color", "A bold bar in your accent"], ["dark", "Dark", "A deep charcoal bar"]];
 const THEME_CANVAS = [["plain", "Plain", "Neutral gray page"], ["tinted", "Tinted", "A hint of your color"]];
-const THEME_MODES = [["auto", "Match each phone", "Light or dark, by the device setting"], ["light", "Light", "Light unless someone picks dark"], ["dark", "Dark", "Dark unless someone picks light"], ["sepia", "Sepia", "Warm paper tones, easy on the eyes"]];
+const THEME_MODES = [["auto", "Match the device", "Light or dark, by each screen's setting"], ["light", "Light", "Always light"], ["dark", "Dark", "Always dark"], ["sepia", "Sepia", "Warm paper tones, easy on the eyes"]];
 const ACCENTS = ["#203556", "#4250d6", "#2563eb", "#0e7490", "#0f766e", "#15803d", "#a16207", "#c2410c", "#b91c1c", "#be185d", "#7c3aed", "#334155", "#1f2937"];
 
 /** Who is looking at an unpublished draft (only on this device, until they publish or discard). */
@@ -32,14 +32,14 @@ function effectiveLook(c) {
 function applyLook(c) {
   const root = document.documentElement, look = effectiveLook(c);
   root.dataset.font = look.font; root.dataset.corners = look.corners; root.dataset.header = look.header; root.dataset.canvas = look.canvas;
-  // The church's default mode applies only to someone who has never picked a look. Once they pick one (Match device
-  // included), theirs holds in every church.
+  // People's own phones and computers follow their own choice, or the device's light or dark setting: the church's
+  // mode is only for the church's own screens and shared computers (paired devices), until someone there picks one.
   const own = typeof prefs === "function" ? prefs().theme || "auto" : "auto", chosen = typeof prefs === "function" && !!prefs().themeChosen;
   // Navy & Wheat unless the church turned on its own color (Admin, Appearance). Its color still marks its logo.
   const accent = look.palette === "church" ? normHex(look.color, PLATFORM.color) : PLATFORM.color;
   root.dataset.accent = accent === PLATFORM.color ? "platform" : "church";
-  if (own === "auto" && chosen) delete root.dataset.theme;
-  else if (own === "auto") { if (look.mode === "light" || look.mode === "dark" || look.mode === "sepia") root.dataset.theme = look.mode; else delete root.dataset.theme; }
+  const churchScreen = typeof thisDevice === "function" && !!thisDevice();
+  if (own === "auto") { if (churchScreen && !chosen && (look.mode === "light" || look.mode === "dark" || look.mode === "sepia")) root.dataset.theme = look.mode; else delete root.dataset.theme; }
   return accent;
 }
 
@@ -141,9 +141,9 @@ AdminScreens.appearance = () => {
         <div class="opt-grid">${THEME_HEADERS.map(([v, l, s]) => opt("header", v, l, s, html`<span style="display:block;width:52px;height:14px;border-radius:4px;margin-bottom:4px;background:${v === "brand" ? "var(--brand)" : v === "dark" ? "#12151c" : "var(--sunken)"};box-shadow:inset 0 0 0 1px var(--line)"></span>`))}</div></section>
       <section class="sec"><h2 class="sec-head">Page color</h2>
         <div class="opt-grid">${THEME_CANVAS.map(([v, l, s]) => opt("canvas", v, l, s))}</div></section>
-      <section class="sec"><h2 class="sec-head">Light or dark</h2>
+      <section class="sec"><h2 class="sec-head">Light or dark on church screens</h2>
         <div class="opt-grid">${THEME_MODES.map(([v, l, s]) => opt("mode", v, l, s))}</div>
-        <p class="faint">Anyone can still choose their own under Me, Settings, including Sanctuary mode for dark rooms.</p></section>
+        <p class="faint">For the church's own screens and shared computers. Everyone's phone and computer follows its own light or dark setting, or the look they pick at the bottom of any page or in Me, Settings.</p></section>
 
       <div class="btns" style="margin-top:22px">${hasDraft ? html`<button class="btn" data-act="look-publish">Publish changes</button><button class="btn ghost" data-act="look-discard">Discard draft</button>` : html`<span class="faint">Pick anything above to start a draft.</span>`}</div>
 

@@ -1245,6 +1245,12 @@ await step("sepia and the dove logo", async () => {
   const look = await page.evaluate(() => ({ bg: getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim(), meta: document.querySelector('meta[name="theme-color"]').content }));
   if (look.bg !== "#f1e5ce" || look.meta !== "#f1e5ce") throw new Error(`sepia didn't apply: ${JSON.stringify(look)}`);
   await page.check('input[name=theme][value="auto"]', { force: true });
+  // A church's light or dark choice is for its own screens: a member's phone keeps following the phone's setting.
+  const wasMode = await page.evaluate(() => { const c = __app.S.church(), was = c.theme.mode; c.theme.mode = "dark"; delete __app.S.state.prefs.themeChosen; __app.S.save(); return was; });
+  await goTo("events"); await goTo("home");
+  const kept = await page.evaluate(() => document.documentElement.dataset.theme || "");
+  await page.evaluate((was) => { __app.S.church().theme.mode = was; __app.S.save(); }, wasMode);
+  if (kept) throw new Error(`the church's mode changed a member's phone to ${kept}`);
   const icons = await page.evaluate(async () => { const m = await (await fetch("manifest.webmanifest")).json(); return [m.icons.map((i) => i.purpose).join(","), document.querySelector('link[rel="apple-touch-icon"]').getAttribute("href"), typeof __app === "object"]; });
   if (!icons[0].includes("maskable") || !icons[1].includes("apple-touch-icon")) throw new Error(`app icons not set up: ${icons}`);
 });
