@@ -1,20 +1,17 @@
 // ---------- The bottom of every page: Light, Dark and Sepia in one tap, and the Our Faithful sign-off ----------
-// Like Veritas Logos, the look is one tap away instead of inside Settings. System and Sanctuary are still in
-// Me, Settings, and "System" shows here as none of the three being picked.
+// Like Veritas Logos, the look is one tap away instead of inside Settings: match the device, Light, Dark or Sepia.
+// Sanctuary OLED is in Me, Settings and on sermon notes; while it's on, none of these four shows as picked.
 
-const QUICK_THEMES = [["light", "Light", "sun"], ["dark", "Dark", "moon"], ["sepia", "Sepia", "book"]];
-/** Light, Dark and Sepia as one control. */
+const QUICK_THEMES = [["auto", "Device", "device"], ["light", "Light", "sun"], ["dark", "Dark", "moon"], ["sepia", "Sepia", "book"]];
+/** Device, Light, Dark and Sepia as one control. */
 function themeSwitch(label = "Appearance") {
   const cur = prefs().theme || "auto";
   return html`<div class="theme-switch" role="group" aria-label="${label}">${QUICK_THEMES.map(([k, l, ic]) =>
-    html`<button type="button" data-act="quick-theme" data-v="${k}" aria-pressed="${cur === k}" class="ts-${k}">${icon(ic)}<span>${l}</span></button>`)}</div>`;
+    html`<button type="button" data-act="quick-theme" data-v="${k}" aria-pressed="${cur === k}" class="ts-${k}" ${attr(k === "auto", 'title="Match your device\'s light or dark setting"')}>${icon(ic)}<span>${l}</span></button>`)}</div>`;
 }
 Actions["quick-theme"] = (el) => {
-  const p = prefs();
-  // Picking the one that's on goes back to following the phone.
-  p.theme = p.theme === el.dataset.v ? "auto" : el.dataset.v;
-  S.save(); applyDisplay(); render();
-  toast(p.theme === "auto" ? "Following your device's light or dark setting" : `${QUICK_THEMES.find(([k]) => k === p.theme)[1]} appearance`);
+  chooseTheme(el.dataset.v); render();
+  toast(el.dataset.v === "auto" ? "Matching your device's light or dark setting" : `${THEME_NAMES[el.dataset.v]} appearance`);
 };
 
 /** The sign-off at the bottom of each page: the dove, and the app's name in the logo's colors. */

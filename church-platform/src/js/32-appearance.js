@@ -32,12 +32,14 @@ function effectiveLook(c) {
 function applyLook(c) {
   const root = document.documentElement, look = effectiveLook(c);
   root.dataset.font = look.font; root.dataset.corners = look.corners; root.dataset.header = look.header; root.dataset.canvas = look.canvas;
-  // The church's default mode applies when the person hasn't picked one themselves (Me, Settings).
-  const own = typeof prefs === "function" ? prefs().theme || "auto" : "auto";
+  // The church's default mode applies only to someone who has never picked a look. Once they pick one (Match device
+  // included), theirs holds in every church.
+  const own = typeof prefs === "function" ? prefs().theme || "auto" : "auto", chosen = typeof prefs === "function" && !!prefs().themeChosen;
   // Navy & Wheat unless the church turned on its own color (Admin, Appearance). Its color still marks its logo.
   const accent = look.palette === "church" ? normHex(look.color, PLATFORM.color) : PLATFORM.color;
   root.dataset.accent = accent === PLATFORM.color ? "platform" : "church";
-  if (own === "auto") { if (look.mode === "light" || look.mode === "dark" || look.mode === "sepia") root.dataset.theme = look.mode; else delete root.dataset.theme; }
+  if (own === "auto" && chosen) delete root.dataset.theme;
+  else if (own === "auto") { if (look.mode === "light" || look.mode === "dark" || look.mode === "sepia") root.dataset.theme = look.mode; else delete root.dataset.theme; }
   return accent;
 }
 

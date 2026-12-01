@@ -28,7 +28,7 @@ Screens.settings = () => {
         <nav class="seg" aria-label="Language" style="margin-top:0">${[["en", "English"], ["es", "Español"]].map(([k, l]) => html`<a href="#settings" data-act="set-lang" data-v="${k}" lang="${k}" ${attr(lang() === k, 'aria-current="page"')}>${l}</a>`)}</nav>
         <p class="faint">Changes the app's buttons, menus and dates. Sermons, announcements and other things your church writes stay as they wrote them.</p></section>
       <section class="sec"><h2 class="sec-head">Display</h2>
-        <fieldset class="field" style="border:0;padding:0;margin-top:0"><legend class="flabel">Appearance</legend><div class="radios">${[["auto", "System"], ["light", "Light"], ["dark", "Dark"], ["sepia", "Sepia"], ["sanctuary", "Sanctuary OLED"]].map(([k, l]) => html`<label><input type="radio" name="theme" value="${k}" data-change="pref-theme" ${attr((p.theme || "auto") === k, "checked")}><span>${l}</span></label>`)}</div><small>Sepia is warm paper tones that are easy on the eyes for long reading. Sanctuary OLED uses a pure black background with soft brand accents so your screen never glows in a darkened worship service.</small></fieldset>
+        <fieldset class="field" style="border:0;padding:0;margin-top:0"><legend class="flabel">Appearance</legend><div class="radios">${[["auto", "Match device"], ["light", "Light"], ["dark", "Dark"], ["sepia", "Sepia"], ["sanctuary", "Sanctuary OLED"]].map(([k, l]) => html`<label><input type="radio" name="theme" value="${k}" data-change="pref-theme" ${attr((p.theme || "auto") === k, "checked")}><span>${l}</span></label>`)}</div><small>Sepia is warm paper tones that are easy on the eyes for long reading. Sanctuary OLED uses a pure black background with soft brand accents so your screen never glows in a darkened worship service.</small></fieldset>
         <fieldset class="field" style="border:0;padding:0"><legend class="flabel">Text size</legend><div class="radios">${[["m", "Default"], ["l", "Large"], ["xl", "Largest"]].map(([k, l]) => html`<label><input type="radio" name="text" value="${k}" data-change="pref-text" ${attr(p.text === k, "checked")}><span style="font-size:${k === "m" ? 1 : k === "l" ? 1.12 : 1.25}em">${l}</span></label>`)}</div></fieldset>
         <div class="rows">${toggle("contrast", "More contrast", "Darker text and stronger outlines", p.contrast)}${toggle("calm", "Reduce motion", "Turn off animations and moving effects", p.calm)}</div></section>
       ${readAloudSection()}
@@ -54,13 +54,33 @@ Inputs["pref"] = (el) => {
   S.save(); applyDisplay();
   if (a === "geofenceCheckin" && el.checked && typeof startGeofenceMonitor === "function") startGeofenceMonitor(true);
 };
-Inputs["pref-theme"] = (el) => { prefs().theme = el.value; S.save(); applyDisplay(); render(); };
+/** The person's own choice of look. It's theirs in every church (and on every device they sign in on), and it beats
+ * the church's default. "auto" follows the phone or computer's light or dark setting. */
+function chooseTheme(theme) {
+  const p = prefs();
+  if (theme === "sanctuary") { if (p.theme !== "sanctuary") p.beforeSanctuary = p.theme || "auto"; }
+  else delete p.beforeSanctuary;
+  p.theme = theme; p.themeChosen = true;
+  S.save(); applyDisplay();
+}
+/** Sanctuary OLED for a service; turning it off goes back to whatever look was on before. */
+function setSanctuary(on) {
+  const p = prefs();
+  if (on) { if (p.theme !== "sanctuary") chooseTheme("sanctuary"); return; }
+  if (p.theme !== "sanctuary") return;
+  const back = p.beforeSanctuary || "auto";
+  delete p.beforeSanctuary; p.theme = back;
+  S.save(); applyDisplay();
+}
+const THEME_NAMES = { auto: "Match device", light: "Light", dark: "Dark", sepia: "Sepia", sanctuary: "Sanctuary OLED" };
+Inputs["pref-theme"] = (el) => { if (el.value === "sanctuary") setSanctuary(true); else chooseTheme(el.value); render(); };
 Actions["toggle-sanctuary"] = () => {
-  const p = prefs(), on = p.theme === "sanctuary";
-  p.theme = on ? "auto" : "sanctuary";
-  S.save(); applyDisplay(); render();
-  toast(on ? "Standard appearance restored" : "Sanctuary OLED mode on");
+  const on = prefs().theme === "sanctuary";
+  setSanctuary(!on); render();
+  toast(on ? `Back to ${THEME_NAMES[prefs().theme] || "your appearance"}` : "Sanctuary OLED mode on");
 };
+// When the appearance follows the device, a change in the phone's setting shows right away.
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S.state && (prefs().theme || "auto") === "auto") applyDisplay(); }); } catch { /* old browsers */ }
 Inputs["pref-text"] = (el) => { prefs().text = el.value; S.save(); applyDisplay(); };
 Actions["set-lang"] = (el) => { prefs().lang = el.dataset.v; S.save(); applyDisplay(); render(); toast(el.dataset.v === "es" ? "Idioma: español" : "Language: English"); };
 

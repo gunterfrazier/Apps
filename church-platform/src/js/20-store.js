@@ -378,7 +378,8 @@ const myRegistration = (e) => e.registrations.find((r) => r.by === S.me().id);
 // _count comes from the server for sign-ups other people can't see one by one.
 const registeredCount = (e) => Math.max(e._count || 0, e.registrations.reduce((n, r) => n + (r.count || 1), 0));
 const sermonsSorted = () => S.visible("sermons").sort((a, b) => new Date(b.date) - new Date(a.date));
-const newsSorted = () => S.visible("news").sort((a, b) => new Date(b.at) - new Date(a.at));
+/** Announcements for this person, newest first, without the ones they deleted from Notifications. */
+const newsSorted = () => S.visible("news").filter((n) => typeof inboxHidden !== "function" || !inboxHidden(`news:${n.id}`)).sort((a, b) => new Date(b.at) - new Date(a.at));
 const unreadNews = () => newsSorted().filter((n) => !S.state.seen.includes(n.id));
 const locName = (id) => S.location(id)?.name || "";
 const placeText = (item) => [item.room || item.location, multiCampus() && item.locationId ? locName(item.locationId) : ""].filter(Boolean).join(", ");

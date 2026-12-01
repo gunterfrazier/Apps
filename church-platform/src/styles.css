@@ -3214,3 +3214,18 @@ th.num .dt-sort { justify-content: flex-end; }
 /* ---------- A verse picture from Veritas Logos (98y-verse-pictures.js) ---------- */
 .vpic-frame { margin-top: 12px; max-width: 720px; }
 .vpic-frame canvas { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: var(--sh-1); background: var(--sunken); }
+/* Notifications: each row opens its item, and a ⋯ button beside it has save, remind, calendar and delete */
+.inbox-row { padding: 0 6px 0 0; gap: 4px; cursor: default; }
+.inbox-row .inbox-open { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; padding: 14px 4px 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+.inbox-row .inbox-open:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.inbox-row .lead-ic { position: relative; }
+.inbox-dot { position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--surface); }
+.inbox-row.unread .t { font-weight: 800; }
+.inbox-row .inbox-more { flex: none; width: 44px; height: 44px; }
+.inbox-row .row-tags .tag .i { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
+.inbox-btns { flex-wrap: wrap; }
+.inbox-hint { margin-top: 6px; font-size: .86rem; }
+[data-dbl-key] { touch-action: manipulation; }
+.inbox-remind-at { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 14px; }
+.inbox-remind-at .field { flex: 1 1 200px; margin: 0; }
+@media (max-width: 440px) { .theme-switch { max-width: 100%; } .theme-switch button { padding: 0 11px; } .theme-switch button .i { display: none; } }

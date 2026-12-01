@@ -186,9 +186,7 @@ function openCampusArrivalSheet(loc, arrivalInfo = {}) {
 }
 
 Actions["geo-sanctuary-notes"] = (el) => {
-  if (typeof prefs === "function" && prefs().theme !== "sanctuary") {
-    prefs().theme = "sanctuary"; S.save(); applyDisplay();
-  }
+  if (typeof setSanctuary === "function") setSanctuary(true);
   closeSheet(true);
   if (el.dataset.sermon) go(`sermon-${el.dataset.sermon}`);
   else go("word");
