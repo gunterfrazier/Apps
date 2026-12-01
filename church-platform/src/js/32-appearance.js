@@ -5,7 +5,9 @@
 // whoever is editing sees the draft everywhere in the app (with a bar to publish or discard), everyone else
 // keeps the published look.
 
-const THEME_DEFAULTS = { font: "modern", corners: "round", header: "light", canvas: "plain", mode: "auto" };
+// palette: "navywheat" (the platform's Navy & Wheat, the default) or "church" (the church's own color for accents).
+const THEME_DEFAULTS = { font: "modern", corners: "round", header: "light", canvas: "plain", mode: "auto", palette: "navywheat" };
+const THEME_PALETTES = [["navywheat", "Navy & Wheat", "Navy buttons and wheat accents, the Our Faithful look"], ["church", "Our church color", "Your accent color below on buttons, links and highlights"]];
 const THEME_FONTS = [
   ["modern", "Modern", "Clean and current", "Plus Jakarta Sans", "Inter"],
   ["classic", "Classic", "Serif headings, timeless", "Fraunces", "Inter"],
@@ -32,9 +34,11 @@ function applyLook(c) {
   root.dataset.font = look.font; root.dataset.corners = look.corners; root.dataset.header = look.header; root.dataset.canvas = look.canvas;
   // The church's default mode applies when the person hasn't picked one themselves (Me, Settings).
   const own = typeof prefs === "function" ? prefs().theme || "auto" : "auto";
-  root.dataset.accent = normHex(look.color, PLATFORM.color) === PLATFORM.color ? "platform" : "church";
+  // Navy & Wheat unless the church turned on its own color (Admin, Appearance). Its color still marks its logo.
+  const accent = look.palette === "church" ? normHex(look.color, PLATFORM.color) : PLATFORM.color;
+  root.dataset.accent = accent === PLATFORM.color ? "platform" : "church";
   if (own === "auto") { if (look.mode === "light" || look.mode === "dark" || look.mode === "sepia") root.dataset.theme = look.mode; else delete root.dataset.theme; }
-  return normHex(look.color, PLATFORM.color);
+  return accent;
 }
 
 // ---------- Home layout ----------
@@ -121,9 +125,11 @@ AdminScreens.appearance = () => {
         <div class="ap-tabs"><span class="on"></span><span></span><span></span><span></span><span></span></div>
       </div></div></div>
 
-      <section class="sec"><h2 class="sec-head">Accent color</h2>
-        <p class="faint" style="margin-top:-6px">Buttons, links, the current tab and highlights.</p>
-        ${colorPicker("accent", d.color, { sources: churchColorSources(c), apply: "look", label: "Accent color" })}</section>
+      <section class="sec"><h2 class="sec-head">Colors</h2>
+        <div class="opt-grid">${THEME_PALETTES.map(([v, l, s]) => opt("palette", v, l, s, html`<span style="display:flex;gap:4px;margin-bottom:4px">${(v === "church" ? [d.color, d.color] : ["#203556", "#c7a56b"]).map((x) => html`<span style="width:22px;height:22px;border-radius:50%;background:${x};box-shadow:inset 0 0 0 1px var(--line)"></span>`)}</span>`))}</div></section>
+      <section class="sec"><h2 class="sec-head">Church color</h2>
+        <p class="faint" style="margin-top:-6px">${d.palette === "church" ? "Buttons, links, the current tab and highlights." : "Your logo's color. Turn on Our church color above to use it for buttons and highlights too."}</p>
+        ${colorPicker("accent", d.color, { sources: churchColorSources(c), apply: "look", label: "Church color" })}</section>
 
       <section class="sec"><h2 class="sec-head">Fonts</h2>
         <div class="opt-grid">${THEME_FONTS.map(([v, l, s, h]) => opt("font", v, l, s, html`<span class="sample" style="font-family:'${h}', serif;font-weight:${v === "classic" ? 650 : 750}">Aa</span>`))}</div></section>
@@ -167,7 +173,7 @@ Inputs["look-color-pick"] = (el) => lookChange({ color: normHex(el.value) });
 Actions["look-publish"] = () => {
   const c = S.church(), d = lookDraft(c);
   const { color, ...theme } = d;
-  S.updateChurch({ color: normHex(color), theme: { font: theme.font, corners: theme.corners, header: theme.header, canvas: theme.canvas, mode: theme.mode }, themeDraft: null });
+  S.updateChurch({ color: normHex(color), theme: { font: theme.font, corners: theme.corners, header: theme.header, canvas: theme.canvas, mode: theme.mode, palette: theme.palette }, themeDraft: null });
   appearancePreview = false;
   if (typeof logActivity === "function") logActivity("Published a new app look", "image");
   toast("Published. Everyone sees the new look now."); render();
