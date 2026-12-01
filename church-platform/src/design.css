@@ -1037,3 +1037,6 @@ body.side-folded .side-church small { display: none; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 85%, var(--ink)); outline-offset: 2px; }
 html[data-theme="dark"] :focus-visible, html[data-theme="sanctuary"] :focus-visible { outline-color: #e0be82; }
 @media (prefers-color-scheme: dark) { html:not([data-theme]) :focus-visible { outline-color: #e0be82; } }
+
+/* The greeting after the sections now above it (Next service, For you) gets the same space as a section. */
+.sec + .greeting { margin-top: 30px; }
