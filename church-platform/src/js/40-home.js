@@ -233,11 +233,10 @@ function quickItems() {
 }
 
 Actions["quick-more"] = () => openSheet("Shortcuts", html`<div class="quick in-sheet">${quickItems().filter(([href]) => !featureOffFor(href)).map(quickTile)}</div>`);
-/** Home's one header button: a menu with messages, notifications, workspaces and Me, and a dot when something's new. */
+/** The header's menu: messages, notifications, workspaces and Me, with a count of unread messages. */
 function homeMenuButton() {
-  const pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
   const chat = S.on("chat") && S.can("use.chat") ? unreadChats() : 0;
-  return html`<button type="button" class="icon-btn home-menu" data-act="home-menu" aria-label="Menu${unread + chat ? `, ${unread + chat} new` : ""}">${icon("menu")}${unread + chat ? html`<span class="dot">${unread + chat}</span>` : ""}</button>`;
+  return html`<button type="button" class="icon-btn home-menu" data-act="home-menu" aria-label="Menu${chat ? `, ${chat} unread messages` : ""}">${icon("menu")}${chat ? html`<span class="dot">${chat}</span>` : ""}</button>`;
 }
 Actions["home-menu"] = () => {
   const c = S.church(), pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
@@ -268,7 +267,7 @@ Screens.home = () => {
   const band = html`<header class="home-top"><div class="wrap">
     <div class="home-bar">
       <button class="switcher lockup" data-act="open-switcher" aria-label="${c.name}. Switch church">${churchMark(c, 48)}<span class="lk-ini" aria-hidden="true">${initials(c.name)}</span><span class="lk-rule" aria-hidden="true"></span><strong class="lk-name">${c.name}</strong></button>
-      ${homeMenuButton()}
+      ${headerIcons()}
     </div>
     ${locs.length > 1 ? html`<button class="home-campus" data-act="pick-campus">${campus}${icon("down")}</button>` : campus ? html`<p class="home-campus">${campus}</p>` : ""}
   </div></header>`;
