@@ -65,7 +65,7 @@ const svgEsc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;"
 function wrapText(s, max) { const out = []; let line = ""; for (const w of String(s || "").split(/\s+/)) { if ((line + " " + w).trim().length > max) { if (line) out.push(line); line = w; } else line = (line + " " + w).trim(); } if (line) out.push(line); return out; }
 const qrNested = (link, size, x, y) => qrSvg(link, { size }).replace(/^<svg/, `<svg x="${x}" y="${y}"`);
 function receiptSvg(r) {
-  const W = 600, pad = 36, brand = /^#[0-9a-f]{6}$/i.test(r.church.color || "") ? r.church.color : "#4250d6", ink = onColor(brand);
+  const W = 600, pad = 36, brand = /^#[0-9a-f]{6}$/i.test(r.church.color || "") ? r.church.color : PLATFORM.color, ink = onColor(brand);
   const parts = []; let y = 0;
   const text = (s, o = {}) => { y += o.gap ?? 28; parts.push(`<text x="${o.x ?? pad}" y="${y}" font-size="${o.size || 17}" font-weight="${o.bold ? 700 : 400}" fill="${o.color || "#1d2430"}" ${o.end ? 'text-anchor="end"' : ""}>${svgEsc(s)}</text>`); };
   const row = (l, v, o = {}) => { y += o.gap ?? 28; parts.push(`<text x="${pad}" y="${y}" font-size="17" fill="${o.muted ? "#5b6472" : "#1d2430"}" font-weight="${o.bold ? 700 : 400}">${svgEsc(l)}</text><text x="${W - pad}" y="${y}" font-size="17" text-anchor="end" fill="${o.muted ? "#5b6472" : "#1d2430"}" font-weight="${o.bold ? 700 : 400}">${svgEsc(v)}</text>`); };
@@ -93,7 +93,7 @@ function receiptSvg(r) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif"><rect width="${W}" height="${H}" fill="#fff" rx="14"/>${parts.join("")}</svg>`;
 }
 function ticketSvg(t, church = { name: S.church()?.name, color: S.church()?.color }) {
-  const W = 600, pad = 36, brand = /^#[0-9a-f]{6}$/i.test(church.color || "") ? church.color : "#4250d6", ink = onColor(brand);
+  const W = 600, pad = 36, brand = /^#[0-9a-f]{6}$/i.test(church.color || "") ? church.color : PLATFORM.color, ink = onColor(brand);
   const parts = [`<rect width="${W}" height="84" fill="${brand}"/><text x="${pad}" y="52" font-size="24" font-weight="700" fill="${ink}">${svgEsc(church.name)}</text>`]; let y = 84;
   const text = (s, o = {}) => { y += o.gap ?? 28; parts.push(`<text x="${o.x ?? W / 2}" y="${y}" font-size="${o.size || 18}" font-weight="${o.bold ? 700 : 400}" fill="${o.color || "#1d2430"}" text-anchor="middle">${svgEsc(s)}</text>`); };
   text("TICKET", { size: 14, bold: true, color: "#5b6472", gap: 40 });
