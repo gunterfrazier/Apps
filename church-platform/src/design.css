@@ -1212,3 +1212,27 @@ html[data-theme="sepia"] .hero-card.next:not(.has-photo) .hero-btn.watch { color
 
 /* Connection states, the same words and colors everywhere: Online, Reconnecting, Offline since, Not connected yet. */
 .wall-status.retry { background: #fff1d6; color: #7a4b00; }
+
+/* ==========================================================================================================
+   Design review, phase 3: the dashboard and reports keep their scope in view, and Needs attention is actionable
+   ========================================================================================================== */
+.report-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.report-scope .scope-range { display: inline-flex; align-items: center; gap: 6px; }
+.report-scope .scope-range .i { width: 18px; height: 18px; color: var(--ink-2); }
+.report-scope .scope-fresh { font-size: .88rem; }
+.report-scope .scope-report { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 650; color: var(--tab-on); text-decoration: none; }
+.report-scope .scope-report .i { width: 16px; height: 16px; }
+.report-scope .scope-report:hover { text-decoration: underline; }
+.scope-campus { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.scope-campus .i { width: 16px; height: 16px; }
+.attn-list .attn-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.attn-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--rule) 55%, var(--surface)); color: var(--tab-on); }
+.attn-ic .i { width: 20px; height: 20px; }
+.attn-row .body { flex: 1; min-width: 0; }
+.attn-row.late .s { color: var(--warn); font-weight: 600; }
+.attn-owner { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 9.5em; font-size: .85rem; color: var(--ink-2); }
+.attn-owner .avatar { width: 28px; height: 28px; font-size: .72rem; }
+.attn-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attn-none { display: inline-grid; place-items: center; background: transparent !important; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--ink-3); border-radius: 50%; }
+.attn-go { flex: none; min-width: 78px; justify-content: center; }
+@media (max-width: 520px) { .attn-who { display: none; } .attn-row { flex-wrap: wrap; } }
