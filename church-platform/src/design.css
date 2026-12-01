@@ -1040,3 +1040,49 @@ html[data-theme="dark"] :focus-visible, html[data-theme="sanctuary"] :focus-visi
 
 /* The greeting after the sections now above it (Next service, For you) gets the same space as a section. */
 .sec + .greeting { margin-top: 30px; }
+
+/* ==========================================================================================================
+   Matching the mockups (step 2): the Home header lockup, the service card, flat Coming up rows, the tab bar
+   ========================================================================================================== */
+:root { --tab-on: #7a5c2f; --tab-icon: #c7a56b; --rule: #e6d8bd; }
+html[data-theme="sepia"] { --tab-on: #6e5229; --tab-icon: #93703c; --rule: #d8c29b; }
+html[data-theme="dark"], html[data-theme="sanctuary"] { --tab-on: #e0be82; --tab-icon: #e0be82; --rule: #2e3f5c; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) { --tab-on: #e0be82; --tab-icon: #e0be82; --rule: #2e3f5c; } }
+html[data-accent="church"] { --tab-on: var(--brand-ink); --tab-icon: var(--brand); }
+
+/* Header: the church's mark, its initials, a wheat rule and its name; the campus underneath; a rule below. */
+.home-top .wrap { padding-bottom: 10px; border-bottom: 1.5px solid var(--rule); margin-bottom: 4px; }
+.home-bar { margin-bottom: 0; min-height: 64px; }
+.switcher.lockup { gap: 12px; align-items: center; }
+.lockup .lk-ini { font: 800 2rem/1 var(--display); letter-spacing: -.03em; color: var(--ink); }
+.lockup .lk-rule { flex: none; width: 3px; align-self: stretch; margin: 6px 0; background: var(--wheat); border-radius: 0; }
+.lockup .lk-name { font: 750 1.08rem/1.1 var(--display); letter-spacing: -.01em; max-width: 9.5em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.home-campus { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 0; padding: 4px 0; border: 0; background: none; color: var(--ink-2); font: 500 .95rem var(--sans); cursor: pointer; }
+.home-campus .i { width: 16px; height: 16px; }
+.home-menu .i { width: 26px; height: 26px; }
+@media (max-width: 359px) { .lockup .lk-ini { display: none; } .lockup .lk-rule { display: none; } }
+
+/* Next service: "Next service" as a label, the day and time large. */
+.hero-card.next .hero-k { text-transform: none; letter-spacing: 0; font: 650 1rem var(--sans); opacity: .92; }
+.hero-card.next .hero-title { font-size: 1.85rem; margin: 2px 0 4px; }
+.hero-card.next .hero-title small { display: block; font: 500 .85rem var(--sans); opacity: .8; margin-top: 2px; }
+
+/* Coming up: flat rows on the page, a calendar icon, hairline rules between them. */
+.compact-events.rows { background: none; box-shadow: none; border-radius: 0; border-top: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); }
+.compact-events .row { padding: 12px 2px; background: none; }
+.compact-events .row + .row::before { left: 0; right: 0; background: var(--rule); }
+.compact-events .row:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.ev-ic { flex: none; width: 40px; display: grid; place-items: center; color: var(--ink); }
+.ev-ic .i { width: 30px; height: 30px; stroke-width: 1.7; }
+html[data-theme="dark"] .ev-ic, html[data-theme="sanctuary"] .ev-ic { color: var(--wheat); }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) .ev-ic { color: var(--wheat); } }
+.compact-events .row .t { font-size: 1.05rem; }
+
+/* Shortcuts: one row. */
+.quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Tab bar: the current tab's icon filled in wheat and its label in deep wheat; no pill, no underline. */
+.tabs a[aria-current="page"] { color: var(--tab-on); }
+.tabs a[aria-current="page"] svg.i { background: none; color: var(--tab-icon); fill: var(--tab-icon); fill-opacity: .9; stroke: var(--tab-icon); }
+.tabs a[aria-current="page"]::after { display: none; }
+.tabs a:hover svg.i { background: none; }

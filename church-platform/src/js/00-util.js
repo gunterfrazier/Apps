@@ -605,6 +605,7 @@ const ICONS = {
   door: '<path d="M6 21V4h10v17M4 21h16M13 12.5v.1"/>',
   star: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6Z"/>',
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.1M4.5 12h.1M4.5 17.5h.1"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   send: '<path d="M4 12 20 4l-5 16-3-7Z"/><path d="m12 13 8-9"/>',
   black: '<rect x="4" y="5" width="16" height="12" rx="1" fill="currentColor"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',

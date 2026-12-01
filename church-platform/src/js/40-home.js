@@ -204,9 +204,9 @@ Forms["start-church"] = async (d, f, fd) => {
 // ---------- Home ----------
 const quickTile = ([href, ic, label]) => html`<a href="${href}"><span class="ic">${icon(ic)}</span>${label}</a>`;
 function quickActions() {
-  // Two rows at most; the rest are a tap away under More.
-  const items = quickItems().filter(([href]) => !featureOffFor(href)), shown = items.length > 8 ? items.slice(0, 7) : items;
-  return html`<div class="quick">${shown.map(quickTile)}${items.length > 8 ? html`<button type="button" data-act="quick-more"><span class="ic">${icon("list")}</span>More</button>` : ""}</div>`;
+  // One row; the rest are a tap away under More.
+  const items = quickItems().filter(([href]) => !featureOffFor(href)), shown = items.length > 4 ? items.slice(0, 3) : items;
+  return html`<div class="quick">${shown.map(quickTile)}${items.length > 4 ? html`<button type="button" data-act="quick-more"><span class="ic">${icon("list")}</span>More</button>` : ""}</div>`;
 }
 function quickItems() {
   const c = S.church(), member = S.isMember();
@@ -233,6 +233,25 @@ function quickItems() {
 }
 
 Actions["quick-more"] = () => openSheet("Shortcuts", html`<div class="quick in-sheet">${quickItems().filter(([href]) => !featureOffFor(href)).map(quickTile)}</div>`);
+/** Home's one header button: a menu with messages, notifications, workspaces and Me, and a dot when something's new. */
+function homeMenuButton() {
+  const pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
+  const chat = S.on("chat") && S.can("use.chat") ? unreadChats() : 0;
+  return html`<button type="button" class="icon-btn home-menu" data-act="home-menu" aria-label="Menu${unread + chat ? `, ${unread + chat} new` : ""}">${icon("menu")}${unread + chat ? html`<span class="dot">${unread + chat}</span>` : ""}</button>`;
+}
+Actions["home-menu"] = () => {
+  const c = S.church(), pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
+  const chat = S.on("chat") && S.can("use.chat"), chats = chat ? unreadChats() : 0;
+  const spaces = typeof workspacesFor === "function" ? workspacesFor() : [];
+  const row = (to, ic, t, s = "", n = 0) => html`<a class="row" href="#${to}" data-act="go" data-to="${to}"><span class="lead-ic">${icon(ic)}</span><span class="body"><span class="t">${t}</span>${s ? html`<span class="s">${s}</span>` : ""}</span>${n ? html`<span class="tag brand">${n}</span>` : icon("chev")}</a>`;
+  openSheet(c.name, html`<div class="rows">
+      ${row("alerts", "bell", "Notifications", unread ? `${plural(unread, "new item")}` : "Announcements and alerts", unread)}
+      ${chat ? row("chat", "chat", "Messages", chats ? `${plural(chats, "unread conversation")}` : "Your groups and conversations", chats) : ""}
+      ${row("me", "user", S.me().name || "Me", "Settings, your family, serving and giving")}
+    </div>
+    ${spaces.length ? html`<div class="rows" style="margin-top:12px"><button class="row" data-act="workspaces"><span class="lead-ic">${icon("layers")}</span><span class="body"><span class="t">Workspaces</span><span class="s">${spaces.map(([n]) => n).join(", ")}</span></span>${icon("chev")}</button></div>` : ""}
+    <div class="rows" style="margin-top:12px"><button class="row" data-act="open-switcher"><span class="lead-ic">${icon("church")}</span><span class="body"><span class="t">Switch church</span></span>${icon("chev")}</button></div>`);
+};
 Screens.home = () => {
   const c = S.church();
   const services = upcomingServices(c, 8).filter((s, i) => i === 0 || s.start - Date.now() < 7 * DAY).slice(0, 4);
@@ -243,12 +262,15 @@ Screens.home = () => {
   const events = S.on("events") ? upcomingEvents().slice(0, 6) : [];
   const plans = S.on("plans") ? S.list("plans") : [];
   const active = plans.find((p) => planState(p) && nextPlanDay(p) != null);
+  // The church's lockup (its mark, initials, a wheat rule and its name), the campus under it, and one menu.
+  const locs = S.visibleLocations(), cur = S.campus();
+  const campus = cur !== "all" ? locName(cur) : locs.length === 1 ? locs[0].name : locs.length ? "All locations" : churchCity(c) || "";
   const band = html`<header class="home-top"><div class="wrap">
     <div class="home-bar">
-      <button class="switcher" data-act="open-switcher" aria-label="Switch church">${churchMark(c, 40)}<span><strong>${c.name}</strong><small>${churchCity(c) || "Your church"} ${icon("down")}</small></span></button>
-      ${headerIcons()}
+      <button class="switcher lockup" data-act="open-switcher" aria-label="${c.name}. Switch church">${churchMark(c, 48)}<span class="lk-ini" aria-hidden="true">${initials(c.name)}</span><span class="lk-rule" aria-hidden="true"></span><strong class="lk-name">${c.name}</strong></button>
+      ${homeMenuButton()}
     </div>
-    ${campusChip()}
+    ${locs.length > 1 ? html`<button class="home-campus" data-act="pick-campus">${campus}${icon("down")}</button>` : campus ? html`<p class="home-campus">${campus}</p>` : ""}
   </div></header>`;
 
   // The greeting follows the person's own clock, wherever they are; everything else on Home is church time.
@@ -317,11 +339,15 @@ function homeHero(c, s, when) {
   const bg = !bannerOn && (c.heroPhoto || (c.banner?.bg?.type === "image" && c.banner.bg.image)) || "";
   const addr = s.location?.address, campus = s.location?.name;
   const visitor = !S.isMember() || isFirstVisitSoon();
+  // "Sunday · 9:00 AM" within the week, "Today · 9:00 AM" on the day, the date beyond that; the campus is in the header.
+  const z = s.z, days = (s.start - Date.now()) / DAY;
+  const day = s.live ? "Now" : isoDay(s.start, z) === today(z) ? "Today" : days < 6.5 ? fmt(s.start, { weekday: "long" }, z) : fmt(s.start, { weekday: "short", month: "short", day: "numeric" }, z);
+  const where = multiCampus() && S.campus() === "all" ? campus : "";
   return html`<section class="sec"><div class="hero-card next ${bg ? "has-photo" : ""}">
     ${bg ? html`<img src="${bg}" alt="" decoding="async">` : ""}
     <span class="hero-k ${s.live ? "live" : ""}">${s.live ? "Live now" : "Next service"}</span>
-    <h2 class="hero-title">${when(s)}</h2>
-    <p class="hero-meta">${[s.label || "Sunday worship", campus].filter(Boolean).join(" · ")}</p>
+    <h2 class="hero-title">${s.live ? `Started at ${fmtTime(s.start, z)}` : `${day} · ${fmtTime(s.start, z)}`}${yourTime(s.start, z) ? html`<small>${yourTime(s.start, z)}</small>` : ""}</h2>
+    ${s.label || where ? html`<p class="hero-meta">${[s.label, where].filter(Boolean).join(" · ")}</p>` : ""}
     <div class="hero-btns">
       ${addr ? html`<a class="hero-btn dir" href="${mapLink(addr)}" target="_blank" rel="noopener">${icon("pin")}Directions</a>` : ""}
       ${S.on("live") ? html`<a class="hero-btn watch" href="#live">${icon(s.live ? "live" : "play")}${s.live ? "Watch live" : "Watch"}</a>` : ""}
@@ -363,7 +389,7 @@ function planTodayRow(p) {
 /** One event in Home's Coming up: the date, the title, when and where, and whether you're going. */
 function eventLine(e) {
   const reg = myRegistration(e), d = new Date(e.start);
-  return html`<a class="row ev-line" href="#event-${e.id}"><span class="ev-date" aria-hidden="true"><span>${fmtMonth(d)}</span><b>${dayNum(d)}</b></span>
+  return html`<a class="row ev-line" href="#event-${e.id}"><span class="ev-ic" aria-hidden="true">${icon("calendar")}</span>
     <span class="body"><span class="t">${e.title}</span><span class="s">${fmt(d, { weekday: "short", month: "short", day: "numeric" }, tzOf(e))} · ${fmtTime(d, tzOf(e))}${placeText(e) ? ` · ${placeText(e)}` : ""}</span></span>
     ${reg ? html`<span class="tag ok">Going</span>` : icon("chev")}</a>`;
 }
