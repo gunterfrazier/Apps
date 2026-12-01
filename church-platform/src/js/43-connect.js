@@ -1,5 +1,6 @@
 // ---------- Connect: prayer wall, classes and Sunday school, small groups, directory ----------
-let connectSeg = () => [["connect", "Prayer", S.on("prayer")], ["classes", "Classes", S.on("classes")], ["groups", "Groups", S.on("groups")], ["directory", "Directory", S.on("directory") && S.can("use.directory")], ["forms", "Forms", S.list("forms").some((f) => f.listed && formOpen(f))]];
+// Prayer, then groups and classes, then the directory for those it's shared with (members whose role allows it).
+let connectSeg = () => [["connect", "Prayer", S.on("prayer")], ["groups", "Groups", S.on("groups")], ["classes", "Classes", S.on("classes")], ["directory", "Directory", S.on("directory") && S.isMember() && S.can("use.directory")], ["forms", "Forms", S.list("forms").some((f) => f.listed && formOpen(f))]];
 let prayerFilter = "open";
 
 function needMember(what) {
@@ -97,7 +98,7 @@ function gatheringRow(g) {
 Screens.gathering = (id) => {
   const g = S.get("gatherings", id);
   if (!g || !S.inScope(g, { ignoreCampus: true })) return { redirect: "connect" };
-  const back = g.type === "class" ? "classes" : "groups";
+  const back = returnTo(g.type === "class" ? "classes" : "groups", ["classes", "groups", "home", "parents", "me", "serving"]);
   const next = nextMeeting(g);
   const entries = myEntries(g);
   const leaders = g.leaders.map((u) => S.userName(u));

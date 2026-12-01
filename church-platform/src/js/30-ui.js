@@ -124,6 +124,7 @@ function render() {
   // A feature the church turned off (Admin, Features) takes its screens with it.
   const off = typeof featureOffFor === "function" && !view0OK(head) ? featureOffFor(route) : null;
   if (off) { toast(`${MODULES.find(([k]) => k === off)[1]} is turned off at ${S.church().name}`); go("home"); return; }
+  if (route !== lastRoute) noteReturn(lastRoute, route);
   try { view = (Screens[head] || Screens.home)(tail); }
   catch (err) { console.error(err); view = { title: "Something went wrong", body: html`<div class="panel" style="margin-top:16px"><p>This screen couldn't load. Your data is safe.</p><a class="btn" href="#home">Go home</a></div>` }; }
   if (view.redirect) { go(view.redirect); return; }
@@ -138,7 +139,9 @@ function render() {
     <main class="view" id="main" tabindex="-1">${view.body}${view.present || view.kiosk || view.noFooter ? "" : pageFooter()}</main>
     ${tabs(view.tab)}`);
   if (route !== lastRoute) {
-    window.scrollTo(0, 0);
+    // Going back to the list you came from puts you where you were in it; anywhere new starts at the top.
+    const returning = lastRoute !== null && Returns.from[lastRoute] === route && Returns.scroll[route] != null;
+    window.scrollTo(0, returning ? Returns.scroll[route] : 0);
     // Move keyboard and screen reader focus to the new screen, except on the first load.
     if (lastRoute !== null && !view.page) $("#main")?.focus({ preventScroll: true });
     lastRoute = route;
@@ -156,6 +159,21 @@ function render() {
   OpeningSummary.show();
 }
 let pendingRoute = null;
+
+/** Where each screen was opened from, and how far down each screen was scrolled, for this tab's session. A detail
+ *  screen's back button returns to the list or Home it came from, at the same place, with the same filters. */
+const Returns = (() => { try { return { from: {}, scroll: {}, ...JSON.parse(sessionStorage.getItem("of-returns") || "{}") }; } catch { return { from: {}, scroll: {} }; } })();
+function noteReturn(from, to) {
+  if (from == null || from === to) return;
+  Returns.scroll[from] = window.scrollY;
+  if (Returns.from[from] !== to) Returns.from[to] = from;
+  try { sessionStorage.setItem("of-returns", JSON.stringify(Returns)); } catch { /* private mode */ }
+}
+/** The back target for a detail screen: the screen it was opened from, if that's one of `from` (route heads), else `fallback`. */
+function returnTo(fallback, from) {
+  const prev = Returns.from[location.hash.slice(1) || "home"];
+  return prev && from.includes(prev.split("-")[0]) ? prev : fallback;
+}
 
 /** Screens a turned-off feature never hides: Admin and the device screens. */
 const view0OK = (head) => ["admin", "me", "home", "settings", "display", "stage", "overlay", "pair", "signin"].includes(head) && !/^admin-(rooms|boards|visitpage|map|welcome|security|prayer|giving|campaigns|checkin)/.test(location.hash.slice(1));
