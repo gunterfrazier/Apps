@@ -88,6 +88,7 @@ Screens.word = () => {
         ${icon("chev")}
       </a>` : ""}
       ${wordHero(list[0])}
+      <h2 class="sec-head archive-head" style="margin-top:22px">Archive <span class="faint">${plural(list.length, "message")}</span></h2>
       <label class="field" style="margin-top:12px"><span class="sr">Search sermons</span><input type="search" placeholder="Search sermons or passages" data-input="sermon-search" value="${sermonQuery}"></label>
       ${books.length > 1 ? html`<div class="chips" role="group" aria-label="Filter by book">${books.map((b) => html`<button class="chip" data-act="sermon-book" data-book="${b}" aria-pressed="${b === sermonBook}">${b}</button>`)}</div>` : ""}
       <div id="sermon-list">${sermonResults()}</div>
@@ -106,8 +107,21 @@ function wordHero(sm) {
   return html`<div class="media-hero">${art ? html`<img src="${art}" alt="" decoding="async">` : ""}
     <a class="mh-body" href="#sermon-${sm.id}" style="color:inherit;text-decoration:none"><span class="mh-k">Latest message${sm.series ? ` · ${sm.series}` : ""}</span>
       <span class="mh-title">${sm.title}</span><span class="mh-meta">${[sm.passage, sm.speaker].filter(Boolean).join(" · ")}</span></a>
-    ${sermonSources(sm).length ? html`<button type="button" class="mh-play" style="border:0;cursor:pointer" data-act="mini-play" data-id="${sm.id}" data-title="${sm.title}" aria-label="${Player.isPlaying(sm.id) ? "Pause" : "Play"} ${sm.title}">${icon(Player.isPlaying(sm.id) ? "pause" : "play")}</button>` : ""}</div>`;
+    ${sermonSources(sm).length ? html`<button type="button" class="mh-play" style="border:0;cursor:pointer" data-act="mini-play" data-id="${sm.id}" data-title="${sm.title}" aria-label="${Player.isPlaying(sm.id) ? "Pause" : "Play"} ${sm.title}">${icon(Player.isPlaying(sm.id) ? "pause" : "play")}</button>` : ""}</div>
+    ${wordWays(sm)}`;
 }
+/** Watch or Listen to the newest message, each only when there's something to play that way. */
+function wordWays(sm) {
+  const video = sermonSources(sm).find((x) => x.key === "video"), audio = preferredSermonSource(sm, true);
+  if (!video && !audio) return "";
+  return html`<div class="btns word-ways">${video ? html`<button type="button" class="btn sm" data-act="sermon-way" data-id="${sm.id}" data-key="${video.key}">${icon("play")}Watch</button>` : ""}
+    ${audio ? html`<button type="button" class="btn ${video ? "ghost" : ""} sm" data-act="sermon-way" data-id="${sm.id}" data-key="${audio.key}">${icon("music")}Listen</button>` : ""}
+    <a class="btn ghost sm" href="#sermon-${sm.id}">${icon("note")}Notes</a></div>`;
+}
+Actions["sermon-way"] = (el) => {
+  const s = S.get("sermons", el.dataset.id), src = sermonSources(s).find((x) => x.key === el.dataset.key);
+  if (s && src) Player.select(s, src);
+};
 const lookupWhere = () => ({ app: "the Bible here", veritas: "Veritas Logos", logos: "Logos" })[bibleOpen()];
 function lookupHint(v) { const r = v && parseRef(v); return !v ? `Opens in ${lookupWhere()}.` : r ? `Opens ${refLabel(r)} in ${lookupWhere()}.` : "Try a reference like John 3:16 or Psalm 23."; }
 Inputs["bible-ref"] = (el) => { $("#bible-hint").textContent = lookupHint(el.value.trim()); };
@@ -375,7 +389,7 @@ Screens.sermon = (id) => {
   const hasBrackets = (s.outline || []).some((l) => /\[[^\]]+\]/.test(l));
 
   return {
-    title: s.title, back: "word", tab: "word",
+    title: s.title, back: returnTo("word", ["word", "home", "listen", "series", "notes", "live"]), tab: "word",
     body: html`
       ${renderPewSyncSection(s)}
       <p class="faint" style="margin:16px 0 2px">${s.series}</p>

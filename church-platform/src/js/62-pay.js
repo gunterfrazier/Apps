@@ -77,9 +77,9 @@ Screens.paid = (kind) => {
     unpaid: ["Payment not finished", "The payment wasn't completed, so nothing was charged. If you did pay, it shows up here in a few minutes.", ""],
     error: ["We couldn't check the payment", `${paidCheck?.error || "Something went wrong"}. If you paid, it shows up here in a few minutes.`, ""],
   }[st] || ["Thank you!", done, "check"];
-  const next = kind === "gift" ? ["history", "See giving history"] : kind === "event" ? ["events", "Done"] : ["home", "Done"];
-  return { title: st === "paid" || st === "pending" ? "Thank you" : "Payment", back: "home", body: html`<div class="panel done-panel" style="margin-top:18px">
+  const next = kind === "gift" ? ["give", "Back to Give"] : kind === "event" ? ["events", "Done"] : ["home", "Done"];
+  return { title: st === "paid" || st === "pending" ? "Thank you" : "Payment", back: kind === "gift" ? "give" : "home", tab: kind === "gift" ? "give" : undefined, body: html`<div class="panel done-panel" style="margin-top:18px">
     ${view[2] ? html`<span class="big-check">${icon("check")}</span>` : st === "checking" ? html`<span class="spinner" aria-hidden="true"></span>` : ""}
     <h1>${view[0]}</h1><p class="muted">${view[1]}</p>
-    ${st === "checking" ? "" : html`<div class="btns" style="justify-content:center"><a class="btn" href="#${next[0]}">${next[1]}</a>${st === "unpaid" && kind === "gift" ? html`<a class="btn ghost" href="#give">Try again</a>` : ""}</div>`}</div>` };
+    ${st === "checking" ? "" : html`<div class="btns" style="justify-content:center"><a class="btn" href="#${next[0]}">${next[1]}</a>${kind === "gift" && st !== "unpaid" ? html`<a class="btn ghost" href="#history">See giving history</a>` : ""}</div>`}</div>` };
 };

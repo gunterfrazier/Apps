@@ -1,5 +1,5 @@
 // ---------- Events ----------
-let eventFilter = "All";
+let eventFilter = (() => { try { return sessionStorage.getItem("of-event-filter") || "All"; } catch { return "All"; } })();
 
 Screens.events = () => {
   if (!S.on("events")) return { redirect: "home" };
@@ -19,7 +19,7 @@ Screens.events = () => {
         : html`<div class="rows" style="margin-top:14px">${empty("Nothing on the calendar yet.")}</div>`}`,
   };
 };
-Actions["event-filter"] = (el) => { eventFilter = el.dataset.cat; render(); };
+Actions["event-filter"] = (el) => { eventFilter = el.dataset.cat; try { sessionStorage.setItem("of-event-filter", eventFilter); } catch { /* private mode */ } render(); };
 
 function gcalLink(title, start, end, details, where) {
   const z = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -36,7 +36,7 @@ Screens.event = (id) => {
   const left = e.capacity ? e.capacity - taken : null;
   const sameDay = isoDay(e.start) === isoDay(e.end);
   return {
-    title: e.title, back: "events", tab: "events",
+    title: e.title, back: returnTo("events", ["events", "home", "calendar", "gathering", "parents", "me"]), tab: "events",
     body: html`
       ${e.image ? html`<img class="event-hero-img" src="${e.image}" alt="">` : ""}
       <p style="margin:16px 0 4px"><span class="tag brand">${e.category}</span>${e.locationId && S.location(e.locationId)?.visibility === "private" ? html` <span class="tag">${icon("lock")}Private location</span>` : ""}</p>

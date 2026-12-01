@@ -66,7 +66,15 @@ Forms.give = (d, f) => {
   const amount = parseAmount(d.amount);
   if (!(amount >= 1)) return formError(f, "Enter an amount of at least $1.");
   if (amount > 100000) return formError(f, "For gifts over $100,000, please contact the church office.");
-  Forms["give-confirm"]({ ...d, amount });
+  // Leaving for the payment processor's page: say so, with the gift, before the page changes. Test checkouts stay here.
+  if (!Pay.live()) return Forms["give-confirm"]({ ...d, amount });
+  const often = d.frequency && d.frequency !== "once" ? `, ${FREQ[d.frequency].toLowerCase()}` : "";
+  openSheet("Finish on " + Pay.name(), html`<form data-form="give-confirm" novalidate>
+    ${Object.entries({ ...d, amount }).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
+    <p class="lead" style="margin:0"><b>${money(amount)}</b>${often} to ${fundName(d.fund)}</p>
+    <p class="muted">${Pay.name()}'s secure page opens next to take your payment. When you're done, or if you cancel, it brings you back here to Give${d.frequency !== "once" ? "" : ", with your receipt"}.</p>
+    <button class="btn block">${icon("lock")}Continue to ${Pay.name()}</button>
+    <button type="button" class="btn ghost block" data-act="close-sheet" style="margin-top:8px">Change my gift</button></form>`);
 };
 Forms["give-confirm"] = async (d) => {
   const me = S.me(), now = new Date().toISOString(), amount = +d.amount, c = S.church();
