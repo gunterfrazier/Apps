@@ -1240,7 +1240,7 @@ await step("sepia and the dove logo", async () => {
   await goTo("settings"); await page.check('input[name=theme][value="sepia"]', { force: true });
   await page.waitForFunction(() => document.documentElement.dataset.theme === "sepia");
   const look = await page.evaluate(() => ({ bg: getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim(), meta: document.querySelector('meta[name="theme-color"]').content }));
-  if (look.bg !== "#f4ead7" || look.meta !== "#f4ead7") throw new Error(`sepia didn't apply: ${JSON.stringify(look)}`);
+  if (look.bg !== "#f1e5ce" || look.meta !== "#f1e5ce") throw new Error(`sepia didn't apply: ${JSON.stringify(look)}`);
   await page.check('input[name=theme][value="auto"]', { force: true });
   const icons = await page.evaluate(async () => { const m = await (await fetch("manifest.webmanifest")).json(); return [m.icons.map((i) => i.purpose).join(","), document.querySelector('link[rel="apple-touch-icon"]').getAttribute("href"), typeof __app === "object"]; });
   if (!icons[0].includes("maskable") || !icons[1].includes("apple-touch-icon")) throw new Error(`app icons not set up: ${icons}`);
@@ -1303,7 +1303,7 @@ await step("appearance, Home layout and tabs", async () => {
   // Home sections: hide Announcements, move Shortcuts to the top.
   await goTo("admin-homelayout"); await page.waitForSelector("#home-build");
   await page.uncheck('[data-change=home-toggle][data-id="news"]');
-  for (let i = 0; i < 3; i++) await page.click('[data-act=home-move][data-id="quick"][data-dir="-1"]');
+  while (!(await page.isDisabled('[data-act=home-move][data-id="quick"][data-dir="-1"]'))) await page.click('[data-act=home-move][data-id="quick"][data-dir="-1"]');
   if ((await page.evaluate(() => [...document.querySelectorAll("#home-build [data-id]")].map((x) => x.dataset.id)[0])) !== "quick") throw new Error("Shortcuts didn't move to the top");
   await goTo("home"); await page.waitForSelector(".quick");
   if (await page.$('.sec-head:has-text("Announcements")')) throw new Error("hidden Announcements still on Home");
@@ -5057,7 +5057,8 @@ await step("website at the root sends app links on", async () => {
     if (!(await p.textContent("h1")).includes("Everything your church does")) throw new Error("the root should be the website");
     const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth ? [document.documentElement.scrollWidth, ...[...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".days")).slice(0, 4).map((e) => `${e.tagName}.${e.className}`)].join(" ") : "");
     if (wide) throw new Error(`the website shouldn't scroll sideways on a phone: ${wide}`);
-    if ((await p.getAttribute(".hero-cta a.btn", "href")) !== "app/#start") throw new Error("Register your church should open registration in the app");
+    if ((await p.getAttribute(".hero-cta a.btn", "href")) !== "app/?demo") throw new Error("the hero should lead with Try the demo");
+    if ((await p.getAttribute('.hero-cta a.btn:has-text("Register your church")', "href")) !== "app/#start") throw new Error("Register your church should open registration in the app");
     await p.screenshot({ path: join(shots, "website.png") }); await cx.close(); }
   // Ad tags stay on the website; ?home always does.
   for (const q of ["?utm_source=google&gclid=abc", "?home"]) { const { p, cx } = await open(siteBase + q);

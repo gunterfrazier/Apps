@@ -263,7 +263,7 @@ Screens.home = () => {
     landing: () => html`
       ${c.landing?.blocks?.length ? html`<div class="landing">${landingBlocks(c, { home: true })}</div>` : ""}`,
     latest: () => html`
-      ${latest ? html`<section class="sec"><div class="sec-head"><h2>Latest message</h2><a href="#word">All sermons</a></div>
+      ${latest ? html`<section class="sec latest-sec"><div class="sec-head"><h2>Latest message</h2><a href="#word">All sermons</a></div>
         <div class="sermon-card modern">
           <a href="#sermon-${latest.id}" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:16px;flex:1;min-width:0">
             ${typeof sermonArtTile === "function" ? sermonArtTile(latest, 84) : ""}
@@ -279,7 +279,7 @@ Screens.home = () => {
       </section>`,
     events: () => html`
       ${S.on("events") ? html`<section class="sec"><div class="sec-head"><h2>Coming up</h2><a href="#events">All events</a></div>
-        ${events.length ? html`${featuredEvent(events[0])}${events.length > 1 ? html`<div class="carousel" style="margin-top:14px">${events.slice(1).map(eventCard)}</div>` : ""}` : html`<div class="rows">${empty("No events on the calendar yet.")}</div>`}</section>` : ""}`,
+        <div class="rows compact-events">${events.length ? events.slice(0, 4).map(eventLine) : empty("No events on the calendar yet.")}</div></section>` : ""}`,
     groups: () => homeGroups(),
     plans: () => html`
       ${plans.length ? html`<section class="sec"><div class="sec-head"><h2>Daily reading</h2><a href="#plans">Plans</a></div>
@@ -303,46 +303,32 @@ Screens.home = () => {
       ${(() => { const asks = pendingAsks(); return asks.length ? html`<a class="alert ask" href="#serving">${icon("hand")}<div><b>Can you serve?</b><span>${asks[0][1].position}, ${planLabel(asks[0][0])}${asks.length > 1 ? ` and ${plural(asks.length - 1, "more request")}` : ""}</span></div></a>` : ""; })()}
       ${deactAlerts()}
       ${urgent.map((n) => html`<a class="alert" href="#news-${n.id}">${icon("bell")}<div><b>${n.title}</b><span>${n.body}</span></div></a>`)}
-      ${homeNext()}
-      ${installNudge()}
-      ${homeLayout(c).filter((x) => x.on && sections[x.id]).map((x) => sections[x.id]())}`,
+      ${(() => { const on = homeLayout(c).filter((x) => x.on && sections[x.id]), lead = on[0]?.id === "hero" ? on[0] : null;
+        // With Next service first in the church's Home layout (the default), it leads, under any urgent news, then
+        // what's personal; a church that moved something else to the top keeps its order, with For you at the top.
+        return html`${lead ? sections.hero() : ""}${homeNext()}${installNudge()}${on.filter((x) => x !== lead).map((x) => sections[x.id]())}`; })()}`,
   };
 };
-/** "Up next": the next service, or the live stream while it's on, over the church's photo. */
+/** "Next service": its day and time, campus, Directions and Watch, first on Home. It carries the hero photo (Admin,
+ *  Home screen) only when the banner isn't also on Home, so Home has one featured picture. */
 function homeHero(c, s, when) {
   if (!s) return "";
-  // Its own photo (Admin, Home screen), else the banner's when the banner isn't also on Home, else the accent color.
   const bannerOn = homeLayout(c).find((x) => x.id === "banner")?.on;
-  const bg = c.heroPhoto || (!bannerOn && c.banner?.bg?.type === "image" && c.banner.bg.image) || "";
-  const addr = s.location?.address;
-  return html`<section class="sec"><div class="hero-card">
+  const bg = !bannerOn && (c.heroPhoto || (c.banner?.bg?.type === "image" && c.banner.bg.image)) || "";
+  const addr = s.location?.address, campus = s.location?.name;
+  const visitor = !S.isMember() || isFirstVisitSoon();
+  return html`<section class="sec"><div class="hero-card next ${bg ? "has-photo" : ""}">
     ${bg ? html`<img src="${bg}" alt="" decoding="async">` : ""}
-    <span class="hero-k ${s.live ? "live" : ""}">${s.live ? "Live now" : "Up next"}</span>
-    <h2 class="hero-title">${s.label || "Sunday worship"}</h2>
-    <p class="hero-meta">${when(s)}${multiCampus() && s.location ? ` · ${s.location.name}` : ""}</p>
+    <span class="hero-k ${s.live ? "live" : ""}">${s.live ? "Live now" : "Next service"}</span>
+    <h2 class="hero-title">${when(s)}</h2>
+    <p class="hero-meta">${[s.label || "Sunday worship", campus].filter(Boolean).join(" · ")}</p>
     <div class="hero-btns">
-      ${S.on("live") ? html`<a class="hero-btn" href="#live">${icon(s.live ? "live" : "play")}${s.live ? "Watch live" : "Watch online"}</a>` : ""}
-      ${!S.isMember() || isFirstVisitSoon() ? html`<a class="hero-btn ${S.on("live") ? "glass" : ""}" href="#visit">${icon("star")}Plan your visit</a>` : addr ? html`<a class="hero-btn glass" href="${mapLink(addr)}" target="_blank" rel="noopener">${icon("pin")}Directions</a>` : ""}
+      ${addr ? html`<a class="hero-btn dir" href="${mapLink(addr)}" target="_blank" rel="noopener">${icon("pin")}Directions</a>` : ""}
+      ${S.on("live") ? html`<a class="hero-btn watch" href="#live">${icon(s.live ? "live" : "play")}${s.live ? "Watch live" : "Watch"}</a>` : ""}
+      ${visitor ? html`<a class="hero-btn watch" href="#visit">${icon("star")}Plan your visit</a>` : ""}
     </div></div></section>`;
 }
 const isFirstVisitSoon = () => false;
-/** The next event as a full-width photo card: who's going, and the next step (sign up, or directions). */
-function featuredEvent(e) {
-  const reg = myRegistration(e), d = new Date(e.start), going = (e.registrations || []).filter((r) => r.by !== S.me().id);
-  const people = going.reduce((n, r) => n + (r.count || 1), 0) + (reg ? reg.count || 1 : 0);
-  const addr = fullAddress(e);
-  return html`<article class="feature-card ${e.image ? "has-photo" : ""}">
-    <a class="fc-link" href="#event-${e.id}" aria-label="${e.title}">${e.image ? html`<img src="${e.image}" alt="" decoding="async">` : ""}</a>
-    <div class="fc-top">${e.category ? html`<span class="tag ec-cat">${e.category}</span>` : ""}<span class="ec-date"><span>${fmtMonth(d)}</span><b>${dayNum(d)}</b></span></div>
-    <div class="fc-body">
-      <h3 class="fc-title">${e.title}</h3>
-      <p class="fc-meta">${fmt(d, { weekday: "long" }, tzOf(e))} at ${fmtTime(d, tzOf(e))}${placeText(e) ? ` · ${placeText(e)}` : ""}</p>
-      <div class="fc-foot">
-        ${people ? html`<span class="fc-going">${going.slice(0, 3).map((r) => avatar({ id: r.by, name: r.name || S.userName(r.by) }, "fc-face"))}<span>${reg ? (people > 1 ? `You and ${plural(people - (reg.count || 1), "other", "others")}` : "You're going") : `${plural(people, "person", "people")} going`}</span></span>` : html`<span class="fc-going"><span>${e.signup ? "Be the first to sign up" : "Everyone's welcome"}</span></span>`}
-        <span class="fc-btns">${addr ? html`<a class="fc-btn" href="${mapLink(addr)}" target="_blank" rel="noopener" aria-label="Directions to ${e.title}">${icon("pin")}</a>` : ""}
-          <a class="fc-btn primary" href="#event-${e.id}">${reg ? "You're going" : e.tickets?.length ? "Tickets" : e.signup ? "Sign up" : "Details"}</a></span>
-      </div></div></article>`;
-}
 /** Groups and classes with photos, to browse from Home. */
 function homeGroups() {
   if (!S.on("groups") && !S.on("classes")) return "";
@@ -374,6 +360,13 @@ function planTodayRow(p) {
     <div class="btns">${readLink(refs[0])}<button class="btn ghost sm" data-act="plan-done" data-plan="${p.id}" data-day="${d}">${icon("check")}Mark as read</button></div></div>`;
 }
 
+/** One event in Home's Coming up: the date, the title, when and where, and whether you're going. */
+function eventLine(e) {
+  const reg = myRegistration(e), d = new Date(e.start);
+  return html`<a class="row ev-line" href="#event-${e.id}"><span class="ev-date" aria-hidden="true"><span>${fmtMonth(d)}</span><b>${dayNum(d)}</b></span>
+    <span class="body"><span class="t">${e.title}</span><span class="s">${fmt(d, { weekday: "short", month: "short", day: "numeric" }, tzOf(e))} · ${fmtTime(d, tzOf(e))}${placeText(e) ? ` · ${placeText(e)}` : ""}</span></span>
+    ${reg ? html`<span class="tag ok">Going</span>` : icon("chev")}</a>`;
+}
 function eventRow(e) {
   const reg = myRegistration(e), d = new Date(e.start);
   return html`<a class="event-card-row" href="#event-${e.id}">

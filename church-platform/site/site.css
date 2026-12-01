@@ -1,17 +1,17 @@
 /* Our Faithful Church App: the website at ourfaithfulchurch.com (the app itself is at /app/).
-   Dove blue from the logo for actions, a deep evening navy for ink and the dark bands, the olive branch's silver for
-   quiet lines, and candle gold only for Sunday. Bricolage Grotesque for headings, Inter (the app's own) for reading. */
+   Navy and Wheat: navy for actions and ink, midnight for the dark bands, and wheat for decoration and Sunday.
+   Bricolage Grotesque for headings, Inter (the app's own) for reading and every control. */
 :root {
-  --paper: #f6f7fb;
+  --paper: #f5f7fb;
   --white: #ffffff;
-  --ink: #131a2e;
-  --ink-2: #4a5168;
-  --dove: #254ffe;
-  --dove-deep: #1a39c4;
-  --branch: #a2a6af;
-  --line: #dfe2ea;
-  --candle: #f3b641;
-  --night: #0f1733;
+  --ink: #17233a;
+  --ink-2: #49566b;
+  --dove: #203556;
+  --dove-deep: #152540;
+  --branch: #c7a56b;
+  --line: #e1e6ef;
+  --candle: #e0be82;
+  --night: #101b2d;
   --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --wrap: 1180px;
@@ -53,15 +53,13 @@ p { margin: 0; }
 .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 800 1.2rem/1 var(--display); letter-spacing: -0.02em; }
 .logo:hover { color: var(--ink); }
 .ofc-mark { width: 2.1em; height: auto; flex: none; overflow: visible; }
-.ofc-bird { fill: var(--dove); stroke: var(--dove); }
-.ofc-branch { fill: var(--branch); stroke: var(--branch); }
-.ofc-mark [fill="none"] { fill: none; }
+.ofc-bird { fill: var(--dove); }
 .top nav { display: flex; gap: 18px; margin-left: 12px; }
 .top nav a { color: var(--ink-2); text-decoration: none; font-weight: 500; font-size: .95rem; white-space: nowrap; }
 .top nav a:hover { color: var(--ink); }
 .top-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 @media (max-width: 1260px) { .top nav { display: none; } }
-@media (max-width: 560px) { .top-actions .btn.quiet { display: none; } .top-actions .btn { padding: 8px 14px; font-size: .9rem; } .logo span { display: none; } }
+@media (max-width: 560px) { .top-actions .btn { padding: 8px 12px; font-size: .88rem; } .top-actions .btn.quiet { padding: 8px 6px; } .logo span { display: none; } }
 
 /* ---------- Hero ---------- */
 .hero { padding: 56px 0 72px; }
@@ -287,3 +285,23 @@ p { margin: 0; }
   .kids-tabs button { flex: 1 1 calc(50% - 8px); padding-inline: 10px; }
   .kids-shots.two-phones { gap: 16px; }
 }
+
+/* ---------- Navy and Wheat: a shorter header, the demo first, and the guided demos under the hero ---------- */
+.top nav { gap: 22px; }
+.logo { gap: 12px; }
+.logo .ofc-mark { width: 2em; }
+.logo-rule { width: 2px; height: 1.6em; background: var(--branch); border-radius: 0; }
+.hero-cta .btn.big.ghost { border-width: 2px; }
+.demo-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; color: var(--ink-2); font-size: .95rem; }
+.demo-entry a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; background: var(--white); color: var(--ink); text-decoration: none; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.demo-entry a:hover { box-shadow: inset 0 0 0 1.5px var(--dove); color: var(--dove); }
+.demo-entry a small { font-weight: 500; color: var(--ink-2); }
+.guided { padding: 0 0 64px; }
+.guided h2 { font-size: 1.3rem; letter-spacing: -0.01em; }
+.guided .hero-demos { margin-top: 14px; }
+.guided p { color: var(--ink-2); margin-top: 6px; }
+.demo-pick { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), inset 5px 0 0 var(--branch); }
+.demo-pick span { color: var(--ink-2); opacity: 1; }
+.demo-pick:hover { box-shadow: inset 0 0 0 1.5px var(--dove), inset 5px 0 0 var(--branch); filter: none; }
+.end .btn.light:hover { background: var(--candle); border-color: var(--candle); }
+@media (max-width: 860px) { .top nav { display: none; } }

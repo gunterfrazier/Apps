@@ -7,7 +7,9 @@
      data-corners  round (default) | soft | square
      data-header   light (default) | brand | dark
      data-canvas   plain (default) | tinted
-   The accent is --brand (the church's color). Mode is data-theme (light, dark, sanctuary) or the device setting.
+   The accent is --brand (the church's color). Mode is data-theme (light, dark, sepia, sanctuary) or the device setting.
+   Navy and Wheat: the platform's neutrals in every theme, and its navy accent for churches that keep the default color
+   (data-accent="platform"). --wheat is decoration only: rules, markers and the current-tab underline.
    ========================================================================================================== */
 
 :root {
@@ -18,12 +20,11 @@
 
   --r-xl: 24px; --r-l: 18px; --r-m: 14px; --r-s: 10px; --r-btn: 999px; --r-ic: 13px;
 
-  --canvas: #f4f5f8;
-  --surface: #ffffff; --sunken: #eef0f4; --raised: #ffffff;
-  --ink: #12151c; --ink-2: #4a5263; --ink-3: #5f6777; --line: #e6e8ee; --hair: rgba(16, 22, 34, .07);
+  --canvas: #f5f7fb; --surface: #ffffff; --sunken: #eaeef5; --raised: #ffffff;
+  --ink: #17233a; --ink-2: #49566b; --ink-3: #5a6679; --line: #e1e6ef; --hair: rgba(23, 35, 58, .08); --wheat: #c7a56b;
   --brand-ink: color-mix(in srgb, var(--brand) 80%, #000);
   --brand-soft: color-mix(in srgb, var(--brand) 10%, #ffffff);
-  --brand-line: color-mix(in srgb, var(--brand) 26%, #e6e8ee);
+  --brand-line: color-mix(in srgb, var(--brand) 26%, #e1e6ef);
   --brand-2: var(--brand);
   --sh-1: 0 0 0 1px var(--hair), 0 1px 2px rgba(16, 22, 34, .04);
   --sh-2: 0 0 0 1px var(--hair), 0 12px 32px -12px rgba(16, 22, 34, .22);
@@ -35,39 +36,39 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="sepia"]) {
-    --canvas: #0c0e13; --surface: #161922; --sunken: #1d212c; --raised: #1b1f29;
-    --ink: #eef0f5; --ink-2: #b1b8c6; --ink-3: #8f98a9; --line: #262b37; --hair: rgba(255, 255, 255, .06);
+    --canvas: #101b2d; --surface: #1b2a42; --sunken: #22324d; --raised: #20304a;
+    --ink: #f3eee4; --ink-2: #b8c5d6; --ink-3: #9aa8bc; --line: #2a3a55; --hair: rgba(243, 238, 228, .07); --wheat: #e0be82;
     --brand-ink: color-mix(in srgb, var(--brand) 45%, #ffffff);
-    --brand-soft: color-mix(in srgb, var(--brand) 20%, #161922);
-    --brand-line: color-mix(in srgb, var(--brand) 40%, #262b37);
+    --brand-soft: color-mix(in srgb, var(--brand) 20%, #1b2a42);
+    --brand-line: color-mix(in srgb, var(--brand) 40%, #2a3a55);
     --sh-1: 0 0 0 1px var(--hair);
     --sh-2: 0 0 0 1px var(--hair), 0 16px 40px -14px rgba(0, 0, 0, .7);
   }
 }
 html[data-theme="light"] {
-  --canvas: #f4f5f8; --surface: #ffffff; --sunken: #eef0f4; --raised: #ffffff;
-  --ink: #12151c; --ink-2: #4a5263; --ink-3: #5f6777; --line: #e6e8ee; --hair: rgba(16, 22, 34, .07);
+  --canvas: #f5f7fb; --surface: #ffffff; --sunken: #eaeef5; --raised: #ffffff;
+  --ink: #17233a; --ink-2: #49566b; --ink-3: #5a6679; --line: #e1e6ef; --hair: rgba(23, 35, 58, .08); --wheat: #c7a56b;
   --brand-ink: color-mix(in srgb, var(--brand) 80%, #000);
   --brand-soft: color-mix(in srgb, var(--brand) 10%, #ffffff);
-  --brand-line: color-mix(in srgb, var(--brand) 26%, #e6e8ee);
+  --brand-line: color-mix(in srgb, var(--brand) 26%, #e1e6ef);
   --sh-1: 0 0 0 1px var(--hair), 0 1px 2px rgba(16, 22, 34, .04);
   --sh-2: 0 0 0 1px var(--hair), 0 12px 32px -12px rgba(16, 22, 34, .22);
 }
 html[data-theme="dark"] {
-  --canvas: #0c0e13; --surface: #161922; --sunken: #1d212c; --raised: #1b1f29;
-  --ink: #eef0f5; --ink-2: #b1b8c6; --ink-3: #8f98a9; --line: #262b37; --hair: rgba(255, 255, 255, .06);
+  --canvas: #101b2d; --surface: #1b2a42; --sunken: #22324d; --raised: #20304a;
+  --ink: #f3eee4; --ink-2: #b8c5d6; --ink-3: #9aa8bc; --line: #2a3a55; --hair: rgba(243, 238, 228, .07); --wheat: #e0be82;
   --brand-ink: color-mix(in srgb, var(--brand) 45%, #ffffff);
-  --brand-soft: color-mix(in srgb, var(--brand) 20%, #161922);
-  --brand-line: color-mix(in srgb, var(--brand) 40%, #262b37);
+  --brand-soft: color-mix(in srgb, var(--brand) 20%, #1b2a42);
+  --brand-line: color-mix(in srgb, var(--brand) 40%, #2a3a55);
   --sh-1: 0 0 0 1px var(--hair);
   --sh-2: 0 0 0 1px var(--hair), 0 16px 40px -14px rgba(0, 0, 0, .7);
 }
 html[data-theme="sanctuary"] { --hair: rgba(255, 255, 255, .07); --sh-1: 0 0 0 1px #171c27; --sh-2: 0 0 0 1px #1d2433, 0 16px 40px -12px #000; --sh-brand: none; }
 
 /* A light wash of the church's color on the page, if the church picks it. */
-html[data-canvas="tinted"]:not([data-theme="dark"]):not([data-theme="sanctuary"]) { --canvas: color-mix(in srgb, var(--brand) 6%, #f4f5f8); }
-@media (prefers-color-scheme: dark) { html[data-canvas="tinted"]:not([data-theme]) { --canvas: color-mix(in srgb, var(--brand) 7%, #0c0e13); } }
-html[data-canvas="tinted"][data-theme="dark"] { --canvas: color-mix(in srgb, var(--brand) 7%, #0c0e13); }
+html[data-canvas="tinted"]:not([data-theme="dark"]):not([data-theme="sanctuary"]) { --canvas: color-mix(in srgb, var(--brand) 6%, #f5f7fb); }
+@media (prefers-color-scheme: dark) { html[data-canvas="tinted"]:not([data-theme]) { --canvas: color-mix(in srgb, var(--brand) 7%, #101b2d); } }
+html[data-canvas="tinted"][data-theme="dark"] { --canvas: color-mix(in srgb, var(--brand) 7%, #101b2d); }
 
 /* ---------- Fonts ---------- */
 html[data-font="classic"] { --display: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --h-weight: 650; --h-track: -.01em; }
@@ -92,7 +93,7 @@ h3 { font-size: 1.02rem; }
 .bar .wrap { min-height: 58px; gap: 6px; }
 .bar h1 { font-size: 1.12rem; font-weight: var(--h-weight); }
 html[data-header="brand"] { --bar-bg: var(--brand); --bar-ink: var(--on-brand); }
-html[data-header="dark"] { --bar-bg: #12151c; --bar-ink: #ffffff; }
+html[data-header="dark"] { --bar-bg: #101b2d; --bar-ink: #ffffff; }
 html[data-header="brand"] .bar, html[data-header="dark"] .bar { backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; }
 html[data-header="brand"] .bar .icon-btn .dot, html[data-header="dark"] .bar .icon-btn .dot { box-shadow: 0 0 0 2px var(--bar-bg); }
 html[data-header="brand"] .home-top, html[data-header="dark"] .home-top { background: var(--bar-bg); color: var(--bar-ink); padding-bottom: 16px; border-radius: 0 0 var(--r-xl) var(--r-xl); margin-bottom: 4px; }
@@ -176,7 +177,7 @@ html[data-theme="sanctuary"] .quick .ic { background: var(--brand-soft); color: 
 
 /* "Up next" hero: the next service or live stream, full width, with the photo behind it. */
 .hero-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 210px; border-radius: var(--r-xl); overflow: hidden; isolation: isolate;
-  padding: 18px; color: #fff; text-decoration: none; background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #0c0e13)); box-shadow: var(--sh-2); }
+  padding: 18px; color: #fff; text-decoration: none; background: linear-gradient(135deg, var(--art), color-mix(in srgb, var(--art) 55%, #0c0e13)); box-shadow: var(--sh-2); }
 .hero-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .hero-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, .05) 15%, rgba(0, 0, 0, .72) 100%); }
 .hero-k { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font: 700 .72rem var(--display); letter-spacing: .06em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -221,7 +222,7 @@ table.tbl, .table { border-radius: var(--r-l); }
 .ap-top b { font: var(--h-weight) 12px var(--display); flex: 1; }
 .ap-mark { width: 22px; height: 22px; border-radius: 7px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font: 700 9px var(--display); }
 .ap-body { padding: 10px; display: grid; gap: 8px; flex: 1; align-content: start; }
-.ap-hero { border-radius: calc(var(--r-xl) * .6); min-height: 92px; padding: 10px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #0c0e13)); }
+.ap-hero { border-radius: calc(var(--r-xl) * .6); min-height: 92px; padding: 10px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(135deg, var(--art), color-mix(in srgb, var(--art) 55%, #0c0e13)); }
 .ap-hero b { font: var(--h-weight) 13px/1.15 var(--display); letter-spacing: var(--h-track); }
 .ap-btn { align-self: flex-start; margin-top: 6px; background: #fff; color: #12151c; border-radius: var(--r-btn); padding: 4px 10px; font: 650 10px var(--display); }
 .ap-card { background: var(--surface); border-radius: calc(var(--r-l) * .7); box-shadow: var(--sh-1); padding: 8px; display: flex; gap: 8px; align-items: center; }
@@ -285,30 +286,28 @@ html[data-font="classic"] .seg button { font-family: var(--sans); }
 .plan-list .plan-min { width: auto; min-width: 58px; white-space: nowrap; }
 .whats-new .sec-head { display: flex; align-items: center; justify-content: space-between; }
 
-/* ---------- Sepia: warm paper tones, the same as Veritas Logos ---------- */
+/* ---------- Sepia: Wheat Parchment ---------- */
 html[data-theme="sepia"] {
-  --canvas: #f4ead7; --surface: #fff7e8; --sunken: #eadbc1; --raised: #fff7e8;
-  --ink: #36271b; --ink-2: #635040; --ink-3: #6d5844; --line: #d8c6a9; --hair: rgba(54, 39, 27, .1);
-  --brand-ink: color-mix(in srgb, var(--brand) 72%, #36271b);
-  --brand-soft: color-mix(in srgb, var(--brand) 12%, #fff7e8);
-  --brand-line: color-mix(in srgb, var(--brand) 28%, #d8c6a9);
+  --canvas: #f1e5ce; --surface: #faf1df; --sunken: #e8d9bc; --raised: #faf1df;
+  --ink: #202a3c; --ink-2: #594a36; --ink-3: #5f503b; --line: #dccba9; --hair: rgba(32, 42, 60, .1); --wheat: #93703c;
+  --brand-ink: color-mix(in srgb, var(--brand) 78%, #202a3c);
+  --brand-soft: color-mix(in srgb, var(--brand) 11%, #faf1df);
+  --brand-line: color-mix(in srgb, var(--brand) 28%, #dccba9);
   --sh-1: 0 0 0 1px var(--hair), 0 1px 2px rgba(54, 39, 27, .06);
   --sh-2: 0 0 0 1px var(--hair), 0 12px 32px -12px rgba(54, 39, 27, .28);
-  --bar-bg: color-mix(in srgb, #f4ead7 86%, transparent);
-  --tab-bg: color-mix(in srgb, #fff7e8 94%, transparent);
+  --bar-bg: color-mix(in srgb, #f1e5ce 86%, transparent);
+  --tab-bg: color-mix(in srgb, #faf1df 94%, transparent);
   --ok: #1d6b45; --ok-soft: #e6ead0; --warn: #9e2f22; --warn-soft: #f6dccb; --demo: #6b4b00; --demo-soft: #f4e3b5;
   color-scheme: light;
 }
-html[data-theme="sepia"][data-canvas="tinted"] { --canvas: color-mix(in srgb, var(--brand) 5%, #f4ead7); }
+html[data-theme="sepia"][data-canvas="tinted"] { --canvas: color-mix(in srgb, var(--brand) 5%, #f1e5ce); }
 
-/* ---------- The Our Faithful dove: Veritas Logos blue, with the olive branch in its silver ---------- */
-:root { --logo-bird: #254ffe; --logo-branch: #a2a6af; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="sepia"]) { --logo-bird: #4b75ff; --logo-branch: #c2c5ce; } }
-html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-bird: #4b75ff; --logo-branch: #c2c5ce; }
+/* ---------- The Our Faithful dove: navy on light pages, cream on dark ones ---------- */
+:root { --logo-bird: #203556; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="sepia"]) { --logo-bird: #f3eee4; } }
+html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-bird: #f3eee4; }
 .ofc-mark { width: 1.9em; height: auto; flex: none; overflow: visible; }
-.ofc-bird { fill: var(--logo-bird); stroke: var(--logo-bird); }
-.ofc-branch { fill: var(--logo-branch); stroke: var(--logo-branch); }
-.ofc-mark [fill="none"] { fill: none; }
+.ofc-bird { fill: var(--logo-bird); }
 .brand-word { display: flex; align-items: center; gap: 10px; }
 
 /* ---------- The bottom of each page: the appearance switch and the Our Faithful sign-off ---------- */
@@ -317,15 +316,15 @@ html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-bird: #4b75ff; --
 .theme-switch button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--ink-2); font: 600 .84rem var(--sans); cursor: pointer; }
 .theme-switch button .i { width: 16px; height: 16px; }
 .theme-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(16, 22, 34, .12), 0 0 0 1px var(--hair); }
-.theme-switch .ts-sepia[aria-pressed="true"] { background: #fff7e8; color: #36271b; }
-.theme-switch .ts-dark[aria-pressed="true"] { background: #161922; color: #eef0f5; }
-.theme-switch .ts-light[aria-pressed="true"] { background: #fff; color: #12151c; }
-.pf-sign { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 800 .95rem var(--display); letter-spacing: -.01em; color: var(--logo-text, #6b7080); }
+.theme-switch .ts-sepia[aria-pressed="true"] { background: #faf1df; color: #202a3c; }
+.theme-switch .ts-dark[aria-pressed="true"] { background: #1b2a42; color: #f3eee4; }
+.theme-switch .ts-light[aria-pressed="true"] { background: #fff; color: #17233a; }
+.pf-sign { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 800 .95rem var(--display); letter-spacing: -.01em; color: var(--logo-text, #49566b); }
 .pf-sign b { color: var(--logo-bird); font-weight: 800; }
 .pf-sign .ofc-mark { width: 34px; }
-html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-text: #b9bec9; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="sepia"]) { --logo-text: #b9bec9; } }
-html[data-theme="sepia"] { --logo-text: #6d5844; }
+html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-text: #b8c5d6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="sepia"]) { --logo-text: #b8c5d6; } }
+html[data-theme="sepia"] { --logo-text: #594a36; }
 /* Admin, Features: grouped switches */
 .feature-group { border: 0; padding: 0; margin: 18px 0 0; }
 .feature-group legend { font: 750 .78rem var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; }
@@ -567,7 +566,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .lcal-day.has img, .lcal-day.has .lcal-ini { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lcal-day.has .n { margin: 3px 0 0 4px; font-size: 11px; padding: 0 4px; border-radius: 6px; background: rgba(0, 0, 0, .55); }
 .lcal-day.has::after { display: none; }
-.lcal-ini { display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #000)); color: #fff; font: 700 13px var(--display); }
+.lcal-ini { display: grid; place-items: center; background: linear-gradient(135deg, var(--art), color-mix(in srgb, var(--art) 55%, #000)); color: #fff; font: 700 13px var(--display); }
 .lcal-ini.big { position: static; width: 64px; height: 64px; border-radius: 10px; flex: none; font-size: 20px; }
 .lcal-more { position: absolute; right: 3px; bottom: 3px; z-index: 1; font-size: 10px; padding: 0 4px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; }
 .lcal-key { display: flex; align-items: center; gap: 6px; margin: 8px 2px 0; font-size: 12.5px; }
@@ -975,3 +974,52 @@ body.dash-dragging, body.dash-dragging * { cursor: grabbing !important; user-sel
 .pop-cams .cam-tile figcaption { color: #e6edf3; }
 @media (max-width: 700px) { .cam-grid:not(.mini) { grid-template-columns: 1fr; } .cam-cols { display: none; } }
 .sec-desk-cams .cam-tile.mini figcaption .faint { display: none; }
+
+/* ==========================================================================================================
+   Navy and Wheat (build plan, November 2026)
+   ========================================================================================================== */
+/* The platform's own accent: navy buttons in Light and Sepia, warm wheat with midnight text in Dark and Sanctuary.
+   Churches with their own color keep it; this only applies while a church uses the default (data-accent="platform"). */
+html[data-accent="platform"][data-theme="sepia"] { --on-brand: #faf1df !important; }
+html[data-accent="platform"]:is([data-theme="dark"], [data-theme="sanctuary"]) { --brand: #e0be82 !important; --on-brand: #101b2d !important; --brand-2: #e0be82; }
+@media (prefers-color-scheme: dark) { html[data-accent="platform"]:not([data-theme]) { --brand: #e0be82 !important; --on-brand: #101b2d !important; --brand-2: #e0be82; } }
+html[data-theme="sanctuary"] { --wheat: #b99a63; }
+/* Art surfaces (sermon cards, event headers, the player) keep the deep color behind white text, whatever the buttons use. */
+:root { --art: var(--brand); }
+html[data-accent="platform"] { --art: #203556; }
+
+/* Inter for every control; the display face stays on headings. */
+:is(.btn, .tabs a, .chip, .seg a, .seg button, .quick a, .quick button, .hero-btn, .hero-k, .tag, .sc-k, input, select, textarea, label) { font-family: var(--sans); }
+
+/* The current tab: navy (or the church's color) label, its pill, and a wheat underline. */
+.tabs a { position: relative; }
+.tabs a[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 26px; height: 3px; margin-left: -13px; border-radius: 0; background: var(--wheat); }
+html[data-theme="sepia"] .tabs a[aria-current="page"] { color: var(--brand); }
+
+/* Next service: a compact card at the top of Home. Navy (the church's color) in Light, a raised card in Dark,
+   parchment in Sepia. Directions and Watch are always the two buttons; a photo shows only when it's Home's one picture. */
+.hero-card.next { min-height: 0; padding: 16px 16px 14px; box-shadow: var(--sh-1); background: var(--brand); color: var(--on-brand); justify-content: flex-start; }
+.hero-card.next::before { display: none; }
+.hero-card.next.has-photo { min-height: 200px; justify-content: flex-end; color: #fff; }
+.hero-card.next.has-photo::before { display: block; }
+.hero-card.next .hero-k { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; color: inherit; opacity: .85; letter-spacing: .04em; }
+.hero-card.next .hero-k.live { background: #e5484d; color: #fff; padding: 5px 10px; opacity: 1; }
+.hero-card.next .hero-title { color: inherit; font-size: 1.4rem; margin: 6px 0 2px; }
+.hero-card.next .hero-meta { color: inherit; opacity: .88; }
+.hero-card.next .hero-btns { margin-top: 12px; }
+.hero-card.next .hero-btn { height: 42px; }
+.hero-card.next .hero-btn.dir { background: #e0be82; color: #101b2d; }
+.hero-card.next .hero-btn.watch { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme="dark"] .hero-card.next:not(.has-photo), html[data-theme="sanctuary"] .hero-card.next:not(.has-photo) { background: var(--surface); color: var(--ink); }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) .hero-card.next:not(.has-photo) { background: var(--surface); color: var(--ink); } }
+html[data-theme="sepia"] .hero-card.next:not(.has-photo) { background: var(--surface); color: var(--ink); }
+html[data-theme="sepia"] .hero-card.next .hero-btn.dir { background: var(--brand); color: var(--on-brand); }
+html[data-theme="sepia"] .hero-card.next .hero-btn.watch { color: var(--brand); }
+
+/* Latest message: a wheat rule along its edge. Coming up: compact rows with a date. */
+.latest-sec .sermon-card.modern { box-shadow: inset 4px 0 0 var(--wheat), var(--sh-1); }
+.compact-events .row { min-height: 0; padding: 11px 14px; }
+.compact-events .row + .row::before { left: 68px; }
+.ev-date { flex: none; width: 42px; display: grid; justify-items: center; line-height: 1; padding: 6px 0; border-radius: var(--r-s); background: var(--brand-soft); color: var(--brand-ink); }
+.ev-date span { font: 600 .66rem var(--sans); text-transform: uppercase; letter-spacing: .05em; }
+.ev-date b { font: 700 1.1rem var(--sans); margin-top: 2px; }

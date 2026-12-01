@@ -119,7 +119,7 @@ function buildSeedHere() {
   // ----- Churches (separate accounts, each with a primary account holder) -----
   const churches = [
     seedChurch({
-      id: "riverside", timeZone: "America/New_York", handle: "riverside-marietta", name: "Riverside Community Church", ownerId: "u-dana", color: "#1f6f78", sample: true,
+      id: "riverside", timeZone: "America/New_York", handle: "riverside-marietta", name: "Riverside Community Church", ownerId: "u-dana", color: "#203556", sample: true,
       tagline: "A family of ordinary people following Jesus by the river.", sign: ["All are welcome", "Sundays 9 and 11"],
       email: "hello@riverside.example", phone: "(770) 555-0100", website: "https://riverside.example",
       locations: [

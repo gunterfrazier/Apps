@@ -16,7 +16,7 @@ const THEME_CORNERS = [["round", "Round", "Soft cards, pill buttons"], ["soft", 
 const THEME_HEADERS = [["light", "Light", "Matches the page"], ["brand", "Your color", "A bold bar in your accent"], ["dark", "Dark", "A deep charcoal bar"]];
 const THEME_CANVAS = [["plain", "Plain", "Neutral gray page"], ["tinted", "Tinted", "A hint of your color"]];
 const THEME_MODES = [["auto", "Match each phone", "Light or dark, by the device setting"], ["light", "Light", "Light unless someone picks dark"], ["dark", "Dark", "Dark unless someone picks light"], ["sepia", "Sepia", "Warm paper tones, easy on the eyes"]];
-const ACCENTS = ["#4250d6", "#2563eb", "#0e7490", "#0f766e", "#15803d", "#a16207", "#c2410c", "#b91c1c", "#be185d", "#7c3aed", "#334155", "#1f2937"];
+const ACCENTS = ["#203556", "#4250d6", "#2563eb", "#0e7490", "#0f766e", "#15803d", "#a16207", "#c2410c", "#b91c1c", "#be185d", "#7c3aed", "#334155", "#1f2937"];
 
 /** Who is looking at an unpublished draft (only on this device, until they publish or discard). */
 let appearancePreview = false;
@@ -32,6 +32,7 @@ function applyLook(c) {
   root.dataset.font = look.font; root.dataset.corners = look.corners; root.dataset.header = look.header; root.dataset.canvas = look.canvas;
   // The church's default mode applies when the person hasn't picked one themselves (Me, Settings).
   const own = typeof prefs === "function" ? prefs().theme || "auto" : "auto";
+  root.dataset.accent = normHex(look.color, PLATFORM.color) === PLATFORM.color ? "platform" : "church";
   if (own === "auto") { if (look.mode === "light" || look.mode === "dark" || look.mode === "sepia") root.dataset.theme = look.mode; else delete root.dataset.theme; }
   return normHex(look.color, PLATFORM.color);
 }
@@ -39,12 +40,12 @@ function applyLook(c) {
 // ---------- Home layout ----------
 /** Home's sections, in their default order. The alerts at the very top (join, serve asks, urgent news) always show. */
 const HOME_SECTIONS = [
+  ["hero", "Next service", "The next service or live stream: its time, campus, Directions and Watch", true],
   ["banner", "Home banner", "Your banner from Admin, Home banner", true],
   ["greeting", "Greeting", "Good morning, with the person's name", false],
-  ["hero", "Up next", "The next service or live stream, with a photo", true],
-  ["quick", "Shortcuts", "Give, Watch, Check in and the tools each person uses", true],
   ["latest", "Latest message", "The newest sermon, ready to play", true],
-  ["events", "Coming up", "The next event as a photo card, then a row of events", true],
+  ["events", "Coming up", "The next few events, one row each", true],
+  ["quick", "Shortcuts", "Give, Watch, Check in and the tools each person uses", true],
   ["groups", "Find your people", "Groups and classes with photos", true],
   ["gather", "Service times", "This week's services", true],
   ["plans", "Daily reading", "Today's reading from a plan", true],
