@@ -47,7 +47,9 @@ function applyBrand() {
   document.documentElement.style.setProperty("--on-brand", onColor(color));
   const theme = document.documentElement.dataset.theme || "auto";
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "sanctuary" ? "#000000" : theme === "dark" ? "#101b2d" : theme === "sepia" ? "#f1e5ce" : color;
+  // The phone's status bar matches the page.
+  const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  if (meta) meta.content = theme === "sanctuary" ? "#000000" : dark ? "#101b2d" : theme === "sepia" ? "#f1e5ce" : "#f5f7fb";
   document.title = c ? `${c.name} | ${PLATFORM.name}` : PLATFORM.name;
 }
 
