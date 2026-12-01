@@ -289,7 +289,7 @@ p { margin: 0; }
 /* ---------- Navy and Wheat: a shorter header, the demo first, and the guided demos under the hero ---------- */
 .top nav { gap: 22px; }
 .logo { gap: 12px; }
-.logo .ofc-mark { width: 2em; }
+.logo .ofc-mark { width: 1.6em; }
 .logo-rule { width: 2px; height: 1.6em; background: var(--branch); border-radius: 0; }
 .hero-cta .btn.big.ghost { border-width: 2px; }
 .demo-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; color: var(--ink-2); font-size: .95rem; }

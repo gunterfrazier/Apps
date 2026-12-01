@@ -1,6 +1,6 @@
 # The Our Faithful dove and Navy & Wheat
 
-The platform's mark is a single filled dove in flight: one silhouette for the primary and reversed logos, the app icon and a simplified favicon. Our Faithful's own pages and icons use Navy & Wheat; each church keeps its own name, logo and color inside the member app.
+The platform's mark is a single filled dove in flight, traced from the approved brand artwork (November 30, 2026): one silhouette for the primary and reversed logos, the app icon and the favicon. Our Faithful's own pages and icons use Navy & Wheat; each church keeps its own name, logo and color inside the member app.
 
 ## Files
 
@@ -13,9 +13,9 @@ The platform's mark is a single filled dove in flight: one silhouette for the pr
 | `dove-logo-reversed.svg` | Reversed lockup: cream dove and text, warm wheat rule, for midnight backgrounds |
 | `dove-icon.svg` | The install icon: a cream dove on navy, full bleed (the phone rounds the corners) |
 | `dove-icon-maskable.svg` | The same, smaller, inside the round safe zone for Android's masks |
-| `dove-favicon.svg` | The simplified favicon (fewer feathers, so it reads at 16 and 32 px); navy, warm wheat in dark browser tabs |
+| `dove-favicon.svg` | The favicon: the same dove, navy, warm wheat in dark browser tabs |
 
-`node tools/dove-icons.mjs` makes everything in `public/icons/` from these: `favicon.svg`, `favicon-16.png`, `favicon-32.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `badge-96.png` (a white dove for notifications) and `logo.svg`. The lockups name their font (Bricolage Grotesque); outline the text before sending them to a printer.
+`node tools/dove-icons.mjs` makes everything in `public/icons/` from these: `favicon.svg`, `favicon-16.png`, `favicon-32.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `badge-96.png` (a white dove for notifications) and `logo.svg`. The lockups name their font (Montserrat Bold, as in the brand artwork); outline the text before sending them to a printer.
 
 ## Colors
 
