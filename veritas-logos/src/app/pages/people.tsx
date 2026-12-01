@@ -205,9 +205,9 @@ function Tree({ id }: { id: string }) {
   const [depth, setDepth] = useState(2);
   const [spouses, setSpouses] = useState(true);
   const [siblings, setSiblings] = useState(false);
-  const [selected, setSelected] = useState<string | null>(id);
+  const [selected, setSelected] = useState<string | null>(null);
   const [trace, setTrace] = useState(false);
-  useEffect(() => { setSelected(id); setTrace(false); }, [id]);
+  useEffect(() => { setSelected(null); setTrace(false); }, [id]);
   const path = useMemo(() => (trace ? lineageFromAdam(id) ?? [] : []), [trace, id]);
   const layout = useMemo(() => layoutTree(buildSubgraph(id, { maxDepth: depth, includeSpouses: spouses, includeSiblings: siblings, highlightedPath: path }), id, DIMS), [id, depth, spouses, siblings, path]);
   const onPath = useMemo(() => new Set(path), [path]);
@@ -335,10 +335,15 @@ function Tree({ id }: { id: string }) {
         <PersonPage key={sel.id} id={sel.id} />
       </ChartPanel>}
       {sel && !wide && (
-        <div className="tree-detail">
-          <div><strong>{sel.name}</strong><span className="fine"> {sel.title}</span></div>
+        // A card over the bottom of the screen, so a tapped person's choices show without scrolling.
+        <div className="tree-detail tree-pop" role="dialog" aria-label={sel.name}
+          onKeyDown={(e) => { if (e.key === "Escape") setSelected(null); }}>
+          <div className="tree-pop-head">
+            <div><strong>{sel.name}</strong><span className="fine"> {sel.title}</span></div>
+            <button type="button" className="icon-btn" aria-label="Close" onClick={() => setSelected(null)}>×</button>
+          </div>
           <div className="action-row">
-            <a className="btn small" href={`#person-${sel.id}`}>Open</a>
+            <a className="btn small primary" href={`#person-${sel.id}`}>Open</a>
             {sel.id !== id && <a className="btn small" href={`#tree-${sel.id}`}>Center tree here</a>}
           </div>
         </div>
