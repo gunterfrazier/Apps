@@ -11,7 +11,7 @@ const REPORT_CSV = {};
 const csvLine = (cells) => cells.map((c) => (typeof c === "number" ? c : `"${String(c ?? "").replace(/"/g, '""')}"`)).join(",");
 /** A table with a CSV download of every row; the page shows the first few. */
 function reportTable(id, file, head, rows, { numeric = [], limit = 25, empty = "Nothing here in this range." } = {}) {
-  REPORT_CSV[id] = { file: `${file}-${isoDay(new Date())}.csv`, text: [csvLine(head), ...rows.map(csvLine)].join("\n") + "\n" };
+  REPORT_CSV[id] = { file: `${file}-${reportScopeSlug()}-${isoDay(new Date())}.csv`, text: [csvLine(head), ...rows.map(csvLine)].join("\n") + "\n" };
   if (!rows.length) return html`<p class="muted" style="margin:0">${empty}</p>`;
   return html`<div class="table-wrap"><table class="mini-table"><thead><tr>${head.map((h, i) => html`<th class="${numeric.includes(i) ? "num" : ""}">${h}</th>`)}</tr></thead>
     <tbody>${rows.slice(0, limit).map((r) => html`<tr>${r.map((c, i) => html`<td class="${numeric.includes(i) ? "num" : ""}">${typeof c === "number" ? c.toLocaleString() : c}</td>`)}</tr>`)}</tbody></table></div>
@@ -107,9 +107,48 @@ Screens.reports = (tab = "") => {
   const nav = html`<nav class="seg report-tabs" aria-label="Reports">${tabs.map(([k, l]) => html`<a href="#reports${k ? `-${k}` : ""}" ${here === k ? raw('aria-current="page"') : ""}>${l}</a>`)}</nav>`;
   if (!here) { const v = reportOverview(); return v.body ? { ...v, body: html`${nav}${v.body}` } : v; }
   return { title: "Reports", back: hasAdminTools() ? "dashboard" : "ministry",
-    body: html`${nav}<div class="report-filters"><label><span class="sr">Range</span><select data-change="report-range">${Object.entries(REPORT_RANGES).map(([k, [l]]) => html`<option value="${k}" ${attr(k === reportRange, "selected")}>Last ${l}</option>`)}</select></label>${campusChip()}</div>
+    body: html`${nav}${reportScope({ extra: html`<a class="btn ghost sm" href="#dashboard">${icon("back")}Dashboard</a>` })}
       ${REPORT_PAGES[here]()}` };
 };
+
+// ----- Needs attention: each item with its owner, its state and the one action that moves it on -----
+// Owner is the person the work is assigned to (a follow-up's assignee, the counter or verifier of an offering, the
+// person who planned a service); "No owner" when nobody has it yet. Items follow the campus chosen at the top where the
+// work belongs to a campus (services and screens), and only show to people allowed to act on them.
+function needsAttention() {
+  const w = waitingRequests(), c = S.church(), soon = isoDay(new Date(Date.now() + 14 * DAY)), out = [];
+  const cur = S.campus(), here = (loc) => cur === "all" || !loc || loc === cur;
+  const add = (o) => out.push({ owner: null, ...o });
+  if (c.ownerId === S.me().id && deactStatus(c) === "requested") add({ icon: "flag", title: "Deactivation requested", state: "Waiting on you", owner: S.me().id, action: "Review", href: "admin-deactivate" });
+  if (!validTz(c.timeZone) && S.can("manage.church")) add({ icon: "clock", title: "Set the church's time zone", state: "Times show in each phone's own zone until you do", action: "Set", href: "admin-account" });
+  if (S.can("manage.followup")) {
+    const fresh = S.list("followups").filter((f) => f.status === "new").sort((a, b) => a.at.localeCompare(b.at));
+    if (fresh.length) { const oldest = Math.floor((Date.now() - new Date(fresh[0].at)) / DAY), owners = [...new Set(fresh.map((f) => f.assignedTo || null))];
+      add({ icon: "people", title: "First-time families", state: `${plural(fresh.length, "not reached yet", "not reached yet")}${oldest > 0 ? `, oldest ${plural(oldest, "day")}` : ""}`, owner: owners.length === 1 ? owners[0] : fresh.find((f) => !f.assignedTo) ? null : fresh[0].assignedTo, more: owners.length > 1, action: "Review", href: "followup", late: oldest > 3 }); }
+  }
+  if (S.can("schedule.teams")) {
+    const plans = upcomingPlans().filter((p) => p.date <= soon && here(p.locationId) && fillStats(p).open);
+    if (plans.length) add({ icon: "hand", title: "Open volunteer roles", state: `${plural(plans.reduce((n, p) => n + fillStats(p).open, 0), "spot")} in ${plural(plans.length, "service")} in the next two weeks`, owner: plans[0].by || null, action: "Assign", href: "teams" });
+  }
+  if (typeof canOffering === "function" && canOffering()) {
+    const open = S.list("batches").filter((b) => offerStatus(b) !== "closed").sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    if (open.length) { const b = open[0], st = offerStatus(b), [label] = OFFER_STATUS[st];
+      add({ icon: "give", title: "Offering to reconcile", state: `${open.length > 1 ? `${open.length} batches, oldest: ` : ""}${label}`, owner: st === "open" ? b.startedBy : st === "verified" ? b.verifiedBy : null,
+        action: st === "open" ? "Count" : st === "counted" ? "Verify" : "Deposit", href: `offering-${b.id}` }); }
+  }
+  if (w.rooms.length) add({ icon: "door", title: "Room requests", state: `${plural(w.rooms.length, "waiting for approval", "waiting for approval")}`, action: "Review", href: "rooms" });
+  if (w.volunteers.length) add({ icon: "hand", title: "Asking to join a team", state: plural(w.volunteers.length, "person", "people"), action: "Review", href: "teams" });
+  if (w.groups.length) add({ icon: "people", title: "Class and group requests", state: plural(w.groups.length, "request"), action: "Review", href: "admin-approvals" });
+  if (S.can("manage.devices")) { const n = S.list("devices").filter((d) => d.status !== "paired" && here(d.locationId)).length; if (n) add({ icon: "screen", title: "Screens to pair", state: `${n} waiting`, action: "Pair", href: "devices" }); }
+  return out;
+}
+function attnRow(it) {
+  const who = it.owner && S.user(it.owner), name = who ? (it.owner === S.me().id ? "You" : who.name) : "";
+  return html`<div class="row attn-row ${it.late ? "late" : ""}"><span class="attn-ic" aria-hidden="true">${icon(it.icon)}</span>
+    <span class="body"><span class="t">${it.title}</span><span class="s">${it.state}</span></span>
+    <span class="attn-owner" title="${who ? `Owner: ${name}${it.more ? " and others" : ""}` : "No owner yet"}">${who ? avatar(who, "sm") : html`<span class="avatar sm attn-none" aria-hidden="true">?</span>`}<span class="attn-who">${who ? `${name}${it.more ? " +" : ""}` : "No owner"}</span></span>
+    <a class="btn sm attn-go" href="#${it.href}" aria-label="${it.action}: ${it.title}">${it.action}</a></div>`;
+}
 
 // ----- The dashboard -----
 const DASH = {
@@ -129,27 +168,19 @@ const DASH = {
     return html`<div class="stat-tiles">${tiles}</div>`;
   }],
   attention: ["Needs attention", () => true, () => {
-    const w = waitingRequests(), items = [], c = S.church(), soon = isoDay(new Date(Date.now() + 14 * DAY));
-    const add = (n, one, many, href) => { if (n) items.push(html`<a class="row" href="#${href}"><span class="body"><span class="t">${plural(n, one, many)}</span></span>${icon("chev")}</a>`); };
-    if (c.ownerId === S.me().id && deactStatus(c) === "requested") add(1, "request to deactivate the church account", "", "admin-deactivate");
-    if (!validTz(c.timeZone) && S.can("manage.church")) items.push(html`<a class="row" href="#admin-account"><span class="body"><span class="t">Set the church's time zone</span><span class="s">Times show in each phone's own zone until you do</span></span>${icon("chev")}</a>`);
-    add(w.rooms.length, "room request to approve", "room requests to approve", "rooms");
-    add(w.volunteers.length, "person asking to join a team", "people asking to join a team", "teams");
-    add(w.groups.length, "request to join a class or group", "requests to join a class or group", "admin-approvals");
-    if (S.can("manage.followup")) add(S.list("followups").filter((f) => f.status === "new").length, "new person not reached yet", "new people not reached yet", "followup");
-    if (S.can("schedule.teams")) add(upcomingPlans().filter((p) => p.date <= soon).reduce((n, p) => n + fillStats(p).open, 0), "open volunteer spot in the next two weeks", "open volunteer spots in the next two weeks", "teams");
-    if (S.can("manage.devices")) add(S.list("devices").filter((d) => d.status !== "paired").length, "screen waiting to be paired", "screens waiting to be paired", "devices");
-    return items.length ? html`<div class="rows">${items}</div>` : html`<p class="muted" style="margin:0">Nothing is waiting on you.</p>`;
+    const items = needsAttention();
+    return items.length ? html`<div class="rows attn-list">${items.map(attnRow)}</div>` : html`<p class="muted" style="margin:0">Nothing is waiting on you${S.campus() !== "all" ? ` at ${reportCampusName()}` : ""}.</p>`;
   }],
   attendance: ["Attendance", () => S.can("view.reports"), () => {
-    const { keys } = reportBuckets("8w"), svc = serviceAttendance().filter((r) => r.date >= keys[0]);
-    const per = (f) => keys.map((k) => svc.filter((r) => weekOf(r.date) === k).reduce((n, r) => n + (+r[f] || 0), 0));
-    return html`${stackedColumns("dash-att", { title: "People each week, last 8 weeks", labels: keys.map((k) => bucketLabel(k, "week")), series: [["In the room", per("adults")], ["Kids", per("kids")], ["Online", per("online")]] })}
+    // Follows the range chosen at the top, like the reports it links to.
+    const { keys, unit } = reportBuckets(), svc = serviceAttendance().filter((r) => r.date >= keys[0]);
+    const per = (f) => keys.map((k) => svc.filter((r) => bucketOf(r.date, unit) === k).reduce((n, r) => n + (+r[f] || 0), 0));
+    return html`${stackedColumns("dash-att", { title: `People each ${unit}, ${reportRangeName().toLowerCase()}`, labels: keys.map((k) => bucketLabel(k, unit)), series: [["In the room", per("adults")], ["Kids", per("kids")], ["Online", per("online")]] })}
       <a class="dash-more" href="#reports">Attendance report</a>`;
   }],
   giving: ["Giving", () => S.can("view.giving"), () => {
-    const { keys } = reportBuckets("6m"), gifts = S.list("gifts").filter((g) => isoDay(g.at) >= keys[0]);
-    return html`${stackedColumns("dash-give", { title: "Given each month, last 6 months", labels: keys.map((k) => bucketLabel(k, "month")), series: [["Given", keys.map((k) => gifts.filter((g) => `${isoMonth(g.at)}-01` === k).reduce((n, g) => n + g.amount, 0))]], money: true })}
+    const { keys, unit } = reportBuckets(), gifts = S.list("gifts").filter((g) => isoDay(g.at) >= keys[0]);
+    return html`${stackedColumns("dash-give", { title: `Given each ${unit}, ${reportRangeName().toLowerCase()}`, labels: keys.map((k) => bucketLabel(k, unit)), series: [["Given", keys.map((k) => gifts.filter((g) => bucketOf(g.at, unit) === k).reduce((n, g) => n + g.amount, 0))]], money: true })}
       <a class="dash-more" href="#reports-giving">Giving report</a>`;
   }],
   newcomers: ["New people", () => S.can("view.reports") || S.can("manage.followup"), () => {
@@ -188,7 +219,7 @@ Screens.dashboard = () => {
   if (!S.isMember() || !hasAdminTools()) return { redirect: "me" };
   const shown = dashLayout().filter((w) => w.on);
   return { title: "Dashboard", back: "admin",
-    body: html`<div class="report-filters"><span class="muted">${S.church().name}</span>${campusChip()}<button class="btn ghost sm" data-act="dash-edit">${icon("edit")}Customize</button>${isDesktop() ? html`<button class="btn ghost sm" data-act="pop-open" data-route="popout-dashboard" data-name="ofc-pop-dashboard" title="Open the dashboard in a window for a wall monitor">${icon("screen")}Wall screen</button>` : ""}</div>
+    body: html`${reportScope({ report: "", extra: html`<button class="btn ghost sm" data-act="dash-edit">${icon("edit")}Customize</button>` })}
       ${shown.map((w) => html`<section class="sec dash-widget" data-widget="${w.k}">${w.k === "numbers" ? "" : html`<div class="sec-head"><h2>${w.title}</h2></div>`}${["numbers", "attendance", "giving", "campaigns"].includes(w.k) ? DASH[w.k][2]() : html`<div class="panel">${DASH[w.k][2]()}</div>`}</section>`)}
       ${shown.length ? "" : html`<div class="panel" style="margin-top:16px"><p style="margin:0">Every widget is hidden. Choose Customize to bring some back.</p></div>`}
       ${canReports() ? html`<p style="text-align:center;margin-top:18px"><a class="btn ghost" href="#reports">All reports</a></p>` : ""}` };

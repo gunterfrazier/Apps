@@ -83,8 +83,8 @@ function dashCell(w, i, n) {
     if (!isDesktop() || !v.body || v.redirect) return v;
     const shown = dashLayout().filter((w) => w.on), wall = onWall();
     return { ...v, wide: true,
-      body: html`<div class="report-filters"><span class="muted">${S.church().name}</span>${campusChip()}${wall ? "" : html`<button class="btn ghost sm" data-act="dash-edit">${icon("edit")}Customize</button>
-          <button class="btn ghost sm" data-act="pop-open" data-route="popout-dashboard" data-name="ofc-pop-dashboard" title="Open the dashboard in its own window for a wall monitor">${icon("expand")}Wall screen</button>`}</div>
+      body: html`${reportScope({ report: wall ? null : "", extra: wall ? "" : html`<button class="btn ghost sm" data-act="dash-edit">${icon("edit")}Customize</button>
+          <button class="btn ghost sm" data-act="pop-open" data-route="popout-dashboard" data-name="ofc-pop-dashboard" title="Open the dashboard in its own window for a wall monitor">${icon("expand")}Wall screen</button>` })}
         ${wall ? "" : html`<p class="faint dash-hint">Drag a widget by its handle to move it, or pick its width. Numbers and report links open the report beside the dashboard.</p>`}
         <div class="dash-wrap"><div class="dash-grid">${shown.map((w, i) => dashCell(w, i, shown.length))}</div></div>
         ${shown.length ? "" : html`<div class="panel" style="margin-top:16px"><p style="margin:0">Every widget is hidden. Choose Customize to bring some back.</p></div>`}
@@ -168,7 +168,7 @@ function dashDrill(report) {
   if (!body) return false;
   dashDrillAt = report;
   openSheet(title, html`<div class="dash-drill">
-    <div class="report-filters"><label><span class="sr">Range</span><select data-change="dash-drill-range">${Object.entries(REPORT_RANGES).map(([k, [l]]) => html`<option value="${k}" ${attr(k === reportRange, "selected")}>Last ${l}</option>`)}</select></label>
+    <div class="report-filters"><span class="scope-campus">${icon("pin")}${reportCampusName()}</span><label><span class="sr">Range</span><select data-change="dash-drill-range">${Object.entries(REPORT_RANGES).map(([k, [l]]) => html`<option value="${k}" ${attr(k === reportRange, "selected")}>Last ${l}</option>`)}</select></label><span class="faint">Updated ${fmtClock(new Date(reportRefreshedAt))}</span>
       <a class="btn ghost sm" href="#reports${report ? `-${report}` : ""}">${icon("expand")}Open the full report</a></div>
     ${body}</div>`, { wide: true });
   return true;
