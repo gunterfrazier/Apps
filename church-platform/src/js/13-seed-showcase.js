@@ -50,8 +50,8 @@ function addShowcase(st) {
   // ----- Appearance: the published look, the greeting on Home, and the default tabs -----
   c.theme = { font: "modern", corners: "round", header: "light", canvas: "plain", mode: "auto" };
   const layout = homeLayout(c).map((x) => (x.id === "greeting" ? { ...x, on: true } : x));
-  // Next service stays first (Navy & Wheat), then the greeting.
-  c.homeLayout = [layout.find((x) => x.id === "hero"), layout.find((x) => x.id === "greeting"), ...layout.filter((x) => x.id !== "greeting" && x.id !== "hero")];
+  // Next service and the banner first (Navy & Wheat), then the greeting.
+  c.homeLayout = [layout.find((x) => x.id === "hero"), layout.find((x) => x.id === "banner"), layout.find((x) => x.id === "greeting"), ...layout.filter((x) => !["greeting", "hero", "banner"].includes(x.id))];
 
   // ----- Your audio playlist: the two newest messages -----
   const recent = st.sermons.filter((s) => s.churchId === R && (s.audioUrl || s.videoUrl)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2);

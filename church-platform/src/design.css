@@ -1096,3 +1096,10 @@ html[data-theme="dark"] :is(.rows, .panel), html[data-theme="sanctuary"] :is(.ro
 .compact-events.rows { box-shadow: none; }
 .bar .wrap { border-bottom: 1.5px solid var(--rule); }
 .seg { background: color-mix(in srgb, var(--rule) 45%, var(--sunken)); }
+
+/* Step 4, closer to the mockup: Directions and Watch share the card's width; a larger tab bar. */
+.hero-card.next .hero-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hero-card.next .hero-btns .hero-btn { justify-content: center; height: 48px; font-size: 1.02rem; }
+.hero-card.next .hero-btns .hero-btn:nth-child(3) { grid-column: 1 / -1; }
+.tabs a { font-size: .78rem; }
+.tabs a svg.i { width: 50px; height: 30px; padding: 2px 12px; }
