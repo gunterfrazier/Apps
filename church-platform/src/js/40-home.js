@@ -261,12 +261,12 @@ Screens.home = () => {
   const events = S.on("events") ? upcomingEvents().slice(0, 6) : [];
   const plans = S.on("plans") ? S.list("plans") : [];
   const active = plans.find((p) => planState(p) && nextPlanDay(p) != null);
-  // The church's lockup (its mark, initials, a wheat rule and its name), the campus under it, and one menu.
+  // The church's lockup: one mark (its logo, or its initials when it has none) beside its name, the campus under it, and one menu.
   const locs = S.visibleLocations(), cur = S.campus();
   const campus = cur !== "all" ? locName(cur) : locs.length === 1 ? locs[0].name : locs.length ? "All locations" : churchCity(c) || "";
   const band = html`<header class="home-top"><div class="wrap">
     <div class="home-bar">
-      <button class="switcher lockup" data-act="open-switcher" aria-label="${c.name}. Switch church">${churchMark(c, 48)}<span class="lk-ini" aria-hidden="true">${initials(c.name)}</span><span class="lk-rule" aria-hidden="true"></span><strong class="lk-name">${c.name}</strong></button>
+      <button class="switcher lockup" data-act="open-switcher" aria-label="${c.name}. Switch church">${churchMark(c, 44)}<strong class="lk-name">${c.name}</strong></button>
       ${headerIcons()}
     </div>
     ${locs.length > 1 ? html`<button class="home-campus" data-act="pick-campus">${campus}${icon("down")}</button>` : campus ? html`<p class="home-campus">${campus}</p>` : ""}
@@ -323,7 +323,7 @@ Screens.home = () => {
       ${!S.isMember() ? html`<div class="panel join-card"><p style="margin-top:0"><b>You're looking around ${c.name}.</b> Join to post prayer requests, register for classes, chat with your groups and check in your kids.</p><button class="btn block" data-act="join-church" data-id="${c.id}">Join ${c.name}</button></div>` : ""}
       ${(() => { const asks = pendingAsks(); return asks.length ? html`<a class="alert ask" href="#serving">${icon("hand")}<div><b>Can you serve?</b><span>${asks[0][1].position}, ${planLabel(asks[0][0])}${asks.length > 1 ? ` and ${plural(asks.length - 1, "more request")}` : ""}</span></div></a>` : ""; })()}
       ${deactAlerts()}
-      ${urgent.map((n) => html`<a class="alert" href="#news-${n.id}">${icon("bell")}<div><b>${n.title}</b><span>${n.body}</span></div></a>`)}
+      ${homeNotices(urgent)}
       ${(() => { const on = homeLayout(c).filter((x) => x.on && sections[x.id]);
         // With Next service first in the church's Home layout (the default), it leads, under any urgent news, with the
         // Home banner right after it when that's next; then what's personal. A church that moved something else to
@@ -332,6 +332,13 @@ Screens.home = () => {
         return html`${lead.map((x) => sections[x.id]())}${homeNext()}${installNudge()}${on.filter((x) => !lead.includes(x)).map((x) => sections[x.id]())}`; })()}`,
   };
 };
+/** Notices above Next service. Urgent news stays an alert, with the first lines of its message; without any, the newest
+ *  routine announcement from this week is one compact line. Either opens the full announcement. */
+function homeNotices(urgent) {
+  if (urgent.length) return urgent.map((n) => html`<a class="alert home-notice" href="#news-${n.id}">${icon("bell")}<div><b><span class="tag warn">Important</span> ${n.title}</b><span>${n.body}</span></div></a>`);
+  const n = unreadNews().find((x) => !x.urgent && Date.now() - Date.parse(x.at) < 7 * DAY);
+  return n ? html`<a class="notice-line" href="#news-${n.id}">${icon("bell")}<span>${n.title}</span>${icon("chev")}</a>` : "";
+}
 /** "Next service": its day and time, campus, Directions and Watch, first on Home. It carries the hero photo (Admin,
  *  Home screen) only when the banner isn't also on Home, so Home has one featured picture. */
 function homeHero(c, s, when) {

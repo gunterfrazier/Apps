@@ -1,8 +1,8 @@
 // ---------- How the demo starts: pick how you serve, with one task queued ----------
 // A first visit to the demo asks one question, how you serve at church, and opens the screen that person would start
 // from with one task to try. Until then the demo would open as the church's primary account holder, with every staff
-// menu showing to someone called "Guest". The website's two guided demos (Run kids ministry, Run Sunday worship) open
-// /app/?demo&start=teacher#kidsdemo and /app/?demo&start=booth and skip the question. The task stays in the demo bar until it's done or
+// menu showing to someone called "Guest". The website's demo chooser (Member, Staff, Kids Ministry, Sunday Worship) opens
+// /app/?demo&start=member, =admin, =teacher#kidsdemo and =booth#boothdemo and skips the question. The task stays in the demo bar until it's done or
 // closed; "View as" in the demo bar switches to any of the church's roles after that. What's new moved off Home into the demo bar, so it isn't the first thing.
 
 const DEMO_STARTS = [
@@ -18,7 +18,7 @@ const DEMO_STARTS = [
 const demoStartOf = (id) => DEMO_STARTS.find((s) => s.id === id);
 /** The link the demo opened with: a walk-through step redirects to its screen before the role check runs. */
 const DEMO_START_HASH = location.hash;
-/** ?start=teacher on the demo link: which guided demo the website opened, read once as the app starts. */
+/** ?start=teacher on the demo link: which role the website's demo chooser opened, read once as the app starts. */
 const DEMO_START_ASKED = (() => {
   try {
     const q = new URLSearchParams(location.search), want = q.get("start");

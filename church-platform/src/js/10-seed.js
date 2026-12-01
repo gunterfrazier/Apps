@@ -232,7 +232,7 @@ function buildSeedHere() {
 
   const news = [
     { id: "riverside-n1", churchId: "riverside", title: "Thanksgiving potluck sign-ups are open", body: "We're eating together after the late service on the Sunday before Thanksgiving. Sign up under Events so we can plan tables.", at: daysAgo(1), urgent: false, locationId: null },
-    { id: "riverside-n2", churchId: "riverside", title: "Parking lot repaving this Saturday", body: "Please park on Riverbend Rd or at the school across the street. Shuttles run from 8:30.", at: daysAgo(0, 3), urgent: true, locationId: "riverside-main" },
+    { id: "riverside-n2", churchId: "riverside", title: "Parking lot repaving this Saturday", body: "Please park on Riverbend Rd or at the school across the street. Shuttles run from 8:30.", at: daysAgo(0, 3), urgent: false, locationId: "riverside-main" },
     { id: "riverside-n3", churchId: "riverside", title: "New series starts in December", body: "We'll walk through Luke 1 and 2 for Advent at both campuses.", at: daysAgo(4), urgent: false, locationId: null },
     { id: "cornerstone-n1", churchId: "cornerstone", title: "Fellowship hall update", body: "Framing is finished and drywall starts next week. Thank you for giving to the building fund.", at: daysAgo(2), urgent: false, locationId: null },
     { id: "newhope-n1", churchId: "newhope", title: "We need two more coffee volunteers", body: "Sundays start at 9:45. Training takes ten minutes.", at: daysAgo(1), urgent: false, locationId: null },

@@ -68,14 +68,6 @@ p { margin: 0; }
 .lede { margin-top: 22px; font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--ink-2); max-width: 46ch; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .hero .fine { margin-top: 14px; }
-.hero-try { margin: 28px 0 10px; font-weight: 700; }
-.hero-demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.demo-pick { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 16px; background: var(--dove); color: #fff; text-decoration: none; box-shadow: 0 6px 20px rgb(0 0 0 / .12); }
-.demo-pick b { font-size: 1.15rem; }
-.demo-pick span { opacity: .9; font-size: .95rem; line-height: 1.35; }
-.demo-pick:hover, .demo-pick:focus-visible { filter: brightness(1.08); }
-.demo-pick:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-.hero-more { margin: 14px 0 0; }
 .hero-facts { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; font-size: .9rem; color: var(--ink-2); }
 .hero-facts b { color: var(--ink); }
 .get-more { margin-top: 18px; }
@@ -85,15 +77,11 @@ p { margin: 0; }
 .status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .status.now { background: #dff5e3; color: #17652a; }
 .status.soon { background: #fff1d6; color: #7a4b00; }
-.hero-phone { margin: 0; justify-self: center; width: min(330px, 100%); }
 .phone { border: 9px solid var(--ink); border-radius: 40px; overflow: hidden; background: var(--ink); box-shadow: 0 30px 60px -24px rgba(19, 26, 46, .45); }
 .phone img { width: 100%; aspect-ratio: 600 / 1298; object-fit: cover; object-position: top; }
-.hero-phone .phone { aspect-ratio: 9 / 17.2; }
-.hero-phone .phone img { height: 100%; aspect-ratio: auto; }
 @media (max-width: 860px) {
   .hero { padding-top: 28px; }
   .hero-in { grid-template-columns: 1fr; gap: 40px; }
-  .hero-phone { width: min(290px, 78%); }
 }
 
 /* ---------- The week: the one thing on this page that's loud ---------- */
@@ -286,22 +274,56 @@ p { margin: 0; }
   .kids-shots.two-phones { gap: 16px; }
 }
 
-/* ---------- Navy and Wheat: a shorter header, the demo first, and the guided demos under the hero ---------- */
+/* ---------- Navy and Wheat: a shorter header and the demo first ---------- */
 .top nav { gap: 22px; }
 .logo { gap: 12px; }
 .logo .ofc-mark { width: 1.6em; }
 .logo-rule { width: 2px; height: 1.6em; background: var(--branch); border-radius: 0; }
 .hero-cta .btn.big.ghost { border-width: 2px; }
-.demo-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; color: var(--ink-2); font-size: .95rem; }
-.demo-entry a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; background: var(--white); color: var(--ink); text-decoration: none; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
-.demo-entry a:hover { box-shadow: inset 0 0 0 1.5px var(--dove); color: var(--dove); }
-.demo-entry a small { font-weight: 500; color: var(--ink-2); }
-.guided { padding: 0 0 64px; }
-.guided h2 { font-size: 1.3rem; letter-spacing: -0.01em; }
-.guided .hero-demos { margin-top: 14px; }
-.guided p { color: var(--ink-2); margin-top: 6px; }
-.demo-pick { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), inset 5px 0 0 var(--branch); }
-.demo-pick span { color: var(--ink-2); opacity: 1; }
-.demo-pick:hover { box-shadow: inset 0 0 0 1.5px var(--dove), inset 5px 0 0 var(--branch); filter: none; }
 .end .btn.light:hover { background: var(--candle); border-color: var(--candle); }
 @media (max-width: 860px) { .top nav { display: none; } }
+
+/* ---------- Hero: the booth on a laptop and Home on a phone, then one demo chooser for every role ---------- */
+.hero { padding-bottom: 40px; }
+.hero-in { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 48px; }
+.hero h1 { font-size: clamp(2.4rem, 4.4vw, 4rem); max-width: 14ch; }
+.hero-existing { margin-top: 16px; color: var(--ink-2); font-size: .95rem; }
+.hero-devices { position: relative; margin: 0; padding: 0 0 10% 20%; }
+.laptop-screen { border: 10px solid #0e1626; border-bottom-width: 14px; border-radius: 16px 16px 4px 4px; overflow: hidden; background: #0e1626; box-shadow: 0 30px 60px -28px rgba(19, 26, 46, .55); }
+.laptop-screen img { width: 100%; aspect-ratio: 1400 / 875; object-fit: cover; object-position: top left; }
+.laptop-base { height: 12px; margin: 0 -6%; border-radius: 0 0 14px 14px; background: linear-gradient(#cfd5df, #9aa3b2); box-shadow: 0 14px 24px -14px rgba(19, 26, 46, .5); }
+.hero-devices .phone { position: absolute; left: 0; bottom: 0; width: 27%; border-width: 6px; border-radius: 26px; }
+.hero .hero-facts { margin-top: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; }
+.demo-chooser { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
+.chooser-h { font: 600 .82rem/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.demo-chooser ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.demo-chooser li + li { border-left: 1px solid var(--line); }
+.demo-chooser a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 18px; border-radius: 14px; color: var(--ink); text-decoration: none; }
+.demo-chooser li:first-child a { padding-left: 0; }
+.demo-chooser a::after { content: ""; flex: none; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); }
+.demo-chooser svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--branch); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.demo-chooser span { display: grid; gap: 2px; min-width: 0; }
+.demo-chooser b { font: 700 1.15rem/1.2 var(--display); letter-spacing: -.01em; }
+.demo-chooser small { color: var(--ink-2); font-size: .88rem; line-height: 1.3; }
+.demo-chooser a:hover b { color: var(--dove); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1000px) {
+  .demo-chooser ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-chooser li:nth-child(3) { border-left: 0; }
+  .demo-chooser li:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .demo-chooser li:nth-child(odd) a { padding-left: 0; }
+}
+@media (max-width: 860px) {
+  .hero-in { grid-template-columns: 1fr; gap: 36px; }
+  .hero-devices { max-width: 560px; }
+}
+@media (max-width: 600px) {
+  .hero .hero-facts { grid-template-columns: 1fr; }
+  .hero-cta .btn.big { flex: 1 1 100%; }
+  .demo-chooser { margin-top: 32px; }
+  .demo-chooser ul { grid-template-columns: 1fr; }
+  .demo-chooser li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .demo-chooser li a { padding-left: 0; padding-right: 4px; }
+}
+/* On phones the header already carries Register your church, so the hero keeps one button: Try the demo. */
+@media (max-width: 560px) { .hero-cta .btn.big.ghost { display: none; } }
+.hero-devices { overflow-x: clip; overflow-y: visible; padding-inline-end: 4%; }
