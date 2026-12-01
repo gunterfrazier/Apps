@@ -1236,3 +1236,11 @@ html[data-theme="sepia"] .hero-card.next:not(.has-photo) .hero-btn.watch { color
 .attn-none { display: inline-grid; place-items: center; background: transparent !important; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--ink-3); border-radius: 50%; }
 .attn-go { flex: none; min-width: 78px; justify-content: center; }
 @media (max-width: 520px) { .attn-who { display: none; } .attn-row { flex-wrap: wrap; } }
+
+/* What's new: a box for each feature with what it does, who it's for, what to try, and the way in. */
+.wn-detail p { margin: 10px 0 0; }
+.wn-head { display: flex; gap: 12px; align-items: center; }
+.wn-head p { margin: 0; font-weight: 600; }
+.wn-who b, .wn-try b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--tab-on); }
+.wn-try { padding: 12px 14px; border-radius: var(--r-l); background: color-mix(in srgb, var(--rule) 45%, var(--surface)); }
+.wn-detail .btns { margin-top: 16px; }

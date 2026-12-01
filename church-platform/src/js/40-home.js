@@ -667,6 +667,6 @@ function whatsNewCard() {
   if (!rows.length) return "";
   return html`<section class="sec whats-new" aria-labelledby="whats-new-h"><div class="sec-head"><h2 id="whats-new-h">What's new</h2>
       <button class="icon-btn" data-act="whats-new-close" aria-label="Close What's new">${icon("x")}</button></div>
-    <div class="rows">${rows.map(([, ic, t, s, route]) => html`<a class="row" href="#${route}"><span class="lead-ic">${icon(ic)}</span><span class="body"><span class="t">${t}</span><span class="s">${s}</span></span>${icon("chev")}</a>`)}</div></section>`;
+    ${whatsNewList(rows)}</section>`;
 }
 Actions["whats-new-close"] = () => { S.state.whatsNewClosed = SEED_VERSION; S.save(); render(); };
