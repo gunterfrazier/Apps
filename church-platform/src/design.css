@@ -1086,3 +1086,13 @@ html[data-theme="dark"] .ev-ic, html[data-theme="sanctuary"] .ev-ic { color: var
 .tabs a[aria-current="page"] svg.i { background: none; color: var(--tab-icon); fill: var(--tab-icon); fill-opacity: .9; stroke: var(--tab-icon); }
 .tabs a[aria-current="page"]::after { display: none; }
 .tabs a:hover svg.i { background: none; }
+
+/* Step 3: the same warm rules everywhere. Lists and panels are outlined by a soft wheat line instead of a grey
+   shadow, and the lines between rows are wheat, as on the mockup. */
+.row + .row::before { background: var(--rule); }
+.rows, .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--rule) 75%, transparent), 0 1px 2px rgba(23, 35, 58, .04); }
+html[data-theme="dark"] :is(.rows, .panel), html[data-theme="sanctuary"] :is(.rows, .panel) { box-shadow: 0 0 0 1px var(--hair); }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) :is(.rows, .panel) { box-shadow: 0 0 0 1px var(--hair); } }
+.compact-events.rows { box-shadow: none; }
+.bar .wrap { border-bottom: 1.5px solid var(--rule); }
+.seg { background: color-mix(in srgb, var(--rule) 45%, var(--sunken)); }

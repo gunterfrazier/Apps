@@ -179,16 +179,12 @@ function returnTo(fallback, from) {
 
 /** Screens a turned-off feature never hides: Admin and the device screens. */
 const view0OK = (head) => ["admin", "me", "home", "settings", "display", "stage", "overlay", "pair", "signin"].includes(head) && !/^admin-(rooms|boards|visitpage|map|welcome|security|prayer|giving|campaigns|checkin)/.test(location.hash.slice(1));
+/** The right side of every screen's header: Notifications with its count, and one menu (Messages, Me, Workspaces,
+ *  Switch church). Safety adds its SOS button in front (98b-safety.js). */
 function headerIcons() {
-  const pending = S.church() ? pendingAlerts() : null;
-  const unread = pending ? pending.news.length + pending.alerts.length : 0;
-  const chatUnread = S.church() && S.on("chat") && S.can("use.chat") ? unreadChats() : 0;
-  const spaces = typeof workspacesFor === "function" && !(typeof isDesktop === "function" && isDesktop()) && S.church() ? workspacesFor() : [];
-  return html`
-    ${spaces.length ? html`<button type="button" class="icon-btn" data-act="workspaces" aria-label="Workspaces">${icon("layers")}</button>` : ""}
-    ${S.church() && S.on("chat") && S.can("use.chat") ? html`<a class="icon-btn" href="#chat" aria-label="Messages${chatUnread ? `, ${chatUnread} unread` : ""}">${icon("chat")}${chatUnread ? html`<span class="dot">${chatUnread}</span>` : ""}</a>` : ""}
-    ${S.church() ? html`<a class="icon-btn" href="#alerts" aria-label="Notifications${unread ? `, ${unread} unread` : ""}">${icon("bell")}${unread ? html`<span class="dot">${unread}</span>` : ""}</a>` : ""}
-    <a class="me-link" href="#me" aria-label="Me">${avatar(S.me())}</a>`;
+  if (!S.church()) return html`<a class="me-link" href="#me" aria-label="Me">${avatar(S.me())}</a>`;
+  const pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
+  return html`<a class="icon-btn" href="#alerts" aria-label="Notifications${unread ? `, ${unread} unread` : ""}">${icon("bell")}${unread ? html`<span class="dot">${unread}</span>` : ""}</a>${homeMenuButton()}`;
 }
 function bar(title, back) {
   return html`<header class="bar"><div class="wrap">

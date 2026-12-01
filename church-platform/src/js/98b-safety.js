@@ -3675,17 +3675,19 @@ function renderEmergencyDisplayOverride(alert) {
   </div>`;
 }
 
+/** The red SOS button for every screen's header, Home's included: "" when the church has safety turned off. */
+function sosHeaderButton() {
+  const c = S.church();
+  if (!c || c.modules?.safety === false) return "";
+  const alertOn = !!c.activeAlert?.active;
+  return html`<button type="button" class="icon-btn sos-hdr-btn ${alertOn ? "alert-pulse" : ""}" data-act="sos-open" title="Emergency SOS / Security Assistance" aria-label="Emergency SOS and Security">${icon("shield")}</button>`;
+}
 // Hook into headerIcons (SOS button), Home screen (active alert banner), and all Display/Signage/Stage screens (Emergency Override)!
 {
   // 1. Add red SOS Emergency button to headerIcons()
   const prevHeaderIcons = headerIcons;
   headerIcons = function () {
-    const base = prevHeaderIcons();
-    const c = S.church();
-    if (!c || c.modules?.safety === false) return base;
-    const alertOn = !!c.activeAlert?.active;
-    return html`<button type="button" class="icon-btn sos-hdr-btn ${alertOn ? "alert-pulse" : ""}" data-act="sos-open" title="Emergency SOS / Security Assistance" aria-label="Emergency SOS and Security">${icon("shield")}</button>
-${base}`;
+    return html`${sosHeaderButton()}${prevHeaderIcons()}`;
   };
 
   // 2. Show Active Protocol Banner at the top of Home if an alert is active (and Home Banner is not excluded by a staff-only drill)
