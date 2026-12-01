@@ -5,6 +5,28 @@
 const REPORT_RANGES = { "8w": ["8 weeks", 8, "week"], "12w": ["12 weeks", 12, "week"], "6m": ["6 months", 6, "month"], "12m": ["12 months", 12, "month"] };
 let reportRange = "12w";
 const canReports = () => S.isMember() && S.canAny(["view.reports", "view.giving"]);
+// The report scope, kept the same from the dashboard into each report and its downloads: the campus, the date range,
+// and when the numbers were last worked out. Refresh fetches the latest from the server (when there is one).
+let reportRefreshedAt = Date.now();
+const reportCampusName = () => { const cur = S.campus(), locs = S.visibleLocations(); return cur !== "all" ? locName(cur) : locs.length === 1 ? locs[0].name : "All campuses"; };
+const reportRangeName = () => `Last ${REPORT_RANGES[reportRange][0]}`;
+/** "main-campus-last-12-weeks", for download names, so a saved file says what it covers. */
+const reportScopeSlug = () => `${reportCampusName()} ${reportRangeName()}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function reportScope({ report = null, extra = "" } = {}) {
+  return html`<div class="report-filters report-scope" role="group" aria-label="Report scope">
+    ${campusChip()}
+    <label class="scope-range">${icon("calendar")}<span class="sr">Date range</span><select data-change="report-range">${Object.entries(REPORT_RANGES).map(([k, [l]]) => html`<option value="${k}" ${attr(k === reportRange, "selected")}>Last ${l}</option>`)}</select></label>
+    <span class="scope-fresh faint" role="status">Updated ${fmtClock(new Date(reportRefreshedAt))}</span>
+    <button type="button" class="btn ghost sm" data-act="report-refresh" aria-label="Refresh the numbers">${icon("refresh")}Refresh</button>
+    ${extra}
+    ${report !== null && canReports() ? html`<a class="scope-report" href="#reports${report ? `-${report}` : ""}">View report ${icon("chev")}</a>` : ""}
+  </div>`;
+}
+Actions["report-refresh"] = async (el) => {
+  el.disabled = true;
+  try { if (typeof Backend !== "undefined" && Backend.on && !Offline?.now?.()) await Backend.pull(); } catch (e) { toast("Couldn't reach the server. These are the numbers on this device."); }
+  reportRefreshedAt = Date.now(); render();
+};
 
 /** Bucket keys for the range, oldest first: the Sunday that starts each week, or the first of each month. */
 function reportBuckets(rangeKey = reportRange) {
@@ -110,11 +132,11 @@ Screens.reports = () => {
 
   return {
     title: "Reports", back: hasAdminTools() ? "admin" : "ministry",
-    body: html`<div class="report-filters"><label><span class="sr">Range</span><select data-change="report-range">${Object.entries(REPORT_RANGES).map(([k, [l]]) => html`<option value="${k}" ${attr(k === reportRange, "selected")}>Last ${l}</option>`)}</select></label>${campusChip()}</div>
+    body: html`${reportScope()}
       ${body}`,
   };
 };
-Inputs["report-range"] = (el) => { reportRange = el.value; render(); };
+Inputs["report-range"] = (el) => { reportRange = el.value; reportRefreshedAt = Date.now(); render(); };
 
 // ----- Recording head counts -----
 function recentServiceTimes(days = 21) {
