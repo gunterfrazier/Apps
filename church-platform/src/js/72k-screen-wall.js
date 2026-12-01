@@ -69,6 +69,16 @@ function wallSlides(m) {
   return { data, st, cur, next, shown };
 }
 const online = (d) => d.status === "paired" && d.lastSeen && Date.now() - new Date(d.lastSeen) < 5 * 60e3;
+/** A screen's connection in plain words, the same everywhere it shows (the screen wall, the booth, its status bar):
+ *  Online (heard in the last 5 minutes), Reconnecting (5 to 15 minutes), Offline since a time, or Not connected yet. */
+function screenState(d) {
+  if (!d.lastSeen) return { key: "never", on: false, text: "Not connected yet" };
+  const quiet = Date.now() - new Date(d.lastSeen);
+  if (quiet < 5 * 60e3) return { key: "on", on: true, text: "Online" };
+  if (quiet < 15 * 60e3) return { key: "retry", on: false, text: "Reconnecting" };
+  return { key: "off", on: false, text: `Offline since ${fmtWhen(d.lastSeen)}` };
+}
+const screenDot = (d) => { const st = screenState(d); return html`<span class="wall-status ${st.key === "on" ? "on" : st.key === "retry" ? "retry" : "off"}">${st.text}</span>`; };
 
 /** The signage slide a screen is on now (its schedule, the remote, the shared clock), as the player draws it. */
 function wallSign(d, plId) {
@@ -141,9 +151,10 @@ function wallGrid() {
     const cued = Number.isInteger(m.cueIdx) ? live.data.slides[m.cueIdx] : live.next;
     return tile(`booth-${m.key}`, `Booth: ${live.data.title}`, [m.loc ? locName(m.loc) : "", m.live ? `${m.live.label} ${m.live.i + 1}/${m.live.slides.length}` : `${live.st.index + 1}/${live.data.slides.length}`].filter(Boolean).join(" · "), wallBoothDot(m),
       html`<div class="wall-pair"><div><span class="wall-cap program">Program</span><div class="stage">${slideHtml(live.shown)}</div></div><div><span class="wall-cap preview">${Number.isInteger(m.cueIdx) ? "Preview (cued)" : "Next"}</span><div class="stage">${cued ? slideHtml(timedSlide(cued, Date.now())) : slideHtml({ kind: "black" })}</div></div></div>`); };
-  const devTile = (d) => { const [screen, line] = wallScreen(d), on = online(d), look = d.type === "display" && d.settings?.look && d.settings.look !== "full" ? lookName(d.settings.look) : "";
-    return tile(d.id, d.name, [DEVICE_TYPES[d.type]?.[0], d.locationId ? locName(d.locationId) : "", d.type === "room" ? d.settings?.room : "", look].filter(Boolean).join(" · "),
-      dot(on, on ? "Online" : d.lastSeen ? `Last seen ${fmtWhen(d.lastSeen)}` : "Not seen yet"), html`<div class="wall-screen ${on ? "" : "is-off"}">${screen}</div>`, line); };
+  // Each tile names the room, the profile (the look the screen uses) and what it's showing, and its connection.
+  const devTile = (d) => { const [screen, line] = wallScreen(d), on = online(d), look = d.type === "display" ? lookName(d.settings?.look || "full") : "";
+    return tile(d.id, d.name, [DEVICE_TYPES[d.type]?.[0], d.locationId ? locName(d.locationId) : "", d.settings?.room || "", look].filter(Boolean).join(" · "),
+      screenDot(d), html`<div class="wall-screen ${on ? "" : "is-off"}">${screen}</div>`, line); };
   const groups = [["present", "Presentation screens"], ["room", "Room displays"], ["signage", "Digital signage"], ["other", "Other devices"]]
     .map(([k, label]) => [k, label, devices.filter((d) => WALL_KIND_OF[d.type] === k)]).filter(([k, , list]) => list.length || (k === "present" && booths.length));
   const out = html`<div class="wall-grid size-${prefs.size}">

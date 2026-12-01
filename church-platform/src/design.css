@@ -1150,3 +1150,65 @@ html[data-theme="dark"] .hero-card.next:not(.has-photo), html[data-theme="sanctu
 html[data-theme="sepia"] .hero-card.next:not(.has-photo) .hero-btn.watch { color: var(--on-brand); }
 /* Narrow phones and larger text: the church's name wraps to a third line rather than being cut short. */
 @media (max-width: 389px) { .lockup .lk-name { font-size: 1.05rem; -webkit-line-clamp: 3; } .switcher.lockup { gap: 10px; } }
+
+/* ==========================================================================================================
+   Design review, phase 2: kids check-in, Security Command, the booth and the screen wall
+   ========================================================================================================== */
+/* Kids check-in: a heading over the households, a print check and the pickup handoff, and the steps with Need help? */
+.kiosk-fams-h { margin: 18px 0 8px; text-align: center; font-size: 1.35rem; }
+.kiosk-print-check { margin: 18px auto 0; max-width: 560px; padding: 16px 18px; border-radius: var(--r-l); background: var(--surface); box-shadow: 0 0 0 1px var(--rule); text-align: center; }
+.kiosk-print-check .kiosk-actions { margin-top: 12px; flex-wrap: wrap; }
+.kiosk-handoff { margin: 14px auto 0; max-width: 560px; padding: 14px 18px; border-radius: var(--r-l); background: color-mix(in srgb, var(--rule) 45%, var(--surface)); }
+.kiosk-handoff > b { display: flex; align-items: center; gap: 8px; font-family: var(--display); }
+.kiosk-handoff p { margin: 6px 0 0; }
+.kiosk-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; width: 100%; max-width: 760px; margin: 0 auto; padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 14px); border-top: 1.5px solid var(--rule); }
+.kiosk-help { min-height: 48px; }
+.kiosk-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-weight: 600; }
+.kiosk-steps li + li::before { content: "·"; margin-right: 6px; color: var(--wheat); }
+.kiosk-steps li[aria-current="step"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--wheat); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.kiosk-steps li.done { color: var(--ink-3); }
+
+/* Security Command: campus, the mode, how fresh the updates are, and during a drill or protocol, tasks and acknowledgments. */
+.sec-status { margin-top: 12px; padding: 14px 16px; border-radius: var(--r-l); background: var(--surface); box-shadow: 0 0 0 1px var(--rule); }
+.sec-status-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-weight: 600; }
+.sec-campus { display: inline-flex; align-items: center; gap: 6px; }
+.sec-campus .i { width: 18px; height: 18px; }
+.sec-fresh { color: #1b6b37; }
+.sec-fresh.stale { color: var(--warn); }
+.sec-mode { margin: 6px 0 0; font: 800 1.25rem/1.1 var(--display); letter-spacing: -.01em; }
+.sec-mode small { display: block; margin-top: 4px; font: 600 .95rem/1.3 var(--sans); color: var(--ink-2); }
+.sec-status.drill, .sec-status.live { background: #101b2d; color: #f3eee4; box-shadow: none; }
+.sec-status.drill .sec-mode, .sec-status.live .sec-mode { font-size: clamp(2.6rem, 9vw, 4.5rem); letter-spacing: .02em; }
+.sec-status.drill .sec-mode { color: #f0c24b; }
+.sec-status.live .sec-mode { color: #ff8a8a; }
+.sec-status.drill .sec-mode small, .sec-status.live .sec-mode small { color: #d7deea; }
+.sec-status.drill .sec-fresh, .sec-status.live .sec-fresh { color: #8be3a5; }
+.sec-status.drill .sec-fresh.stale, .sec-status.live .sec-fresh.stale { color: #f0c24b; }
+.sec-status-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.sec-status-btns .btn { min-height: 50px; justify-content: center; gap: 8px; background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; border: 0; }
+.sec-n { display: inline-block; min-width: 1.6em; padding: 1px 8px; border-radius: 999px; background: #e0be82; color: #101b2d; font-size: .85rem; font-weight: 800; }
+.sec-n.warn { background: #f0c24b; }
+.sec-last { margin: 10px 0 0; font-size: .85rem; }
+.sec-status.drill .sec-last, .sec-status.live .sec-last { color: #b8c5d6; }
+@media (max-width: 420px) { .sec-status-btns { grid-template-columns: 1fr; } }
+
+/* The booth: Live or Rehearsal above the panes, Preview and Program as distinct headings, and where Take sends. */
+.booth-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: 10px; background: #18211d; color: #d8e0dc; font-size: .92rem; }
+.booth-mode.on { background: #3a2f12; color: #fff3d0; box-shadow: inset 0 0 0 1.5px #e0be82; }
+.booth-mode .btn { margin-left: auto; }
+.booth-mode-tag { padding: 3px 10px; border-radius: 999px; background: #e0be82; color: #101b2d; font-weight: 800; letter-spacing: .02em; }
+.booth-mode-tag.live { background: #e03131; color: #fff; }
+.booth-h { display: inline-flex; align-items: center; gap: 6px; font: 800 1rem/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.booth-h .i { width: 18px; height: 18px; }
+.booth-h.preview { color: #e0be82; }
+.booth-h.program { color: #ff8787; }
+.booth-pane.preview .stage { outline-color: #e0be82; }
+.booth-pane.program.simulated .stage { outline-style: dashed; outline-color: #e0be82; }
+.live-dot.sim { background: #e0be82; color: #101b2d; }
+.booth-take-to { margin: 0; display: grid; gap: 2px; text-align: center; font-size: .8rem; line-height: 1.3; color: #eef1ee; max-width: 176px; }
+.booth-take-to .faint { color: #9aa49e; }
+.booth-op.rehearsing .booth-take-btn { background: #e0be82; border-color: #e0be82; color: #101b2d; }
+@media (max-width: 900px) { .booth-take-to { max-width: none; } }
+
+/* Connection states, the same words and colors everywhere: Online, Reconnecting, Offline since, Not connected yet. */
+.wall-status.retry { background: #fff1d6; color: #7a4b00; }
