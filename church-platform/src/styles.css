@@ -2615,7 +2615,7 @@ body.follow-stage.follow-stale::after { content: ""; position: fixed; top: 12px;
 .wall-status { flex: none; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .wall-status.on { background: #d3f9d8; color: #1b6b37; }
 .wall-status.off { background: var(--sunken); color: var(--ink-3); }
-.wall-screen.is-off .stage { opacity: .45; filter: grayscale(1); }
+.wall-screen.is-off .stage { filter: grayscale(1) brightness(.72); }   /* dimmed, not faded: its words stay readable */
 .wall-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .wall-cap { display: inline-block; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
 .wall-cap.program { color: #e03131; }

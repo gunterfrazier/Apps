@@ -182,6 +182,8 @@ Needs Node 22 or later. There are no dependencies.
 ```bash
 node build.mjs          # writes dist/: index.html (one self-contained file), icons, the QR reader and the Bible text
 node test/smoke.mjs     # clicks through every feature at phone size (needs Playwright)
+node test/install.mjs   # install readiness: manifest, dove icons, launch route, service worker, saved themes, no surprise prompts
+node tools/release-evidence.mjs --label after   # before-and-after captures with role, route, viewport and theme (see ROLLOUT.md)
 node test/live.mjs      # the published setup: a sub-path and Supabase sign-in, sync, devices and payments (Supabase simulated)
 deno run -A test/payments.ts   # the payment functions with Stripe, PayPal and Square stand-ins
 node test/lifecycle.mjs        # the church-lifecycle function: emails, stopping recurring gifts, clearing files (stand-ins)
