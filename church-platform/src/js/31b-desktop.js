@@ -46,6 +46,17 @@ function workspacesFor() {
   return groups.map(([name, items]) => [name, items.filter(Boolean)]).filter(([, items]) => items.length);
 }
 
+/** The Workspaces switcher, on a phone or tablet (a computer has the sidebar): the church view first, then the
+ *  workspaces this person's role opens, then their own schedule and requests under Me. */
+Actions.workspaces = () => {
+  const c = S.church(), route = location.hash.slice(1) || "home";
+  const row = ([to, ic, label, heads], sub = "") => html`<a class="row" href="#${to}" data-act="go" data-to="${to}" ${attr(heads.some((h) => route === h || route.startsWith(`${h}-`)), 'aria-current="page"')}><span class="lead-ic">${icon(ic)}</span><span class="body"><span class="t">${label}</span>${sub ? html`<span class="s">${sub}</span>` : ""}</span>${icon("chev")}</a>`;
+  const asks = typeof pendingAsks === "function" ? pendingAsks().length : 0;
+  openSheet("Workspaces", html`<div class="rows">${row(["home", "home", "Church view", ["home"]], `${c.name}, as members see it`)}</div>
+    ${workspacesFor().map(([name, items]) => html`<h3 class="ws-h">${name}</h3><div class="rows">${items.map((x) => row(x))}</div>`)}
+    <h3 class="ws-h">Me</h3><div class="rows">${row(["serving", "hand", "Your schedule and requests", ["serving"]], asks ? `${plural(asks, "request")} waiting for your answer` : "When you serve, and dates away")}</div>`);
+};
+
 /** The sidebar, or nothing where a page keeps its own layout. */
 function sideNav(view, head) {
   const c = S.church();
@@ -55,7 +66,7 @@ function sideNav(view, head) {
   const main = tabsFor().map((t) => [t.route || t.id, t.icon, t.label, [t.id, ...(t.screens || [])]]);
   const me = S.me();
   return html`<nav class="side" aria-label="Main and workspaces">
-    <a class="side-church" href="#home" title="${c.name}">${churchMark(c, 34)}<span>${c.name}</span></a>
+    <a class="side-church" href="#home" title="${c.name}: church view">${churchMark(c, 34)}<span><b>${c.name}</b><small>Church view</small></span></a>
     ${S.isMember() ? html`<button type="button" class="side-link side-search" data-act="cmdk" title="Search and commands (${modKey()}+K)">${icon("search")}<span>Search</span><kbd>${modKey()} K</kbd></button>` : ""}
     <div class="side-group">${main.map(link)}</div>
     ${workspacesFor().map(([name, items]) => html`<div class="side-group"><p class="side-h">${name}</p>${items.map(link)}</div>`)}

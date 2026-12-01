@@ -524,7 +524,7 @@ body.presenting #app { padding-bottom: 0; }
 .stage { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; background: #000; border-radius: 12px; overflow: hidden; color: #fff; }
 .stage.mini { margin-top: 6px; }
 .stage:fullscreen { border-radius: 0; width: 100vw; height: 100vh; aspect-ratio: auto; }
-.slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 6cqw 7cqw; background: radial-gradient(ellipse at 30% 15%, color-mix(in srgb, var(--brand) 60%, #000) 0%, #070908 78%); }
+.slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 6cqw 7cqw; background: radial-gradient(ellipse at 30% 15%, color-mix(in srgb, var(--art) 60%, #000) 0%, #070908 78%); }
 .slide.k-black { background: #000; }
 .slide.k-media { padding: 0; background: #000; }
 .slide-center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
@@ -545,7 +545,7 @@ body.presenting #app { padding-bottom: 0; }
 .qr-box { background: #fff; padding: 1.5cqw; border-radius: 1.5cqw; flex: none; width: 30cqw; }
 .qr-box svg { width: 100%; height: auto; display: block; }
 .slide-logo { max-width: 26cqw; max-height: 26cqw; border-radius: 3cqw; box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, .3); }
-.slide-mono { width: 18cqw; height: 18cqw; border-radius: 4cqw; display: grid; place-items: center; background: #fff; color: var(--brand); font: 800 7cqw var(--display); }
+.slide-mono { width: 18cqw; height: 18cqw; border-radius: 4cqw; display: grid; place-items: center; background: #fff; color: var(--art); font: 800 7cqw var(--display); }
 .slide-mono svg.i { width: 8cqw; height: 8cqw; }
 .slide-church { font: 700 4cqw var(--display); letter-spacing: -.01em; text-shadow: 0 .3cqw 2cqw rgba(0, 0, 0, .3); }
 .slide-foot { position: absolute; left: 4cqw; right: 4cqw; bottom: 2cqw; font-size: 1.5cqw; opacity: .65; text-align: center; }
@@ -941,10 +941,10 @@ mark { background: color-mix(in srgb, #ffd43b 55%, transparent); color: inherit;
 /* Slides scale with the screen: sizes are in cqmin, so one design reads the same on a TV, a portrait kiosk screen and a thumbnail. */
 .sg-stage { position: relative; aspect-ratio: 16 / 9; container-type: size; overflow: hidden; font-family: var(--sans); width: 100%; }
 .sg-stage.portrait { aspect-ratio: 9 / 16; }
-.sg-stage.theme-brand { background: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--brand) 72%, #fff) 0%, var(--brand) 42%, color-mix(in srgb, var(--brand) 62%, #000) 100%); color: var(--on-brand); }
-.sg-stage.theme-dark { background: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--brand) 30%, #10141b) 0%, #0b0e13 70%); color: #f2f4f8; }
-.sg-stage.theme-light { background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--brand) 7%, #f6f7fa)); color: #121826; }
-.sg-stage.theme-light .sg-kicker { color: var(--brand-ink); opacity: 1; }
+.sg-stage.theme-brand { background: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--art) 72%, #fff) 0%, var(--art) 42%, color-mix(in srgb, var(--art) 62%, #000) 100%); color: var(--on-art); }
+.sg-stage.theme-dark { background: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--art) 30%, #10141b) 0%, #0b0e13 70%); color: #f2f4f8; }
+.sg-stage.theme-light { background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--art) 7%, #f6f7fa)); color: #121826; }
+.sg-stage.theme-light .sg-kicker { color: color-mix(in srgb, var(--art) 80%, #000); opacity: 1; }
 .sg-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 .sg-pad { padding: 8cqmin 9cqmin; display: flex; flex-direction: column; min-height: 0; }
 .sg-center { align-items: center; justify-content: center; text-align: center; height: 100%; box-sizing: border-box; gap: 3cqmin; }
@@ -972,7 +972,7 @@ mark { background: color-mix(in srgb, #ffd43b 55%, transparent); color: inherit;
 .sg-welcome { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3.4cqmin; padding: 8cqmin; }
 .sg-welcome .sg-big { text-shadow: 0 .4cqmin 3cqmin rgba(0, 0, 0, .25); }
 .sg-welcome .sg-sub { margin-top: 0; }
-.sg-mark { width: 20cqmin; height: 20cqmin; border-radius: 5cqmin; overflow: hidden; display: grid; place-items: center; background: #fff; color: var(--brand); font: 800 8cqmin var(--display); box-shadow: 0 2cqmin 6cqmin rgba(0, 0, 0, .25); }
+.sg-mark { width: 20cqmin; height: 20cqmin; border-radius: 5cqmin; overflow: hidden; display: grid; place-items: center; background: #fff; color: var(--art); font: 800 8cqmin var(--display); box-shadow: 0 2cqmin 6cqmin rgba(0, 0, 0, .25); }
 .sg-mark img { width: 100%; height: 100%; object-fit: contain; padding: 8%; box-sizing: border-box; }
 .sg-church { font: 600 3.2cqmin var(--display); opacity: .85; }
 .sg-verse { justify-content: center; height: 100%; box-sizing: border-box; }

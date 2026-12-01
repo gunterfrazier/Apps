@@ -985,8 +985,8 @@ html[data-accent="platform"]:is([data-theme="dark"], [data-theme="sanctuary"]) {
 @media (prefers-color-scheme: dark) { html[data-accent="platform"]:not([data-theme]) { --brand: #e0be82 !important; --on-brand: #101b2d !important; --brand-2: #e0be82; } }
 html[data-theme="sanctuary"] { --wheat: #b99a63; }
 /* Art surfaces (sermon cards, event headers, the player) keep the deep color behind white text, whatever the buttons use. */
-:root { --art: var(--brand); }
-html[data-accent="platform"] { --art: #203556; }
+:root { --art: var(--brand); --on-art: var(--on-brand); }
+html[data-accent="platform"] { --art: #203556; --on-art: #f3eee4; }
 
 /* Inter for every control; the display face stays on headings. */
 :is(.btn, .tabs a, .chip, .seg a, .seg button, .quick a, .quick button, .hero-btn, .hero-k, .tag, .sc-k, input, select, textarea, label) { font-family: var(--sans); }
@@ -1023,3 +1023,17 @@ html[data-theme="sepia"] .hero-card.next .hero-btn.watch { color: var(--brand); 
 .ev-date { flex: none; width: 42px; display: grid; justify-items: center; line-height: 1; padding: 6px 0; border-radius: var(--r-s); background: var(--brand-soft); color: var(--brand-ink); }
 .ev-date span { font: 600 .66rem var(--sans); text-transform: uppercase; letter-spacing: .05em; }
 .ev-date b { font: 700 1.1rem var(--sans); margin-top: 2px; }
+
+/* ---------- Workspaces and the desktop shell (P2) ---------- */
+.ws-h { margin: 18px 4px 8px; font: 700 .72rem var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.rows .row[aria-current="page"] { box-shadow: inset 4px 0 0 var(--wheat); }
+.side-church span { display: grid; line-height: 1.2; }
+.side-church small { font: 500 .74rem var(--sans); color: var(--ink-3); }
+.side-church b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.side-link { font-family: var(--sans); }
+.side-link[aria-current="page"] { box-shadow: inset 3px 0 0 var(--wheat); }
+body.side-folded .side-church small { display: none; }
+/* A visible focus ring for keyboard use everywhere: navy, or wheat on dark pages. */
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 85%, var(--ink)); outline-offset: 2px; }
+html[data-theme="dark"] :focus-visible, html[data-theme="sanctuary"] :focus-visible { outline-color: #e0be82; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) :focus-visible { outline-color: #e0be82; } }
