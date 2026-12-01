@@ -306,7 +306,7 @@ html[data-theme="sepia"][data-canvas="tinted"] { --canvas: color-mix(in srgb, va
 :root { --logo-bird: #203556; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="sepia"]) { --logo-bird: #f3eee4; } }
 html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-bird: #f3eee4; }
-.ofc-mark { width: 1.9em; height: auto; flex: none; overflow: visible; }
+.ofc-mark { width: 1.5em; height: auto; flex: none; overflow: visible; }
 .ofc-bird { fill: var(--logo-bird); }
 .brand-word { display: flex; align-items: center; gap: 10px; }
 
@@ -321,7 +321,7 @@ html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-bird: #f3eee4; }
 .theme-switch .ts-light[aria-pressed="true"] { background: #fff; color: #17233a; }
 .pf-sign { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 800 .95rem var(--display); letter-spacing: -.01em; color: var(--logo-text, #49566b); }
 .pf-sign b { color: var(--logo-bird); font-weight: 800; }
-.pf-sign .ofc-mark { width: 34px; }
+.pf-sign .ofc-mark { width: 28px; }
 html[data-theme="dark"], html[data-theme="sanctuary"] { --logo-text: #b8c5d6; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="sepia"]) { --logo-text: #b8c5d6; } }
 html[data-theme="sepia"] { --logo-text: #594a36; }
