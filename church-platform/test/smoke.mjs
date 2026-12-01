@@ -4692,7 +4692,7 @@ await step("dashboard and detailed reports", async () => {
   await asRole("primary"); await goTo("admin"); await page.click('a.row[href="#dashboard"]'); await page.waitForSelector(".dash-widget");
   let w = await widgets();
   for (const k of ["numbers", "attention", "attendance", "giving", "newcomers", "events", "serving", "groups"]) if (!w.includes(k)) throw new Error(`the dashboard is missing ${k}: ${w}`);
-  for (const t of ["Members", "Average attendance", "Given this month", "Needs attention", "People each week", "Given each month", "Coming up"]) await expectText(t);
+  for (const t of ["Members", "Average attendance", "Given this month", "Needs attention", "People each week", "Given each week", "Coming up"]) await expectText(t);
   if (await page.evaluate(() => [...document.querySelectorAll(".dash-widget .stat-tile b")].some((b) => /NaN|undefined/.test(b.textContent)))) throw new Error("a dashboard number didn't work out");
   await shot("75-dashboard");
   // Each person arranges their own: hide one widget, move another to the top.
