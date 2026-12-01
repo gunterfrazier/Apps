@@ -42,7 +42,7 @@ function boothScreensPane(tail, at) {
   const stageWords = pres.black ? "(Screen is black)" : pres.logo ? "(Logo)" : slideWords(at.cur) || slideLabel(at.cur || {});
   return html`<section class="bd-pane" aria-label="Screens"><header><b>Screens</b><a class="linkish" href="#wall">Screen wall</a></header>
       ${list.length ? html`<div class="bd-screens">${list.slice(0, 6).map((d) => { const on = typeof online === "function" && online(d), [screen] = typeof wallScreen === "function" ? wallScreen(d) : ["", ""];
-        return html`<div class="bd-screen ${on ? "" : "is-off"}"><div class="wall-screen">${screen}</div><span><b>${d.name}</b> <span class="wall-status ${on ? "on" : "off"}">${on ? "Online" : "Offline"}</span></span></div>`; })}</div>
+        return html`<div class="bd-screen ${on ? "" : "is-off"}"><div class="wall-screen">${screen}</div><span><b>${d.name}</b>${d.settings?.room ? html` <span class="faint">${d.settings.room}</span>` : ""} ${screenDot(d)}</span></div>`; })}</div>
         ${list.length > 6 ? html`<p class="faint">And ${list.length - 6} more on the screen wall.</p>` : ""}`
       : html`<p class="faint">No screens paired for this campus. <a href="#devices">Pair a display</a> or use Screens to open windows on this computer's displays.</p>`}
     </section>
@@ -59,7 +59,10 @@ function boothStatus(tail) {
     ${item(off ? "warn" : "ok", off ? "Offline: running from this computer" : "Online")}
     ${item(!checked.length ? "" : problems ? "warn" : "ok", !checked.length ? "Booth not checked" : problems ? `Booth check: ${plural(problems, "problem")}` : "Booth check: all working", "#booth-check")}
     ${r.control ? item(r.control.ok === false ? "warn" : "ok", `Commands: ${r.control.text.replace(/^.*?(\d+\s?ms).*$/s, "$1")}`) : ""}
-    ${list.length ? item(on.length < list.length ? "warn" : "ok", `Screens: ${on.length} of ${list.length} online`, "#wall") : ""}
+    ${pres.rehearsal ? item("warn", "Rehearsal: screens unchanged") : ""}
+    ${[["display", "Audience"], ["stage", "Stage"], ["overlay", "Overlay"]].map(([t, l]) => { const of = list.filter((d) => d.type === t); if (!of.length) return "";
+      const st = of.map(screenState), worst = st.find((x) => x.key === "off" || x.key === "never") || st.find((x) => x.key === "retry") || st[0];
+      return item(worst.on ? "ok" : "warn", `${l} output: ${of.length > 1 && !worst.on ? `${st.filter((x) => x.on).length} of ${of.length} online` : worst.text}`, "#wall"); })}
     <span class="bd-st bd-clock">${fmtClock(new Date())}${pres.startedAt ? `, ${mmss((Date.now() - pres.startedAt) / 1000)} in` : ""}</span></footer>`;
 }
 

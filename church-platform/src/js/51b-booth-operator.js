@@ -9,24 +9,67 @@ const boothOn = () => S.church()?.labs?.booth === true;
 const FADES = [[0, "Cut"], [300, "Quick fade"], [700, "Slow fade"]];
 try { pres.fade = +localStorage.getItem("ofc-booth-fade") || 0; } catch { pres.fade = 0; }
 
+// Rehearsal: a run-through on the booth computer while the screens keep what was live. Take, Back, Black and Logo move a
+// simulated Program; nothing reaches the audience, stage, overlay or lobby screens, and cues only say what they'd do.
+// The screens keep hearing the live state's heartbeat, so they don't think the booth went quiet. Ending the rehearsal
+// puts the booth back where the screens are.
+const REHEARSE_KEEP = ["index", "live", "black", "logo", "segAt", "media", "msg"];
+const presLiveState = () => JSON.parse(JSON.stringify(Object.fromEntries(REHEARSE_KEEP.map((k) => [k, pres[k] ?? null]))));
+function boothRehearse(on) {
+  if (on && !pres.rehearsal) {
+    pres.rehearsal = presLiveState(); pres.rehearsalCues = pres.cueMode;
+    if (pres.cueMode === "armed") pres.cueMode = "rehearse";
+  } else if (!on && pres.rehearsal) {
+    Object.assign(pres, pres.rehearsal); pres.rehearsal = null; pres.cue = null;
+    if (pres.rehearsalCues) pres.cueMode = pres.rehearsalCues;
+    presBroadcast();
+  }
+  render();
+}
+{
+  const send = presBroadcast;
+  presBroadcast = (beatArg) => {
+    if (!pres.rehearsal || pres.room) return send(beatArg);
+    if (beatArg !== true) return;
+    const now = presLiveState();
+    Object.assign(pres, pres.rehearsal);
+    try { send(true); } finally { Object.assign(pres, now); }
+  };
+  // Leaving the presenter ends a rehearsal; the screens already show what was live.
+  window.addEventListener("hashchange", () => { if (pres.rehearsal && !location.hash.startsWith("#present-")) { Object.assign(pres, pres.rehearsal); pres.rehearsal = null; if (pres.rehearsalCues) pres.cueMode = pres.rehearsalCues; } });
+}
+Actions["booth-rehearse"] = (el) => boothRehearse(el.dataset.on === "1");
+/** Where Take sends Preview: the outputs paired for this campus, or this computer's own screen windows. */
+function boothTakeTo(tail) {
+  if (pres.rehearsal) return "Simulated Program only. The screens don't change.";
+  const list = typeof boothScreens === "function" ? boothScreens(tail || "").list : [];
+  const kinds = [...new Set(list.map((d) => ({ display: "Audience", stage: "Stage", overlay: "Livestream overlay" })[d.type]).filter(Boolean))];
+  return kinds.length ? `${listJoin(kinds)} (${plural(list.length, "screen")})` : "The screens opened from this computer";
+}
+
 function boothOperator({ data, slides, at, shown, next, L, tail, noStage }) {
   if (pres.cue != null && (pres.cue < 0 || pres.cue >= slides.length || (!L && pres.cue === pres.index))) pres.cue = null;
   const cued = pres.cue != null ? slides[pres.cue] : next;
   const cueLabel = pres.cue != null ? `Slide ${pres.cue + 1}, cued` : next ? (L ? `Next in ${L.label}` : `Slide ${pres.index + 2}, next`) : "End of the plan";
   let lastSection = null;
-  return html`<div class="booth-op">
+  const rh = !!pres.rehearsal;
+  return html`<div class="booth-op ${rh ? "rehearsing" : ""}">
+    <div class="booth-mode ${rh ? "on" : ""}">${rh
+      ? html`<span class="booth-mode-tag">Rehearsal</span><span>The screens keep showing what was live. Take moves the simulated Program only.</span><button type="button" class="btn sm" data-act="booth-rehearse" data-on="0">End rehearsal</button>`
+      : html`<span class="booth-mode-tag live">Live</span><span>Take sends Preview to the screens.</span><button type="button" class="btn ghost sm" data-act="booth-rehearse" data-on="1">Rehearse without changing the screens</button>`}</div>
     <div class="booth-panes">
-      <section class="booth-pane preview" aria-label="Preview">
-        <header><b>Preview</b><span class="faint">${cueLabel}</span>${pres.cue != null ? html`<button type="button" class="linkish" data-act="booth-uncue">Back to next</button>` : ""}${cuesAhead(slides, cued, at.cur)}</header>
+      <section class="booth-pane preview" aria-label="Preview: what goes up next">
+        <header><b class="booth-h preview">${icon("screen")}Preview</b><span class="faint">${cueLabel}</span>${pres.cue != null ? html`<button type="button" class="linkish" data-act="booth-uncue">Back to next</button>` : ""}${cuesAhead(slides, cued, at.cur)}</header>
         <div class="stage">${cued ? slideHtml(timedSlide(cued, Date.now())) : slideHtml({ kind: "black" })}</div>
       </section>
       <div class="booth-take">
-        <button class="btn booth-take-btn" data-act="booth-take" ${attr(!cued, "disabled")} title="Take (Enter)">${icon("next")}Take</button>
+        <button class="btn booth-take-btn" data-act="booth-take" ${attr(!cued, "disabled")} title="Take (Enter)" aria-describedby="booth-take-to">${icon("next")}Take</button>
+        <p class="booth-take-to" id="booth-take-to"><span class="faint">Take sends to</span><b>${boothTakeTo(tail)}</b></p>
         ${pres.key.startsWith("service-") ? cueModeSwitch() : ""}
         <label class="booth-fade"><span class="faint">Take with</span><select data-change="booth-fade" aria-label="Transition">${FADES.map(([v, l]) => html`<option value="${v}" ${attr(pres.fade === v, "selected")}>${l}</option>`)}</select></label>
       </div>
-      <section class="booth-pane program ${pres.black || pres.logo ? "held" : ""}" aria-label="Program">
-        <header><b>Program</b><span class="live-dot">Live</span><span class="faint">${L ? `${L.label} ${L.i + 1} / ${L.slides.length}` : `${pres.index + 1} / ${slides.length}`}</span></header>
+      <section class="booth-pane program ${pres.black || pres.logo ? "held" : ""} ${rh ? "simulated" : ""}" aria-label="${rh ? "Program, simulated" : "Program: what the screens show now"}">
+        <header><b class="booth-h program">${icon("live")}Program</b>${rh ? html`<span class="live-dot sim">Simulated</span>` : html`<span class="live-dot">Live</span>`}<span class="faint">${L ? `${L.label} ${L.i + 1} / ${L.slides.length}` : `${pres.index + 1} / ${slides.length}`}</span></header>
         <div class="stage" id="stage" aria-live="polite">${slideHtml(shown)}</div>
       </section>
     </div>

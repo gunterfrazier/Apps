@@ -33,7 +33,7 @@ function kioskResults() {
   if (/^\d{1,3}$/.test(q)) return html`<p class="kiosk-hint">Keep going: ${4 - q.length} more ${q.length === 3 ? "digit" : "digits"}.</p>`;
   const hits = kioskSearch(q);
   if (!hits.length) return html`<p class="kiosk-hint">We couldn't find you. Try your phone number or last name, or check in as a guest below.</p>`;
-  return html`<div class="kiosk-fams">${hits.map((u) => html`<button class="kiosk-fam" data-act="kiosk-pick" data-id="${u.id}">
+  return html`<h2 class="kiosk-fams-h">Choose your household</h2><div class="kiosk-fams">${hits.map((u) => html`<button class="kiosk-fam" data-act="kiosk-pick" data-id="${u.id}">
     <span class="t">${typeof u.household === "string" && u.household !== u.name ? u.household : `${u.name}'s family`}</span>
     <span class="s">${listJoin(familyOf(u.id).filter((p) => p.kind === "child").map((p) => firstName(p.name)))}${u.phone ? `. Phone ending ${digits(u.phone).slice(-4)}` : ""}</span>${icon("chev")}</button>`)}</div>`;
 }
@@ -129,20 +129,48 @@ Screens.kiosk = () => {
     main = html`<div class="kiosk-done"><span class="big-check">${icon("check")}</span><h1>You're checked in!</h1>
       <p class="kiosk-sub">Your pickup code is <b class="code">${recs[0]?.code}</b>. Keep the pickup tag. You'll need it to pick up.</p>
       ${alerts.length ? html`<p class="allergy-note">${icon("info")}We've let ${listJoin([...new Set(alerts.map((r) => r.room))])} know about ${listJoin(alerts.map((r) => `${firstName(r.childName)}'s allergy (${r.allergies})`))}.</p>` : ""}
+      <div class="kiosk-print-check" role="group" aria-label="Name tags"><b>${plural(recs.length + 1, "tag")} printing: ${plural(recs.length, "name tag")} and a pickup tag.</b>
+        <div class="kiosk-actions"><button class="btn" data-act="kiosk-reset">${icon("check")}Tags printed. Done</button><button class="btn ghost" data-act="kiosk-tags-help">Tags didn't print?</button></div></div>
+      <div class="kiosk-handoff"><b>${icon("hand")}At pickup</b><p>Bring the pickup tag with code <b class="code">${recs[0]?.code}</b>. A volunteer checks it and releases ${recs.length > 1 ? "your children" : firstName(recs[0]?.childName)} only to someone on your pickup list.</p></div>
       <div class="label-sheet">${labelsHtml(recs)}</div>
-      <div class="kiosk-actions"><button class="btn ghost" data-act="kiosk-print">${icon("download")}Print tags</button><button class="btn ghost" data-act="kiosk-tags-help">Tags didn't print?</button><button class="btn" data-act="kiosk-reset">Done</button></div></div>`;
+      <button class="linkish kiosk-wide" data-act="kiosk-print">${icon("printer")}Print the tags again</button></div>`;
   }
   return {
     kiosk: true,
     page: html`<div class="kiosk">
       <header class="kiosk-head">${churchMark(c, 46)}<div class="kh-t"><b>${c.name}</b><span>${serviceName(svc)}</span></div>${dev?.settings?.kioskMode === "both" && mapLocations().length ? html`<a class="btn ghost sm" href="#wayfind">${icon("pin")}Find your way</a>` : ""}<button class="icon-btn" data-act="${dev ? "device-exit" : "kiosk-exit"}" aria-label="Exit the kiosk">${icon("lock")}</button></header>
-      <main class="kiosk-main">${main}</main></div>`,
+      <main class="kiosk-main">${main}</main>${kioskFoot()}</div>`,
     after() {
       kiosk.touched = Date.now();
       if (kiosk.step === "find") $("#kq")?.focus({ preventScroll: true });
       if (kiosk.step === "done" && !kiosk.printed) { kiosk.printed = true; if (!IN_PREVIEW && SANDBOX !== "demo") setTimeout(() => printLabels(kiosk.records), 300); }
     },
   };
+};
+/** Where the family is: Check in, Labels, Pickup; and Need help? on every step. */
+function kioskFoot() {
+  const at = kiosk.step === "done" ? 1 : 0;
+  return html`<footer class="kiosk-foot"><button type="button" class="btn ghost kiosk-help" data-act="kiosk-help">${icon("info")}Need help?</button>
+    <ol class="kiosk-steps" aria-label="Steps">${["Check in", "Labels", "Pickup"].map((t, i) => html`<li ${attr(i === at, 'aria-current="step"')} class="${i < at ? "done" : ""}">${t}</li>`)}</ol></footer>`;
+}
+Actions["kiosk-help"] = () => {
+  openSheet("Need help?", html`<div class="rows">
+      <button type="button" class="row" data-act="kiosk-help-call"><span class="lead-ic">${icon("hand")}</span><span class="body"><span class="t">Ask a volunteer to come over</span><span class="s">The check-in team gets a message on their phones</span></span></button>
+      ${kiosk.step === "find" ? html`<button type="button" class="row" data-act="kiosk-help-guest"><span class="lead-ic">${icon("plus")}</span><span class="body"><span class="t">We can't find our family</span><span class="s">Check in as a guest. It takes a minute, and the office joins it to your family later.</span></span></button>` : ""}
+      ${kiosk.step === "done" ? html`<button type="button" class="row" data-act="kiosk-tags-help"><span class="lead-ic">${icon("printer")}</span><span class="body"><span class="t">Our tags didn't print</span><span class="s">Print again, or copy them by hand</span></span></button>` : ""}
+    </div>
+    <p class="faint" style="margin-bottom:0">Your children are only checked in once you see "You're checked in!".</p>`);
+};
+Actions["kiosk-help-guest"] = () => { closeSheet(true); Actions["kiosk-guest"](); };
+const kioskHelpAsked = { at: 0 };
+Actions["kiosk-help-call"] = () => {
+  closeSheet(true);
+  if (Date.now() - kioskHelpAsked.at < 60e3) return toast("A volunteer is already on the way.");
+  kioskHelpAsked.at = Date.now();
+  const c = S.church(), where = thisDevice()?.name || "The check-in kiosk";
+  const team = S.members().filter((m) => { const r = c.roles.find((x) => x.id === m.roleId); return r?.perms?.["checkin.station"] || m.userId === c.ownerId; }).map((m) => m.userId);
+  try { team.forEach((u) => notify(u, { kind: "checkin", title: `A family needs help at ${where}`, body: "Someone tapped Need help? on the kiosk.", link: "#admin-checkin" })); } catch (e) { console.warn("check-in team not told", e); }
+  toast("A volunteer is on the way.");
 };
 Forms["kiosk-start"] = (d, f) => {
   if (d.pin && !/^\d{4,6}$/.test(d.pin)) return formError(f, "The exit code should be 4 to 6 digits.");
