@@ -45,7 +45,7 @@ Run each walkthrough in a training church (Admin, Training church) or the demo, 
 - [ ] Follow-up: hand off a new person, set a reminder, mark them reached
 - [ ] Offering: count, second-person verify, deposit, then match the bank statement
 - [ ] Exports: a report CSV, the accounting journal (CSV or IIF), and year-end giving statements
-- [ ] Access at direct URLs: a member who types `#admin`, `#treasurer`, `#offering`, `#reports`, `#dashboard`, `#security` or `#devices` sees "your role doesn't include this" or is sent home
+- [x] Access at direct URLs: a member who types `#admin`, `#treasurer`, `#offering`, `#reports`, `#dashboard`, `#security` or `#devices` sees "your role doesn't include this" or is sent home
 
 ## Finance steps that need another system
 
@@ -62,10 +62,23 @@ The app records, counts, matches and exports. These happen elsewhere:
 
 ## Release checks (P3)
 
-- [ ] Before and after at 360, 390, 768 and 1440 px: Light, Dark and Sepia, larger text, keyboard focus, text and control contrast, status labels
-- [ ] Sepia on Home, Word and a lesson page; the choice persists after a reload
-- [ ] All three themes in the desktop app; display profiles on TV
-- [ ] Icons: favicon (16 and 32), Apple touch icon, 192 and 512, maskable in a circle, notification badge; the installed app's icon and launch route
-- [ ] The service worker cache version is bumped so installed apps pick up the new icons and styles
+- [x] Before and after at 360, 390, 768 and 1440 px: Light, Dark and Sepia, larger text, keyboard focus, text and control contrast, status labels
+- [x] Sepia on Home, Word and a lesson page; the choice persists after a reload
+- [x] All three themes in the desktop app; display profiles on TV
+- [x] Icons: favicon (16 and 32), Apple touch icon, 192 and 512, maskable in a circle, notification badge; the installed app's icon and launch route
+- [x] The service worker cache version is bumped so installed apps pick up the new icons and styles
 - [ ] Smoke-test the homepage, both demos, sign-in, a church's own address, and installing on iOS and Android
 - [ ] The previous deployable version is kept: every phase is its own merge, so reverting that merge on GitHub (the Revert button on its pull request) redeploys the version before it
+
+## Results (November 30, 2026, in Chrome with the demo church)
+
+Checked by script before each merge; the physical-device items above stay open until someone runs them on real hardware.
+
+- Contrast: an automated check (axe-core, color-contrast) of Home, Word, Events, Connect, Give and Me found no failures in Light, Dark or Sepia at 390 px. Text over photos was checked by eye.
+- Layout: Home before and after at 360, 390, 768 and 1440 px in all three themes, and at 390 px with text at 125%. The next service, campus, Directions and Watch are on the first screen at every size.
+- Member workflows: the latest message plays from Word; an event opened from a filtered list returns to that list with its filter and scroll position (and the filter survives a reload); an event opened from Home returns to Home; a test gift completes on Give and the thank-you screen returns to Give.
+- Desktop: the sidebar, "Church view", a report CSV download, the check-in workspace and the booth demo at 1280 and 1440 px; keyboard focus is visible.
+- TV: the lobby playlist full screen at 1920 x 1080 and at 4K (3840 x 2160), with no staff controls, and it keeps playing with the network off.
+- Release: homepage, Member and Staff demos, Kids Ministry and Sunday Worship demos, sign-in, a church's own address (`/riverside-marietta`), the manifest's icons and the service worker version.
+
+Still to do on real devices: install on an iPhone (Add to Home Screen) and an Android phone (Install app) and check the new icon and that it opens to Home; the TV checks above on a physical TV.
