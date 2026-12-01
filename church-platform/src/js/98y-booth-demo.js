@@ -1,5 +1,5 @@
 // ---------- Sunday worship demo: plan a service and run it from the booth ----------
-// The website's "Run Sunday worship" opens app/?demo&start=booth#boothdemo. Like the kids demo (98x-kids-demo.js),
+// The website's demo chooser, Sunday Worship, opens app/?demo&start=booth#boothdemo. Like the kids demo (98x-kids-demo.js),
 // each step sets the demo church up, opens the real screen, and puts a card at the top: what this is, what to try,
 // and the next step. Only in the demo or training sandbox, or the preview. #boothdemo-plan, -setlist, -booth, -stage
 // and -screens open one step.
