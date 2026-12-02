@@ -233,18 +233,17 @@ function quickItems() {
 }
 
 Actions["quick-more"] = () => openSheet("Shortcuts", html`<div class="quick in-sheet">${quickItems().filter(([href]) => !featureOffFor(href)).map(quickTile)}</div>`);
-/** The header's menu: messages, notifications, workspaces and Me, with a count of unread messages. */
+/** The header's menu: messages, workspaces and Me, with a count of unread messages. Notifications have the bell beside it. */
 function homeMenuButton() {
   const chat = S.on("chat") && S.can("use.chat") ? unreadChats() : 0;
   return html`<button type="button" class="icon-btn home-menu" data-act="home-menu" aria-label="Menu${chat ? `, ${chat} unread messages` : ""}">${icon("menu")}${chat ? html`<span class="dot">${chat}</span>` : ""}</button>`;
 }
 Actions["home-menu"] = () => {
-  const c = S.church(), pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
+  const c = S.church();
   const chat = S.on("chat") && S.can("use.chat"), chats = chat ? unreadChats() : 0;
   const spaces = typeof workspacesFor === "function" ? workspacesFor() : [];
   const row = (to, ic, t, s = "", n = 0) => html`<a class="row" href="#${to}" data-act="go" data-to="${to}"><span class="lead-ic">${icon(ic)}</span><span class="body"><span class="t">${t}</span>${s ? html`<span class="s">${s}</span>` : ""}</span>${n ? html`<span class="tag brand">${n}</span>` : icon("chev")}</a>`;
   openSheet(c.name, html`<div class="rows">
-      ${row("alerts", "bell", "Notifications", unread ? `${plural(unread, "new item")}` : "Announcements and alerts", unread)}
       ${chat ? row("chat", "chat", "Messages", chats ? `${plural(chats, "unread conversation")}` : "Your groups and conversations", chats) : ""}
       ${row("me", "user", S.me().name || "Me", "Settings, your family, serving and giving")}
     </div>
@@ -533,7 +532,7 @@ function announcementForNotice(notice, announcements) {
 }
 
 function pendingAlerts() {
-  const news = unreadNews(), notices = myNotifications().filter((n) => !n.read);
+  const news = unreadNews(), notices = myNotifications().filter((n) => !n.read && !inboxHidden(`note:${n.id}`));
   if (!news.length || !notices.length) return { news, alerts: notices };
   const ids = new Set(news.map((n) => n.id)), announcements = readableAnnouncements();
   const alerts = notices.filter((n) => !ids.has(announcementForNotice(n, announcements)?.id));
@@ -552,24 +551,17 @@ Screens.news = (id) => {
   if (changed) S.save();
   return {
     title: "Announcement", back: "alerts", tab: "home",
-    body: html`<section class="sec"><article class="panel">
+    body: html`<section class="sec"><article class="panel" ${attr(item?.action && typeof inboxAction === "function" && inboxAction(item.action), `data-dbl-key="news:${id}"`)}>
       <h2>${item?.title || notice?.title || "Announcement unavailable"}</h2>
       ${item ? html`<p class="faint">${[fmtDay(item.at), item.locationId && locName(item.locationId)].filter(Boolean).join(" · ")}</p>
         ${item.urgent ? html`<span class="tag warn">Important</span>` : ""}` : ""}
       ${item || notice ? html`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${item?.body || notice?.body}</p>` : ""}
       ${item ? listenBtn(`news:${item.id}`) : html`<p class="muted">The full announcement is unavailable.</p>`}
-    </article></section>`,
+    </article></section>
+    ${item && typeof inboxFind === "function" ? inboxButtons(inboxFind(`news:${item.id}`)) : ""}`,
   };
 };
 
-Screens.alerts = () => {
-  const news = newsSorted(), mine = myNotifications().slice(0, 30);
-  return {
-    title: "Notifications", back: "home", tab: "home",
-    body: html`${mine.length ? html`<section class="sec"><div class="sec-head"><h2>For you</h2>${mine.some((n) => n.read) ? html`<button class="btn ghost sm" data-act="notes-clear">Clear read</button>` : ""}</div><div class="rows">${mine.map((n) => html`<button type="button" class="row ${n.read ? "" : "unread"}" data-act="notes-open" data-id="${n.id}"><span class="lead-ic">${icon({ serve: "hand", chat: "chat", event: "calendar", give: "give", checkin: "kid" }[n.kind] || "bell")}</span><span class="body"><span class="t">${n.title}</span><span class="s">${n.body}</span><span class="s faint">${ago(n.at)}</span></span>${n.read ? "" : html`<span class="tag brand">New</span>`}</button>`)}</div></section>` : ""}
-      <section class="sec"><h2 class="sec-head">Announcements</h2><div class="rows">${news.length ? news.map(announcementRow) : empty("No announcements yet.")}</div></section>`,
-  };
-};
 Actions["notes-open"] = (el) => {
   const n = myNotifications().find((item) => item.id === el.dataset.id);
   if (!n) return;
@@ -587,12 +579,11 @@ Actions["notes-open"] = (el) => {
   }
   if (!n.read) { n.read = true; S.save(); }
   render();
-  const link = n.link?.startsWith("#") && n.link !== "#alerts" ? n.link : "";
-  openSheet(n.title, html`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${n.body || ""}</p>
-    ${link ? html`<div class="btns"><a class="btn" href="${link}">Open related page</a></div>` : ""}`,
+  const item = typeof inboxFind === "function" ? inboxFind(`note:${n.id}`) : null;
+  openSheet(n.title, html`<div class="inbox-msg" ${attr(item?.action, `data-dbl-key="note:${n.id}"`)}><p class="faint">${ago(n.at)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${n.body || ""}</p></div>
+    ${item ? inboxButtons(item) : ""}`,
     { focus: '[data-act="close-sheet"]' });
 };
-Actions["notes-clear"] = () => { const me = S.me().id; S.state.notifications = S.state.notifications.filter((n) => !(n.userId === me && n.churchId === S.state.current && n.read)); S.save(); render(); };
 
 // ---------- Watch live ----------
 let liveLocation = null;

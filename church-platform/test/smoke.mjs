@@ -271,15 +271,16 @@ await step("foreground alerts", async () => {
   await page.click('#scrim [data-act="close-sheet"]');
   await sheetGone();
   await goTo("alerts");
-  const unopened = page.locator('[data-act="notes-open"][data-id="still-unread"]');
-  const opened = page.locator('[data-act="notes-open"][data-id="open-from-banner"]');
-  if (await opened.getByText("New", { exact: true }).count()) throw new Error("opening the banner did not mark it read");
-  if (!await unopened.getByText("New", { exact: true }).count()) throw new Error("opening the inbox cleared a different alert");
-  await unopened.click();
+  const unread = (id) => page.locator(`.inbox-row.unread[data-key="note:${id}"]`);
+  if (await unread("open-from-banner").count()) throw new Error("opening the banner did not mark it read");
+  if (!await unread("still-unread").count()) throw new Error("opening the inbox cleared a different alert");
+  await unread("still-unread").locator(".inbox-open").click();
   await page.waitForSelector('#scrim p:has-text("Targeted test alert")');
   await page.click('#scrim [data-act="close-sheet"]');
   await sheetGone();
-  if (await unopened.getByText("New", { exact: true }).count()) throw new Error("opening the inbox item did not mark it read");
+  if (await unread("still-unread").count()) throw new Error("opening the inbox item did not mark it read");
+  // Read ones move to Earlier notifications.
+  await goTo("alerts-earlier"); await page.locator('.inbox-row[data-key="note:still-unread"]').waitFor();
   await page.evaluate(() => {
     const { S, Backend } = __app;
     for (const id of ["new", "still-unread", "open-from-banner"]) {
@@ -308,24 +309,27 @@ await step("reading announcements clears only the matching badges", async () => 
     return original;
   });
   const bell = (count) => page.getByRole("link", { name: `Notifications, ${count} unread`, exact: true });
-  const notice = (id) => page.locator(`[data-act="notes-open"][data-id="${id}"]`);
-  const row = (id) => page.locator(`a.row[href="#news-${id}"]`);
+  const notice = (id) => page.locator(`.inbox-row[data-key="note:${id}"]`);
+  const row = (id) => page.locator(`.inbox-row[data-key="news:${id}"]`);
+  const isNew = (loc) => loc.evaluate((el) => el.classList.contains("unread"));
   try {
     await goTo("alerts");
     await bell(4).waitFor();
-    await row("read-announcement").getByText("New", { exact: true }).waitFor();
+    if (!await isNew(row("read-announcement"))) throw new Error("the announcement wasn't new");
+    if (await notice("legacy-announcement-notice").count() || await notice("linked-announcement-notice").count()) throw new Error("a notification about an announcement was listed twice");
     await goTo("home");
     await page.locator('a.alert[href="#news-read-announcement"]').click();
     await page.getByText(/Full details at the end/).waitFor();
     await bell(3).waitFor();
     await page.getByRole("link", { name: "Back", exact: true }).click();
-    if (await notice("legacy-announcement-notice").getByText("New", { exact: true }).count()) throw new Error("old announcement notification stayed unread");
-    await notice("board-notice").getByText("New", { exact: true }).waitFor();
-    await notice("linked-announcement-notice").click();
+    if (await page.evaluate(() => !__app.S.state.notifications.find((n) => n.id === "legacy-announcement-notice")?.read)) throw new Error("old announcement notification stayed unread");
+    if (await row("read-announcement").count()) throw new Error("a read announcement stayed in New");
+    if (!await isNew(notice("board-notice"))) throw new Error("the board notification should still be new");
+    await row("next-announcement").locator(".inbox-open").click();
     await page.getByRole("heading", { name: "Lunch announcement" }).waitFor();
     await bell(2).waitFor();
     await page.getByRole("link", { name: "Back", exact: true }).click();
-    await row("last-announcement").click();
+    await row("last-announcement").locator(".inbox-open").click();
     await page.getByRole("heading", { name: "Class announcement" }).waitFor();
     await bell(1).waitFor();
     await page.reload();
@@ -333,7 +337,7 @@ await step("reading announcements clears only the matching badges", async () => 
     if (await summary.isVisible()) { await summary.getByRole("button", { name: "Dismiss" }).click(); await sheetGone(); }
     await goTo("alerts");
     await bell(1).waitFor();
-    if (await page.locator('a.row[href^="#news-"]').getByText("New", { exact: true }).count()) throw new Error("opened announcements reverted to new on reload");
+    if (await page.locator('.inbox-row.unread[data-key^="news:"]').count()) throw new Error("opened announcements reverted to new on reload");
     await goTo("news-private-announcement");
     await page.getByRole("heading", { name: "Announcement unavailable" }).waitFor();
     if (await page.getByText("Private campus details").count()) throw new Error("the announcement ignored campus access");
@@ -671,8 +675,7 @@ await step("live security radio and message popup", async () => {
     await page.click('#scrim [data-act="close-sheet"]');
     await sheetGone();
     await goTo("alerts");
-    const banner = page.locator('[data-act="notes-open"][data-id="radio-notice-test"]');
-    await banner.getByText("New", { exact: true }).waitFor();
+    const banner = page.locator('.inbox-row.unread[data-key="note:radio-notice-test"] .inbox-open');
     await banner.click();
     await page.locator("#app").getByText("Meet by the main door.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Reply privately" }).click();
@@ -1242,14 +1245,20 @@ await step("sepia and the dove logo", async () => {
   const look = await page.evaluate(() => ({ bg: getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim(), meta: document.querySelector('meta[name="theme-color"]').content }));
   if (look.bg !== "#f1e5ce" || look.meta !== "#f1e5ce") throw new Error(`sepia didn't apply: ${JSON.stringify(look)}`);
   await page.check('input[name=theme][value="auto"]', { force: true });
+  // A church's light or dark choice is for its own screens: a member's phone keeps following the phone's setting.
+  const wasMode = await page.evaluate(() => { const c = __app.S.church(), was = c.theme.mode; c.theme.mode = "dark"; delete __app.S.state.prefs.themeChosen; __app.S.save(); return was; });
+  await goTo("events"); await goTo("home");
+  const kept = await page.evaluate(() => document.documentElement.dataset.theme || "");
+  await page.evaluate((was) => { __app.S.church().theme.mode = was; __app.S.save(); }, wasMode);
+  if (kept) throw new Error(`the church's mode changed a member's phone to ${kept}`);
   const icons = await page.evaluate(async () => { const m = await (await fetch("manifest.webmanifest")).json(); return [m.icons.map((i) => i.purpose).join(","), document.querySelector('link[rel="apple-touch-icon"]').getAttribute("href"), typeof __app === "object"]; });
   if (!icons[0].includes("maskable") || !icons[1].includes("apple-touch-icon")) throw new Error(`app icons not set up: ${icons}`);
 });
 await step("theme switch, features, colors, fonts, crop and screen footer", async () => {
-  // Light, Dark and Sepia at the bottom of every page; tapping the one that's on goes back to the device setting.
+  // Device, Light, Dark and Sepia at the bottom of every page. Device follows the phone's setting.
   await goTo("events"); await page.click('.page-foot [data-act=quick-theme][data-v="sepia"]');
   await page.waitForFunction(() => document.documentElement.dataset.theme === "sepia");
-  await page.click('.page-foot [data-act=quick-theme][data-v="sepia"]');
+  await page.click('.page-foot [data-act=quick-theme][data-v="auto"]');
   await page.waitForFunction(() => !document.documentElement.dataset.theme);
   if (!(await page.$(".page-foot .pf-sign .ofc-mark"))) throw new Error("the Our Faithful sign-off should be at the bottom of the page");
   // Turning a feature off hides its screens and links.
@@ -1449,7 +1458,7 @@ await step("volunteer scheduling", async () => {
   await expectText("Can't serve"); await page.click('.ask-card [data-act=ask-yes] >> nth=0'); await expectText("Confirmed");
   await goTo("team-0"); await page.click("[data-act=team-edit]"); await page.fill("#scrim textarea[name=positions]", "Worship leader\nVocals\nKeys\nGuitar\nBass\nDrums"); await sheetSubmit(); await sheetGone(); await expectText("Bass");
   await goTo("teams"); await page.click("[data-act=team-new]"); await page.fill("#scrim input[name=name]", "Hospitality"); await page.fill("#scrim textarea[name=positions]", "Welcome table"); await sheetSubmit(); await sheetGone(); await page.waitForSelector("text=Welcome table");
-  await goTo("alerts"); await expectText("Announcements");
+  await goTo("alerts"); await expectText("Earlier notifications");
 });
 await step("presenter shortcut and long stage lyrics", async () => {
   await goTo("home");

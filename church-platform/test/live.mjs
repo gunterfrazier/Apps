@@ -270,10 +270,11 @@ await step("adds an announcement, which survives a reload", async () => {
   if (!prefs?.seen?.includes(announcement.id) || !notification().data.read) throw new Error("opening the announcement did not save both read markers");
   await page.reload();
   await page.getByText(/The full details end here/).waitFor();
-  await page.evaluate(() => { location.hash = "alerts"; });
-  const announcementRow = page.locator(`a.row[href="${link}"]`);
+  // Read ones move to Earlier notifications.
+  await page.evaluate(() => { location.hash = "alerts-earlier"; });
+  const announcementRow = page.locator(`.inbox-row[data-key="news:${link.replace("#news-", "")}"]`);
   await announcementRow.waitFor();
-  if (await announcementRow.getByText("New", { exact: true }).count()) throw new Error("announcement showed as new after signing back into the app");
+  if (await announcementRow.evaluate((el) => el.classList.contains("unread"))) throw new Error("announcement showed as new after signing back into the app");
 });
 await step("Bible highlights and notes save to the account", async () => {
   await page.evaluate(() => { location.hash = "bible-john-3-16"; }); await page.waitForSelector("#v16", { timeout: 15000 });

@@ -183,7 +183,7 @@ const view0OK = (head) => ["admin", "me", "home", "settings", "display", "stage"
  *  Switch church). Safety adds its SOS button in front (98b-safety.js). */
 function headerIcons() {
   if (!S.church()) return html`<a class="me-link" href="#me" aria-label="Me">${avatar(S.me())}</a>`;
-  const pending = pendingAlerts(), unread = pending.news.length + pending.alerts.length;
+  const unread = inboxNew().length;
   return html`<a class="icon-btn" href="#alerts" aria-label="Notifications${unread ? `, ${unread} unread` : ""}">${icon("bell")}${unread ? html`<span class="dot">${unread}</span>` : ""}</a>${homeMenuButton()}`;
 }
 function bar(title, back) {

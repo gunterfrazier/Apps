@@ -10,6 +10,14 @@ const zoneHint = (z = tz()) => tzDiffers(new Date(), z) ? html`<small class="tz-
 const allRooms = () => [...new Set(S.visibleLocations().flatMap((l) => l.rooms || []))];
 const myRank = () => S.role()?.rank || 0;
 
+/** What an announcement's button can open: an upcoming event, a form, giving or a group. */
+function announcementActions() {
+  const soon = S.list("events").filter((e) => new Date(e.end) > new Date()).sort((a, b) => new Date(a.start) - new Date(b.start));
+  return [["", "No button"], ...soon.map((e) => [`event-${e.id}`, `${e.signup ? "Sign up" : "Event"}: ${e.title}, ${fmtShort(e.start)}`]),
+    ...S.list("forms").map((f) => [`form-${f.id}`, `Form: ${f.title}`]),
+    ...(S.on("giving") ? [["give", "Give"]] : []), ...(S.on("groups") ? [["groups", "Find a group"]] : [])];
+}
+
 const ADMIN = {
   news: {
     title: "Announcements", one: "announcement", icon: "bell", perm: "manage.content",
@@ -19,10 +27,12 @@ const ADMIN = {
       { name: "title", label: "Headline", required: true, max: 90 },
       { name: "body", label: "Details", type: "textarea", required: true, max: 1000 },
       { name: "locationId", label: "Who sees it", type: "location" },
+      { name: "action", label: "Button for what people do next", type: "select", options: () => announcementActions(), get: (r) => r.action || "",
+        hint: "Like signing up for an event. It shows under the announcement, and people can tap twice on it to go there." },
       { name: "urgent", label: "Important: show it as an alert at the top of Home", type: "checkbox" },
       { name: "push", label: "Also send it as a notification to everyone who can see it", type: "checkbox", get: () => false },
     ],
-    save: (d, r) => ({ title: d.title, body: d.body, urgent: !!d.urgent, locationId: d.locationId || null, at: r?.at || new Date().toISOString() }),
+    save: (d, r) => ({ title: d.title, body: d.body, urgent: !!d.urgent, locationId: d.locationId || null, action: d.action || "", at: r?.at || new Date().toISOString() }),
     after: (n, d) => {
       if (!d.push) return;
       const people = S.members().filter((m) => !n.locationId || S.role(m.churchId, m.userId)?.id === "admin" || S.isPrimary(m.churchId, m.userId) || m.locations === "all" || S.location(n.locationId)?.visibility !== "private" || (Array.isArray(m.locations) && m.locations.includes(n.locationId)));
