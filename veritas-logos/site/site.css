@@ -201,3 +201,54 @@ p { margin: 0; }
 .interlinear figcaption a:hover, .il-ref a:hover { text-decoration: underline; }
 .il-words li.key a { display: contents; color: inherit; text-decoration: none; }
 .il-open { margin-top: 10px; font-size: .9rem; }
+
+/* ---------- One way in: the app on a laptop and a phone in the hero, then a chooser by what you want to do ---------- */
+.top .btn { margin-left: 0; }
+.top-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.btn.quiet { background: transparent; border-color: transparent; color: var(--ink); }
+.btn.quiet:hover { background: transparent; border-color: transparent; color: var(--accent); }
+@media (max-width: 420px) { .top-actions .btn.quiet { padding: 8px 6px; } .top-in { gap: 12px; } }
+@media (max-width: 360px) { .top-actions .btn.quiet { display: none; } }   /* the hero has Sign in too */
+.hero { padding-bottom: 44px; }
+.hero-in { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 48px; }
+.hero h1 { font-size: clamp(2.4rem, 4.8vw, 4rem); }
+.hero-existing { margin-top: 16px; color: var(--ink-2); font-size: .95rem; max-width: 46ch; }
+.hero-devices { position: relative; margin: 0; padding: 0 4% 10% 20%; overflow-x: clip; }
+.laptop-screen { border: 10px solid #0f1630; border-bottom-width: 14px; border-radius: 16px 16px 4px 4px; overflow: hidden; background: #0f1630; box-shadow: 0 30px 60px -28px rgba(18, 24, 38, .5); }
+.laptop-screen img { width: 100%; aspect-ratio: 1400 / 875; object-fit: cover; object-position: top left; }
+.laptop-base { height: 12px; margin: 0 -6%; border-radius: 0 0 14px 14px; background: linear-gradient(#d4d8e0, #9da3b0); box-shadow: 0 14px 24px -14px rgba(18, 24, 38, .45); }
+.hero-devices .phone { position: absolute; left: 0; bottom: 0; width: 27%; border-width: 6px; border-radius: 26px; }
+.start-chooser { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
+.chooser-h { font: 600 .82rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.start-chooser ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.start-chooser li + li { border-left: 1px solid var(--line); }
+.start-chooser a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 18px; color: var(--ink); text-decoration: none; }
+.start-chooser li:first-child a { padding-left: 0; }
+.start-chooser a::after { content: ""; flex: none; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); }
+.start-chooser svg { flex: none; width: 32px; height: 32px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.start-chooser span { display: grid; gap: 2px; min-width: 0; }
+.start-chooser b { font: 700 1.15rem/1.2 var(--serif); }
+.start-chooser small { color: var(--ink-2); font-size: .88rem; line-height: 1.3; }
+.start-chooser a:hover b { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.hero-facts { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; font-size: .9rem; color: var(--ink-2); }
+.hero-facts b { color: var(--ink); }
+/* The interlinear card now leads the study section, beside its heading. */
+.study-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; margin-bottom: 48px; }
+@media (max-width: 1000px) {
+  .start-chooser ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .start-chooser li:nth-child(3) { border-left: 0; }
+  .start-chooser li:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .start-chooser li:nth-child(odd) a { padding-left: 0; }
+}
+@media (max-width: 860px) {
+  .hero-in, .study-head { grid-template-columns: 1fr; gap: 36px; }
+  .hero-devices { max-width: 560px; }
+}
+@media (max-width: 600px) {
+  .hero-facts { grid-template-columns: 1fr; }
+  .cta .btn.big { flex: 1 1 100%; }
+  .start-chooser { margin-top: 32px; }
+  .start-chooser ul { grid-template-columns: 1fr; }
+  .start-chooser li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .start-chooser li a { padding-left: 0; padding-right: 4px; }
+}
