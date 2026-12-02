@@ -63,13 +63,6 @@ function demoTaskStrip() {
     <button type="button" class="icon-btn" data-act="demo-task-done" aria-label="Close this task">${icon("x")}</button></div>`;
 }
 
-/** What's new in the demo and training, as a sheet opened from the demo bar instead of a card on Home. */
-Actions["whats-new"] = () => {
-  const rows = whatsNewFor();
-  openSheet("What's new", rows.length ? html`<div class="rows">${rows.map(([, ic, t, s, route]) => html`<a class="row" href="#${route}" data-act="close-sheet"><span class="lead-ic">${icon(ic)}</span><span class="body"><span class="t">${t}</span><span class="s">${s}</span></span>${icon("chev")}</a>`)}</div>`
-    : html`<p class="muted" style="margin:0">Nothing new for this role yet.</p>`);
-};
-
 /** First screen of a demo: the guided start the website asked for, or the question. Once per demo. */
 let demoStartChecked = false;
 function demoStartCheck() {
