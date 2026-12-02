@@ -47,7 +47,8 @@ Screens.thread = (id) => {
   let lastDay = "";
   const who = ch.kind === "dm" ? "" : ch.kind === "leaders" ? "People whose role includes leadership chat" : ch.kind === "parents" ? `${listJoin(ch.gathering.leaders.map((u) => S.userName(u)))} and parents of kids in the class` : `${plural(gCount(ch.gathering), "member")}`;
   return {
-    title: ch.name, back: "chat",
+    // A conversation is the message box and the messages, nothing else: no appearance switch or sign-off under it.
+    title: ch.name, back: "chat", noFooter: true,
     body: html`${who ? html`<p class="faint" style="margin:12px 0 0">${who}</p>` : ""}
       <div class="thread" id="thread">${msgs.length ? msgs.map((m) => {
         const day = isoDay(m.at), mine = m.by === S.me().id;
