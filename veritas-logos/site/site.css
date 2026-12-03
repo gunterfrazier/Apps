@@ -155,9 +155,9 @@ p { margin: 0; }
 .sister-links { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .sister-links a, .foot a { color: #fff; }
 .sister-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: #fff; }
-.ofc-mark.sm { width: 44px; height: auto; overflow: visible; }
-.ofc-bird { fill: var(--accent); stroke: var(--accent); }
-.ofc-branch { fill: var(--silver); stroke: var(--silver); }
+/* Our Faithful's own dove (church-platform/design/dove-mark.svg), in its own navy, on the white tile. */
+.ofc-mark.sm { width: 34px; height: auto; }
+.ofc-dove { fill: #203556; }
 .foot-in { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 36px; padding-top: 30px; }
 .foot .brand, .foot .brand:hover { color: #fff; }
 .foot .brand-name span { color: #b9c1d6; }
