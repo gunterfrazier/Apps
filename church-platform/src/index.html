@@ -22,39 +22,6 @@
 </style>
 </head>
 <body>
-<!-- The opening animation: the dove flies in with the olive branch and lands in the Our Faithful lockup (about 5 s).
-     Once per visit, when the app opens to Home; never on church devices, links to a page, data saver or automated tests.
-     A tap skips it, and the app loads underneath while it plays. -->
-<div id="intro" hidden><video muted playsinline preload="auto" poster="intro/ofc-intro-end.webp" aria-hidden="true"></video><button type="button" class="intro-skip">Skip</button></div>
-<script>
-(function () {
-  var el = document.getElementById("intro"), v = el.querySelector("video"), done = false;
-  var mq = function (q) { try { return matchMedia(q).matches; } catch (e) { return false; } };
-  try {
-    var seen = sessionStorage.getItem("of-intro"), q = location.search, h = location.hash.replace(/^#/, "");
-    var device = !!localStorage.getItem("our-faithful-device");
-    var save = navigator.connection && navigator.connection.saveData;
-    if (seen || device || save || navigator.webdriver || /[?&](tv|kiosk|kpaid|kunpaid|paid|unpaid|start)\b/.test(q) || (h && h !== "home")) return;
-    sessionStorage.setItem("of-intro", "1");
-  } catch (e) { return; }
-  function close() {
-    if (done) return; done = true;
-    el.classList.add("out");
-    setTimeout(function () { el.remove(); }, 450);
-  }
-  el.hidden = false;
-  el.addEventListener("click", close);
-  // Reduced motion: the finished lockup for a moment, no flight.
-  if (mq("(prefers-reduced-motion: reduce)")) { setTimeout(close, 1200); return; }
-  v.src = "intro/ofc-intro.mp4";
-  v.addEventListener("ended", function () { setTimeout(close, 350); });
-  v.addEventListener("error", close);
-  var p = v.play(); if (p && p.catch) p.catch(close);
-  // A slow connection never holds the app back: if it hasn't started in 1.5 s, or runs long, it goes.
-  setTimeout(function () { if (v.currentTime === 0) close(); }, 1500);
-  setTimeout(close, 7000);
-})();
-</script>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="foreground-alert" role="status" aria-live="polite"><button type="button" data-act="notes-open" hidden></button><button type="button" data-act="radio-notice-reply" hidden>Reply</button></div>
